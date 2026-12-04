@@ -68,6 +68,12 @@ export function canvasToBlob(
   });
 }
 
+export type FrameOverlayDrawer = (
+  ctx: CanvasRenderingContext2D,
+  targetWidth: number,
+  targetHeight: number,
+) => void;
+
 /**
  * Captures a single center-cropped, optionally mirrored frame from a live `<video>`
  * into the provided scratch canvas and encodes it as a compact JPEG Blob.
@@ -79,6 +85,7 @@ export async function sampleVideoFrameBlob(
   targetHeight: number,
   mirror: boolean,
   quality = 0.8,
+  overlayDraw?: FrameOverlayDrawer,
 ): Promise<Blob | null> {
   if (video.readyState < 2 || video.videoWidth === 0 || video.videoHeight === 0) {
     return null;
@@ -101,6 +108,7 @@ export async function sampleVideoFrameBlob(
     targetHeight,
     mirror,
   );
+  overlayDraw?.(ctx, targetWidth, targetHeight);
   return canvasToBlob(scratchCanvas, 'image/jpeg', quality);
 }
 
@@ -113,6 +121,7 @@ export async function captureHighResStill(
   slotWidth: number,
   slotHeight: number,
   mirror: boolean,
+  overlayDraw?: FrameOverlayDrawer,
 ): Promise<Blob> {
   // Render at 1.4x slot dimensions for ultra-crisp print downsampling, capped sensibly for mobile RAM
   const captureWidth = Math.min(1200, Math.round(slotWidth * 1.4));
@@ -137,6 +146,7 @@ export async function captureHighResStill(
     captureHeight,
     mirror,
   );
+  overlayDraw?.(ctx, captureWidth, captureHeight);
 
   return canvasToBlob(canvas, 'image/jpeg', 0.94);
 }

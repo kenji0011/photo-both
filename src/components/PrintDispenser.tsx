@@ -53,7 +53,12 @@ import {
   playStickerPop,
   playToggleClick,
 } from '../lib/sound';
-import { STICKERS, STICKER_ORDER } from '../lib/stickers';
+import {
+  STICKERS,
+  STICKER_CATEGORIES,
+  getStickersByCategory,
+  preloadStickers,
+} from '../lib/stickers';
 import { renderStripToCanvas, type StripFrameInput } from '../lib/stripRenderer';
 import type {
   CapturedShot,
@@ -61,6 +66,7 @@ import type {
   LayoutId,
   PlacedSticker,
   StampId,
+  StickerCategoryId,
   StickerId,
 } from '../types/booth';
 import { HoverTip } from './HoverTip';
@@ -293,6 +299,12 @@ export function PrintDispenser({
   // Dispensing animation state
   const [dispenseKey, setDispenseKey] = useState(1);
   const [isDispensing, setIsDispensing] = useState(true);
+  const [stickerCategory, setStickerCategory] =
+    useState<StickerCategoryId>('all');
+  const visibleStickerIds = useMemo(
+    () => getStickersByCategory(stickerCategory),
+    [stickerCategory],
+  );
 
   // Interactive Zoom & Pan state (works on mobile pinch/drag + desktop wheel/drag)
   const [zoom, setZoom] = useState(1);
@@ -589,6 +601,7 @@ export function PrintDispenser({
       });
       setSelectedStickerId(id);
       playStickerPop(mutedRef.current);
+      void preloadStickers([stickerId]);
     },
     [onChangeOptions],
   );
@@ -1294,9 +1307,9 @@ export function PrintDispenser({
   /* ---------------- REUSABLE STUDIO DESK SECTIONS ---------------- */
 
   const renderStickerLibraryPillBar = (variant: 'mobile' | 'desktop') => (
-    <div className="space-y-2.5">
+    <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs text-[#57534C]">
+        <span className="truncate text-xs text-[#57534C]">
           {variant === 'mobile'
             ? selectedSticker
               ? 'Pinch & twist with 2 fingers to resize or rotate'
@@ -1313,7 +1326,7 @@ export function PrintDispenser({
               onChangeOptions({ stickers: [] });
               setSelectedStickerId(null);
             }}
-            className="inline-flex items-center gap-1 rounded-full border border-[#D6D0C4] bg-[#EAE5DA] px-2.5 py-0.5 text-[11px] font-medium text-[#57534C] transition-colors hover:border-[#181715] hover:text-[#181715] cursor-pointer"
+            className="inline-flex flex-shrink-0 items-center gap-1 rounded-full border border-[#D6D0C4] bg-[#EAE5DA] px-2.5 py-0.5 text-[11px] font-medium text-[#57534C] transition-colors hover:border-[#181715] hover:text-[#181715] cursor-pointer"
           >
             <Trash2 className="h-3 w-3" />
             <span>Clear ({options.stickers.length})</span>
@@ -1321,13 +1334,48 @@ export function PrintDispenser({
         )}
       </div>
 
-      {/* Gboard-Style Open 7-Column Emoji/Sticker Grid (All 14 stickers in 2 tidy rows on mobile & desktop!) */}
+      {/* Gboard-Style Category Tabs (70 stickers across 7 curated collections) */}
+      <div className="flex items-center gap-1 overflow-x-auto pb-0.5 koma-scroll">
+        {STICKER_CATEGORIES.map((cat) => {
+          const active = stickerCategory === cat.id;
+          return (
+            <button
+              key={cat.id}
+              type="button"
+              onClick={(e) => {
+                playToggleClick(muted);
+                setStickerCategory(cat.id);
+                e.currentTarget.scrollIntoView({
+                  behavior: 'smooth',
+                  inline: 'center',
+                  block: 'nearest',
+                });
+              }}
+              className={`flex-shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
+                active
+                  ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
+                  : 'border-[#D6D0C4] bg-[#EAE5DA]/60 text-[#57534C] hover:border-[#181715] hover:text-[#181715]'
+              }`}
+            >
+              {cat.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Gboard-Style Scrollable 7-Column Emoji/Sticker Grid */}
       <div className="rounded-2xl border border-[#D6D0C4]/80 bg-[#EAE5DA]/45 p-1.5 sm:p-2">
         <div
-          className="grid grid-cols-7 gap-1 sm:gap-1.5"
+          className={`grid grid-cols-7 gap-1 overflow-y-auto pr-0.5 koma-scroll sm:gap-1.5 ${
+            variant === 'mobile'
+              ? selectedSticker
+                ? 'max-h-[92px]'
+                : 'max-h-[124px]'
+              : 'max-h-[248px]'
+          }`}
           style={variant === 'mobile' ? { touchAction: 'pan-y' } : undefined}
         >
-          {STICKER_ORDER.map((id) => {
+          {visibleStickerIds.map((id) => {
             const preset = STICKERS[id];
             const isLifted = libraryDrag?.stickerId === id;
             const tile = (

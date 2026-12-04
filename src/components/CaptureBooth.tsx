@@ -4,11 +4,13 @@ import {
   FlipHorizontal2,
   RefreshCw,
   RotateCcw,
+  SmilePlus,
   SwitchCamera,
   Upload,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useCamera } from '../hooks/useCamera';
+import { useFaceFilterTracker } from '../hooks/useFaceFilterTracker';
 import { computeFittedSize, useMeasuredSize } from '../hooks/useMeasuredSize';
 import { useSlidingIndicator } from '../hooks/useSlidingIndicator';
 import {
@@ -19,6 +21,11 @@ import {
   normalizeUploadedImage,
   sampleVideoFrameBlob,
 } from '../lib/burstBuffer';
+import {
+  FACE_FILTERS,
+  FACE_FILTER_ORDER,
+  drawFaceFiltersOnCanvas,
+} from '../lib/faceFilters';
 import { FILM_FILTERS, FILTER_ORDER } from '../lib/filters';
 import { PAPER_FINISHES } from '../lib/finishes';
 import { LAYOUTS } from '../lib/layouts';
@@ -29,6 +36,7 @@ import {
 } from '../lib/sound';
 import type {
   CapturedShot,
+  FaceFilterId,
   FacingMode,
   FilterId,
   LayoutId,
@@ -92,6 +100,8 @@ export function CaptureBooth({
   const [isMirrored, setIsMirrored] = useState(true);
   const [timerMode, setTimerMode] = useState<TimerMode>(3);
   const [liveBurstEnabled, setLiveBurstEnabled] = useState(true);
+  const [faceFilterId, setFaceFilterId] = useState<FaceFilterId>('none');
+  const [faceTrayOpen, setFaceTrayOpen] = useState(false);
   const [isSpacePressed, setIsSpacePressed] = useState(false);
 
   const [isCapturing, setIsCapturing] = useState(false);
@@ -104,6 +114,7 @@ export function CaptureBooth({
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const viewfinderBayRef = useRef<HTMLDivElement | null>(null);
+  const faceOverlayCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const desktopFilmRef = useRef<HTMLDivElement | null>(null);
   const desktopTimerRef = useRef<HTMLDivElement | null>(null);
   const mobileFilmRef = useRef<HTMLDivElement | null>(null);
@@ -132,6 +143,8 @@ export function CaptureBooth({
   mutedRef.current = muted;
   const liveBurstRef = useRef(liveBurstEnabled);
   liveBurstRef.current = liveBurstEnabled;
+  const faceFilterRef = useRef<FaceFilterId>(faceFilterId);
+  faceFilterRef.current = faceFilterId;
   const layoutRef = useRef(layout);
   layoutRef.current = layout;
 
@@ -167,6 +180,20 @@ export function CaptureBooth({
     12,
   );
 
+  const {
+    status: faceTrackerStatus,
+    detectedFaceCount,
+    latestLandmarksRef,
+  } = useFaceFilterTracker({
+    videoRef,
+    overlayCanvasRef: faceOverlayCanvasRef,
+    active: cameraStatus === 'ready',
+    faceFilterId,
+    isMirrored,
+    viewfinderWidth: fittedViewfinder.width,
+    viewfinderHeight: fittedViewfinder.height,
+  });
+
   useEffect(() => {
     if (targetedRetakeIdx !== null && targetedRetakeIdx >= layout.slotCount) {
       setTargetedRetakeIdx(null);
@@ -175,7 +202,7 @@ export function CaptureBooth({
 
   useEffect(() => {
     burstBufferRef.current.clear();
-  }, [layoutId, isMirrored, facingMode]);
+  }, [layoutId, isMirrored, facingMode, faceFilterId]);
 
   useEffect(() => {
     return () => {
@@ -207,6 +234,28 @@ export function CaptureBooth({
       samplingLockRef.current = true;
       try {
         const currentLayout = layoutRef.current;
+        const activeFaceFilter = faceFilterRef.current;
+        const trackedFaces = latestLandmarksRef.current;
+        const overlayDrawer =
+          activeFaceFilter !== 'none' && trackedFaces.length > 0
+            ? (
+                ctx: CanvasRenderingContext2D,
+                targetW: number,
+                targetH: number,
+              ) => {
+                drawFaceFiltersOnCanvas(
+                  ctx,
+                  trackedFaces,
+                  activeFaceFilter,
+                  video.videoWidth,
+                  video.videoHeight,
+                  targetW,
+                  targetH,
+                  mirrorRef.current,
+                  performance.now(),
+                );
+              }
+            : undefined;
         const blob = await sampleVideoFrameBlob(
           video,
           scratch,
@@ -214,6 +263,7 @@ export function CaptureBooth({
           currentLayout.burstHeight,
           mirrorRef.current,
           0.78,
+          overlayDrawer,
         );
         if (blob && !cancelled) {
           burstBufferRef.current.push(blob);
@@ -256,11 +306,35 @@ export function CaptureBooth({
       setFlashKey((k) => k + 1);
       playShutterClick(mutedRef.current);
 
+      const activeFaceFilter = faceFilterRef.current;
+      const trackedFaces = latestLandmarksRef.current;
+      const overlayDrawer =
+        activeFaceFilter !== 'none' && trackedFaces.length > 0
+          ? (
+              ctx: CanvasRenderingContext2D,
+              targetW: number,
+              targetH: number,
+            ) => {
+              drawFaceFiltersOnCanvas(
+                ctx,
+                trackedFaces,
+                activeFaceFilter,
+                video.videoWidth,
+                video.videoHeight,
+                targetW,
+                targetH,
+                mirrorRef.current,
+                performance.now(),
+              );
+            }
+          : undefined;
+
       const stillBlob = await captureHighResStill(
         video,
         slot.width,
         slot.height,
         mirrorRef.current,
+        overlayDrawer,
       );
 
       const shot: CapturedShot = {
@@ -331,6 +405,8 @@ export function CaptureBooth({
       fileInputRef.current?.click();
       return;
     }
+
+    setFaceTrayOpen(false);
 
     if (targetedRetakeIdx !== null) {
       void runCaptureForSlots([targetedRetakeIdx]);
@@ -474,8 +550,23 @@ export function CaptureBooth({
     if (targetedRetakeIdx !== null) {
       return `Retaking shot ${targetedRetakeIdx + 1}`;
     }
+    if (faceFilterId !== 'none') {
+      if (faceTrackerStatus === 'loading') return 'Loading face filter…';
+      if (faceTrackerStatus === 'error') return 'Face tracking unavailable';
+      if (faceTrackerStatus === 'ready' && detectedFaceCount === 0) {
+        return 'Look at camera';
+      }
+    }
     return null;
-  }, [activeSlotIdx, isCapturing, layout.slotCount, targetedRetakeIdx]);
+  }, [
+    activeSlotIdx,
+    detectedFaceCount,
+    faceFilterId,
+    faceTrackerStatus,
+    isCapturing,
+    layout.slotCount,
+    targetedRetakeIdx,
+  ]);
 
   const activePoseCue = useMemo(() => {
     if (activeSlotIdx === null) return null;
@@ -541,6 +632,18 @@ export function CaptureBooth({
                 }}
               />
 
+              {/* Real-Time Messenger-Style Face AR Overlay Canvas (visible only when face detected) */}
+              <canvas
+                ref={faceOverlayCanvasRef}
+                aria-hidden="true"
+                className={`pointer-events-none absolute inset-0 h-full w-full transition-opacity duration-150 ${
+                  cameraStatus === 'ready' && faceFilterId !== 'none'
+                    ? 'opacity-100'
+                    : 'opacity-0'
+                }`}
+                style={{ filter: filterPreset.cssFilter }}
+              />
+
               {cameraStatus === 'ready' && filterPreset.previewTint && (
                 <div
                   aria-hidden="true"
@@ -567,9 +670,92 @@ export function CaptureBooth({
                 </div>
               )}
 
+              {/* Messenger-Style Floating Face AR Filter Tray (Inside Viewfinder) */}
+              {cameraStatus === 'ready' && faceTrayOpen && !isCapturing && (
+                <div className="animate-panel-swap absolute inset-x-3 bottom-14 z-20 sm:inset-x-4 sm:bottom-16">
+                  <div className="flex items-center gap-1.5 overflow-x-auto rounded-full border border-[#F4F1EA]/20 bg-[#161513]/88 p-1.5 koma-scroll">
+                    {FACE_FILTER_ORDER.map((id) => {
+                      const preset = FACE_FILTERS[id];
+                      const active = faceFilterId === id;
+                      const pill = (
+                        <button
+                          key={id}
+                          type="button"
+                          onClick={(e) => {
+                            playToggleClick(muted);
+                            setFaceFilterId(id);
+                            e.currentTarget.scrollIntoView({
+                              behavior: 'smooth',
+                              inline: 'center',
+                              block: 'nearest',
+                            });
+                          }}
+                          className={`inline-flex min-h-[34px] flex-shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-medium transition-colors cursor-pointer ${
+                            active
+                              ? 'border-[#F4F1EA] bg-[#F4F1EA] text-[#181715]'
+                              : 'border-[#F4F1EA]/15 bg-[#23211E]/90 text-[#F4F1EA]/90 hover:border-[#F4F1EA]/55'
+                          }`}
+                        >
+                          <svg
+                            viewBox="-20 -20 40 40"
+                            className="h-4 w-4 flex-shrink-0"
+                            aria-hidden="true"
+                            dangerouslySetInnerHTML={{ __html: preset.iconSvg }}
+                          />
+                          <span>{preset.label}</span>
+                        </button>
+                      );
+
+                      return (
+                        <HoverTip
+                          key={id}
+                          text={preset.description}
+                          className="inline-flex flex-shrink-0"
+                        >
+                          {pill}
+                        </HoverTip>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
               {/* Camera Options Cluster (Bottom-Right of Camera Preview) */}
               {cameraStatus === 'ready' && (
-                <div className="absolute right-3.5 bottom-3.5 z-10 flex items-center gap-1.5 sm:right-5 sm:bottom-5">
+                <div className="absolute right-3.5 bottom-3.5 z-20 flex items-center gap-1.5 sm:right-5 sm:bottom-5">
+                  <HoverTip
+                    text={
+                      faceFilterId === 'none'
+                        ? 'Live Face Filters — appears automatically when a face is detected'
+                        : `Face Filter: ${FACE_FILTERS[faceFilterId].label} (tap to change or turn off)`
+                    }
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playToggleClick(muted);
+                        setFaceTrayOpen((open) => !open);
+                      }}
+                      disabled={isCapturing}
+                      aria-label="Toggle live face filters"
+                      aria-expanded={faceTrayOpen}
+                      className={`relative inline-flex h-9 items-center justify-center gap-1.5 rounded-full border transition-colors cursor-pointer disabled:opacity-40 ${
+                        faceFilterId !== 'none'
+                          ? 'border-[#F4F1EA] bg-[#F4F1EA] px-3 text-[#181715]'
+                          : faceTrayOpen
+                            ? 'border-[#F4F1EA]/85 bg-[#161513]/90 w-9 text-[#F4F1EA]'
+                            : 'border-[#F4F1EA]/25 bg-[#161513]/75 w-9 text-[#F4F1EA] hover:border-[#F4F1EA]/70'
+                      }`}
+                    >
+                      <SmilePlus className="h-4 w-4 flex-shrink-0" strokeWidth={1.75} />
+                      {faceFilterId !== 'none' && (
+                        <span className="text-[11px] font-medium leading-none">
+                          {FACE_FILTERS[faceFilterId].label}
+                        </span>
+                      )}
+                    </button>
+                  </HoverTip>
+
                   <HoverTip
                     text={
                       isMirrored

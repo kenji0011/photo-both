@@ -11,6 +11,7 @@ import {
   type DecodedImage,
 } from './burstBuffer';
 import { LAYOUTS, getEffectiveLayout } from './layouts';
+import { preloadStickers } from './stickers';
 import { renderStripToCanvas, type StripFrameInput } from './stripRenderer';
 
 export interface ExportProgress {
@@ -62,6 +63,7 @@ export async function exportHighResPng(
   options: CustomizationOptions,
 ): Promise<Blob> {
   await ensureFontsReady();
+  await preloadStickers(options.stickers.map((s) => s.stickerId));
   const layout = LAYOUTS[layoutId];
   const decoded: (DecodedImage | null)[] = [];
 
@@ -203,6 +205,7 @@ export async function exportAnimatedGif(
   onProgress?: (progress: ExportProgress) => void,
 ): Promise<Blob> {
   await ensureFontsReady();
+  await preloadStickers(options.stickers.map((s) => s.stickerId));
   const geom = getEffectiveLayout(layoutId, options.finish);
 
   // Crisp GIF target width (~380px for vertical strips, ~480px for grids/polaroid)
@@ -307,6 +310,7 @@ export async function exportStoryVideo(
   }
 
   await ensureFontsReady();
+  await preloadStickers(options.stickers.map((s) => s.stickerId));
   const geom = getEffectiveLayout(layoutId, options.finish);
 
   const storyW = 720;

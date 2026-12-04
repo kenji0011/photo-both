@@ -37,21 +37,107 @@ export type PaperFinishId =
 
 export type StampId = 'star' | 'heart' | 'sparkle' | 'approved' | 'tape';
 
+export type FaceFilterId =
+  | 'none'
+  | 'puppy'
+  | 'kitty'
+  | 'bunny'
+  | 'retro-shades'
+  | 'heart-shades'
+  | 'blush-sparkle'
+  | 'flower-crown'
+  | 'angel'
+  | 'devil'
+  | 'coquette-bow';
+
+export type StickerCategoryId =
+  | 'all'
+  | 'cute'
+  | 'love'
+  | 'props'
+  | 'nature'
+  | 'retro'
+  | 'fun'
+  | 'seasonal';
+
 export type StickerId =
+  // Cute & Coquette (10)
+  | 'ribbon-bow'
+  | 'cherry-pair'
+  | 'angel-halo'
+  | 'angel-wings'
+  | 'pink-bear'
+  | 'kitty-face'
+  | 'bunny-ears'
+  | 'cloud-smile'
+  | 'pearl-bow'
+  | 'crown-mini'
+  // Love & Sparkles (10)
   | 'sparkle-star'
   | 'heart-sketch'
-  | 'ribbon-bow'
+  | 'kiss-mark'
+  | 'double-hearts'
+  | 'pixel-heart'
+  | 'heart-envelope'
+  | 'cupid-arrow'
+  | 'gold-star'
+  | 'shooting-star'
+  | 'rainbow-arc'
+  // Props & Faces (10)
+  | 'retro-shades'
+  | 'heart-glasses'
+  | 'star-glasses'
+  | 'cat-ears-prop'
+  | 'devil-horns'
+  | 'party-hat'
+  | 'beret-hat'
+  | 'headphones'
+  | 'blush-stickers'
+  | 'band-aid'
+  // Nature & Sky (10)
   | 'daisy-bloom'
   | 'butterfly'
+  | 'tulip-pink'
+  | 'clover-four'
+  | 'sun-smile'
+  | 'crescent-moon'
+  | 'mushroom-red'
+  | 'strawberry'
+  | 'peach-fruit'
+  | 'lemon-slice'
+  // Retro & Film (10)
   | 'film-tag'
-  | 'kiss-mark'
   | 'matte-tape'
   | 'approved-ink'
+  | 'vintage-cam'
+  | 'cassette-tape'
+  | 'vinyl-record'
+  | 'ticket-stub'
+  | 'cd-disc'
+  | 'polaroid-mini'
+  | 'washi-checker'
+  // Food & Fun (10)
+  | 'matcha-cup'
+  | 'boba-tea'
+  | 'croissant'
+  | 'cake-slice'
+  | 'ice-cream'
+  | 'music-notes'
+  | 'lightning-bolt'
+  | 'balloon-red'
+  | 'trophy-gold'
+  | 'confetti-pop'
+  // Mood & Seasonal (10)
   | 'santa-hat'
   | 'snowflake-gem'
   | 'maple-leaf'
   | 'sakura-bloom'
-  | 'retro-shades';
+  | 'palm-tree'
+  | 'seashell'
+  | 'pumpkin-cute'
+  | 'ghost-cute'
+  | 'speech-wow'
+  | 'speech-xoxo';
 
 export interface PlacedSticker {
   id: string;
