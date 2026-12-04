@@ -121,13 +121,7 @@ export function App() {
       <div aria-hidden="true" className="paper-grain-overlay" />
 
       {appState === 'entrance' && (
-        <KioskEntrance
-          onEnter={() => setAppState('select-card')}
-          onEnterWithFinish={(finish) => {
-            setOptions((prev) => ({ ...prev, finish }));
-            setAppState('select-card');
-          }}
-        />
+        <KioskEntrance onEnter={() => setAppState('select-card')} />
       )}
 
       {appState === 'select-card' && (
