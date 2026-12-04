@@ -741,7 +741,6 @@ export function InfoPageView({
       {/* Shared Darkroom Footer */}
       <SiteFooter
         activePage={pageId}
-        headerVariant="info"
         onOpenInfoPage={onSelectPage}
         onEnterBooth={onEnterBooth}
         onGoHome={onGoHome}

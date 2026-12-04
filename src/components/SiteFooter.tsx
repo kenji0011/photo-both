@@ -6,471 +6,300 @@ import type { InfoPageId } from '../types/booth';
 
 interface SiteFooterProps {
   activePage?: InfoPageId | null;
-  headerVariant?: 'landing' | 'info';
   onOpenInfoPage: (page: InfoPageId) => void;
   onEnterBooth?: () => void;
   onGoHome?: () => void;
 }
 
-const KOMA_CHARS = ['K', 'O', 'M', 'A'];
-const BOOTH_CHARS = ['B', 'o', 'o', 't', 'h'];
-const TOTAL_CHARS = KOMA_CHARS.length + BOOTH_CHARS.length;
+const FRAME_CODES = ['01A', '02A', '03A'];
+const SPROCKET_PITCH_PX = 44;
 
-const FOCUS_SCALE_MARKS = [
-  '0.7m',
-  '1.0m',
-  '1.5m',
-  '2.0m',
-  '3.0m',
-  '5.0m',
-  '10m',
-  '∞',
-];
-
-function clamp01(v: number): number {
-  return v < 0 ? 0 : v > 1 ? 1 : v;
-}
-
-function easeOutCubic(t: number): number {
-  const inv = 1 - t;
-  return 1 - inv * inv * inv;
-}
-
-function easeInOutQuad(t: number): number {
-  return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+function clamp(v: number, min: number, max: number): number {
+  return v < min ? min : v > max ? max : v;
 }
 
 /**
- * Shared darkroom editorial footer with a pinned sticky scroll-runway finale:
- * reaching the footer pins the darkroom stage so continuing to scroll winds the
- * 35mm sprockets, glides the Leica distance scale across the focus mark, and
- * racks the split-image KOMA Booth wordmark smoothly into tack-sharp focus.
+ * Compact darkroom editorial footer featuring a clean studio link directory
+ * above a scroll-velocity-reactive horizontal 35mm filmstrip marquee of KOMA Booth.
+ * Continues responding to mouse wheel and touch scroll impulses even after reaching
+ * the very bottom of the page, accelerating smoothly and reversing with scroll direction.
  */
 export function SiteFooter({
   activePage = null,
-  headerVariant = 'landing',
   onOpenInfoPage,
   onEnterBooth,
   onGoHome,
 }: SiteFooterProps) {
   const [reducedMotion, setReducedMotion] = useState(false);
 
-  const runwayRef = useRef<HTMLElement | null>(null);
+  const footerRef = useRef<HTMLElement | null>(null);
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const firstHalfRef = useRef<HTMLDivElement | null>(null);
   const topSprocketsRef = useRef<HTMLDivElement | null>(null);
   const bottomSprocketsRef = useRef<HTMLDivElement | null>(null);
-  const wordmarkBlurRef = useRef<HTMLDivElement | null>(null);
-  const komaGroupRef = useRef<HTMLSpanElement | null>(null);
-  const boothGroupRef = useRef<HTMLSpanElement | null>(null);
-  const ghostKomaRef = useRef<HTMLSpanElement | null>(null);
-  const ghostBoothRef = useRef<HTMLSpanElement | null>(null);
-  const bracketsRef = useRef<HTMLDivElement | null>(null);
-  const focusScaleRef = useRef<HTMLDivElement | null>(null);
-  const focusNotchRef = useRef<HTMLSpanElement | null>(null);
-  const progressBarRef = useRef<HTMLSpanElement | null>(null);
-  const scrollCueRef = useRef<HTMLSpanElement | null>(null);
-  const lockedCueRef = useRef<HTMLSpanElement | null>(null);
-  const frameReadoutRef = useRef<HTMLSpanElement | null>(null);
-  const charRefs = useRef<(HTMLSpanElement | null)[]>([]);
 
   useEffect(() => {
-    const runwayEl = runwayRef.current;
-    if (!runwayEl || typeof window === 'undefined') return;
+    const footerEl = footerRef.current;
+    const trackEl = trackRef.current;
+    const firstHalfEl = firstHalfRef.current;
+    if (!footerEl || !trackEl || !firstHalfEl || typeof window === 'undefined') {
+      return;
+    }
 
     const prefersReduced = window.matchMedia?.(
       '(prefers-reduced-motion: reduce)',
     ).matches;
     setReducedMotion(prefersReduced);
+    if (prefersReduced) return;
 
-    const applyVisualProgress = (rawP: number) => {
-      const p = clamp01(rawP);
-      const eased = easeOutCubic(p);
-      const smooth = easeInOutQuad(p);
-
-      // 1. 35mm film sprocket advance (240px smooth mechanical wind across the gate)
-      const sprocketShift = -p * 220;
-      if (topSprocketsRef.current) {
-        topSprocketsRef.current.style.transform = `translate3d(${sprocketShift.toFixed(
-          2,
-        )}px, 0, 0)`;
-      }
-      if (bottomSprocketsRef.current) {
-        bottomSprocketsRef.current.style.transform = `translate3d(${(
-          sprocketShift * 0.92
-        ).toFixed(2)}px, 0, 0)`;
-      }
-
-      // 2. Optical rack-focus sharpening (subtle 4px lens blur -> tack-sharp 0px)
-      if (wordmarkBlurRef.current) {
-        const blurPx = Math.max(0, (1 - smooth) * 3.8);
-        wordmarkBlurRef.current.style.filter =
-          blurPx < 0.08 ? 'none' : `blur(${blurPx.toFixed(2)}px)`;
-      }
-
-      // 3. Dramatic opposing split-horizontal convergence ("KOMA" <- -> "Booth")
-      const splitOffset = (1 - eased) * 52;
-      if (komaGroupRef.current) {
-        komaGroupRef.current.style.transform = `translate3d(${(-splitOffset).toFixed(
-          2,
-        )}px, 0, 0)`;
-      }
-      if (boothGroupRef.current) {
-        boothGroupRef.current.style.transform = `translate3d(${splitOffset.toFixed(
-          2,
-        )}px, 0, 0)`;
-      }
-
-      // 4. Leica rangefinder double-image amber & vermilion ghosts converging to dead-zero!
-      const ghostShift = (1 - smooth) * 76;
-      const ghostVertical = (1 - smooth) * 18;
-      // Clearly visible throughout the focus pull, then snaps to 0 opacity right at focus lock
-      const ghostOpacity =
-        p < 0.05
-          ? 0.34
-          : Math.max(0, (1 - Math.pow(p, 1.35)) * 0.48);
-      if (ghostKomaRef.current) {
-        ghostKomaRef.current.style.transform = `translate3d(${ghostShift.toFixed(
-          2,
-        )}px, ${ghostVertical.toFixed(2)}px, 0)`;
-        ghostKomaRef.current.style.opacity = ghostOpacity.toFixed(3);
-      }
-      if (ghostBoothRef.current) {
-        ghostBoothRef.current.style.transform = `translate3d(${(-ghostShift).toFixed(
-          2,
-        )}px, ${(-ghostVertical * 0.85).toFixed(2)}px, 0)`;
-        ghostBoothRef.current.style.opacity = ghostOpacity.toFixed(3);
-      }
-
-      // 5. Cascading per-letter darkroom rise + gentle settle rotation & scale
-      for (let i = 0; i < TOTAL_CHARS; i++) {
-        const el = charRefs.current[i];
-        if (!el) continue;
-        const start = (i / (TOTAL_CHARS - 1)) * 0.42;
-        const span = 0.56;
-        const localT = clamp01((p - start) / span);
-        const charEased = easeOutCubic(localT);
-
-        // Start visibly peeking/staggered so user immediately sees it's alive & ready to animate
-        const yPct = (1 - charEased) * 86;
-        const rotDeg = (1 - charEased) * (i % 2 === 0 ? -5.5 : 5.5);
-        const scale = 1 + (1 - charEased) * 0.12;
-        const opacity = 0.22 + charEased * 0.78;
-        el.style.transform = `translate3d(0, ${yPct.toFixed(
-          2,
-        )}%, 0) rotate(${rotDeg.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
-        el.style.opacity = opacity.toFixed(3);
-      }
-
-      // 6. Leica lens focus distance ring gliding across the vermilion center needle
-      if (focusScaleRef.current) {
-        const ringShift = (0.5 - smooth) * 140;
-        focusScaleRef.current.style.transform = `translate3d(${ringShift.toFixed(
-          2,
-        )}px, 0, 0)`;
-      }
-
-      // 7. Viewfinder corner L-brackets tighten cleanly onto the focused wordmark
-      if (bracketsRef.current) {
-        const lockT = clamp01((p - 0.35) / 0.65);
-        const bracketScale = 1.07 - easeOutCubic(lockT) * 0.07;
-        bracketsRef.current.style.opacity = (0.14 + lockT * 0.72).toFixed(3);
-        bracketsRef.current.style.transform = `scale(${bracketScale.toFixed(
-          4,
-        )})`;
-      }
-
-      // 8. Center vermilion focus notch + scroll progress hairline + status label
-      const isLocked = p >= 0.9;
-      if (focusNotchRef.current) {
-        const lockedGlow = clamp01((p - 0.75) / 0.25);
-        focusNotchRef.current.style.opacity = (0.38 + lockedGlow * 0.62).toFixed(
-          3,
-        );
-        focusNotchRef.current.style.transform = `scaleX(${(
-          0.45 +
-          lockedGlow * 0.85
-        ).toFixed(3)})`;
-      }
-
-      if (progressBarRef.current) {
-        progressBarRef.current.style.transform = `scaleX(${p.toFixed(4)})`;
-      }
-
-      if (scrollCueRef.current) {
-        scrollCueRef.current.style.opacity = isLocked ? '0' : '1';
-      }
-      if (lockedCueRef.current) {
-        lockedCueRef.current.style.opacity = isLocked ? '1' : '0';
-      }
-      if (frameReadoutRef.current) {
-        const frameNum = Math.min(4, Math.floor(p * 3.99) + 1);
-        frameReadoutRef.current.textContent = `0${frameNum}A · 35MM`;
-      }
-    };
-
-    if (prefersReduced) {
-      applyVisualProgress(1);
-      return;
-    }
-
-    const computeTargetProgress = (): number => {
-      const rect = runwayEl.getBoundingClientRect();
-      const vh = window.innerHeight || 800;
-      const stickyOffset =
-        headerVariant === 'info' ? 106 : window.innerWidth >= 640 ? 56 : 52;
-      const stickyHeight = Math.max(360, vh - stickyOffset);
-      const runwayTravel = Math.max(1, rect.height - stickyHeight);
-      const scrolledIntoRunway = stickyOffset - rect.top;
-
-      // Once user reaches the very bottom of the document, lock crisply to 1.0
-      const docHeight = document.documentElement.scrollHeight;
-      if (window.scrollY + vh >= docHeight - 4) return 1;
-
-      return clamp01(scrolledIntoRunway / runwayTravel);
-    };
-
-    let currentP = computeTargetProgress();
-    let targetP = currentP;
+    let halfWidth = Math.max(320, firstHalfEl.getBoundingClientRect().width);
+    let offsetX = 0;
+    let direction = -1; // -1 glides left (scroll down), +1 glides right (scroll up)
+    const baseSpeed = 28; // gentle ambient darkroom reel drift (px/sec)
+    let boostVelocity = 0; // inertial scroll-impulse velocity (px/sec)
+    let smoothedSkew = 0;
+    let lastTime = performance.now();
+    let lastScrollY = window.scrollY;
+    let lastDirectInputMs = 0;
+    let lastTouchX: number | null = null;
+    let lastTouchY: number | null = null;
     let rafId = 0;
 
-    applyVisualProgress(currentP);
+    const isFooterVisible = (): boolean => {
+      const rect = footerEl.getBoundingClientRect();
+      const vh = window.innerHeight || 800;
+      return rect.top < vh + 120 && rect.bottom > -40;
+    };
 
-    const animate = () => {
-      const diff = targetP - currentP;
-      if (Math.abs(diff) < 0.0012) {
-        currentP = targetP;
-        applyVisualProgress(currentP);
-        rafId = 0;
+    const addImpulse = (delta: number) => {
+      if (delta === 0) return;
+      const dir = delta > 0 ? -1 : 1;
+      direction = dir;
+      const impulse = Math.min(240, Math.abs(delta) * 2.8);
+      boostVelocity = clamp(boostVelocity + dir * impulse, -1350, 1350);
+    };
+
+    const onWheel = (e: WheelEvent) => {
+      if (!isFooterVisible()) return;
+      // Normalize line/page wheel modes cleanly to pixel-like impulses
+      const unitScale = e.deltaMode === 1 ? 24 : e.deltaMode === 2 ? 120 : 1;
+      const primaryDelta =
+        Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      lastDirectInputMs = performance.now();
+      addImpulse(primaryDelta * unitScale);
+    };
+
+    const onTouchStart = (e: TouchEvent) => {
+      if (e.touches.length === 0) return;
+      lastTouchX = e.touches[0].clientX;
+      lastTouchY = e.touches[0].clientY;
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      if (e.touches.length === 0 || lastTouchY === null || lastTouchX === null) {
         return;
       }
-      currentP += diff * 0.14;
-      applyVisualProgress(currentP);
-      rafId = window.requestAnimationFrame(animate);
-    };
+      const currX = e.touches[0].clientX;
+      const currY = e.touches[0].clientY;
+      const dy = lastTouchY - currY; // positive when swiping up (scrolling down)
+      const dx = lastTouchX - currX; // positive when swiping left
+      lastTouchX = currX;
+      lastTouchY = currY;
 
-    const scheduleUpdate = () => {
-      targetP = computeTargetProgress();
-      if (!rafId) {
-        rafId = window.requestAnimationFrame(animate);
+      if (!isFooterVisible()) return;
+      const delta = Math.abs(dx) > Math.abs(dy) ? dx : dy;
+      if (Math.abs(delta) > 0.5) {
+        lastDirectInputMs = performance.now();
+        addImpulse(delta * 1.9);
       }
     };
 
-    window.addEventListener('scroll', scheduleUpdate, { passive: true });
-    window.addEventListener('resize', scheduleUpdate, { passive: true });
+    const onTouchEnd = () => {
+      lastTouchX = null;
+      lastTouchY = null;
+    };
+
+    const onScroll = () => {
+      const nextY = window.scrollY;
+      const dy = nextY - lastScrollY;
+      lastScrollY = nextY;
+      // Avoid double-counting when wheel/touchmove already delivered the impulse
+      if (performance.now() - lastDirectInputMs < 40) return;
+      if (isFooterVisible() && Math.abs(dy) > 0.5) {
+        addImpulse(dy * 1.4);
+      }
+    };
+
+    let resizeObserver: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(() => {
+        const measured = firstHalfEl.getBoundingClientRect().width;
+        if (measured > 100) {
+          halfWidth = measured;
+        }
+      });
+      resizeObserver.observe(firstHalfEl);
+    }
+
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+      lastTime = now;
+
+      // Frame-rate-independent exponential friction damping
+      boostVelocity *= Math.exp(-dt * 3.8);
+      if (Math.abs(boostVelocity) < 0.4) boostVelocity = 0;
+
+      const totalVelocity = direction * baseSpeed + boostVelocity;
+      offsetX += totalVelocity * dt;
+
+      // Wrap seamlessly inside [-halfWidth, 0)
+      while (offsetX <= -halfWidth) offsetX += halfWidth;
+      while (offsetX > 0) offsetX -= halfWidth;
+
+      // Subtle kinetic film-reel slant proportional to scroll burst velocity
+      const targetSkew = clamp(boostVelocity * 0.0075, -7, 7);
+      smoothedSkew += (targetSkew - smoothedSkew) * Math.min(1, dt * 14);
+
+      trackEl.style.transform = `translate3d(${offsetX.toFixed(
+        2,
+      )}px, 0, 0) skewX(${smoothedSkew.toFixed(2)}deg)`;
+
+      // Synchronized 35mm film sprocket wrap
+      let sprocketX = offsetX % SPROCKET_PITCH_PX;
+      if (sprocketX > 0) sprocketX -= SPROCKET_PITCH_PX;
+      const sprocketTransform = `translate3d(${sprocketX.toFixed(2)}px, 0, 0)`;
+      if (topSprocketsRef.current) {
+        topSprocketsRef.current.style.transform = sprocketTransform;
+      }
+      if (bottomSprocketsRef.current) {
+        bottomSprocketsRef.current.style.transform = sprocketTransform;
+      }
+
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    window.addEventListener('wheel', onWheel, { passive: true });
+    window.addEventListener('touchstart', onTouchStart, { passive: true });
+    window.addEventListener('touchmove', onTouchMove, { passive: true });
+    window.addEventListener('touchend', onTouchEnd, { passive: true });
+    window.addEventListener('scroll', onScroll, { passive: true });
+    rafId = window.requestAnimationFrame(tick);
 
     return () => {
-      window.removeEventListener('scroll', scheduleUpdate);
-      window.removeEventListener('resize', scheduleUpdate);
+      window.removeEventListener('wheel', onWheel);
+      window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('touchend', onTouchEnd);
+      window.removeEventListener('scroll', onScroll);
+      resizeObserver?.disconnect();
       if (rafId) window.cancelAnimationFrame(rafId);
     };
-  }, [activePage, headerVariant]);
+  }, [activePage]);
 
-  const wordmarkStage = (
-    <div className="relative w-full py-2 sm:py-4">
-      {/* Subtle Optical Telemetry Header above Film Gate */}
-      <div
-        aria-hidden="true"
-        className="mb-3 flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.16em] text-[#8E8980] sm:mb-4"
-      >
-        <span ref={frameReadoutRef} className="tabular-nums">
-          01A · 35MM
-        </span>
-
-        <div className="relative h-4 w-36 text-right">
-          <span
-            ref={scrollCueRef}
-            className="absolute inset-0 flex items-center justify-end text-[#C4BEB4] transition-opacity duration-200"
-          >
-            Scroll to focus ↓
+  const renderTrackHalf = (prefix: string) => (
+    <div className="flex flex-shrink-0 items-center">
+      {FRAME_CODES.map((code) => (
+        <div
+          key={`${prefix}-${code}`}
+          className="flex flex-shrink-0 items-center"
+        >
+          <span className="whitespace-nowrap px-5 font-editorial text-[76px] leading-[0.94] tracking-[0.005em] text-[#F4F1EA] sm:px-8 sm:text-[128px] lg:px-10 lg:text-[168px]">
+            KOMA <span className="italic">Booth</span>
           </span>
           <span
-            ref={lockedCueRef}
-            className="absolute inset-0 flex items-center justify-end gap-1.5 text-[#F4F1EA] transition-opacity duration-200"
-            style={{ opacity: 0 }}
+            aria-hidden="true"
+            className="flex flex-col items-center gap-1.5 px-2 sm:px-3"
           >
-            <span className="h-1.5 w-1.5 rounded-full bg-[#D9381E]" />
-            <span>In Focus</span>
+            <span className="h-2 w-2 rounded-full bg-[#D9381E]" />
+            <span className="font-mono text-[9px] tracking-[0.16em] text-[#8E8980] tabular-nums sm:text-[10px]">
+              {code}
+            </span>
           </span>
         </div>
-      </div>
+      ))}
+    </div>
+  );
 
-      {/* Advancing 35mm Film Sprocket Track (Top) */}
-      <div aria-hidden="true" className="mb-4 overflow-hidden sm:mb-5">
+  const marqueeStrip = (
+    <div className="relative overflow-hidden py-5 sm:py-7">
+      {/* Top Synchronized 35mm Sprocket Track */}
+      <div aria-hidden="true" className="mb-3.5 overflow-hidden sm:mb-4">
         <div
           ref={topSprocketsRef}
-          className="flex w-[145%] items-center gap-4 will-change-transform sm:gap-6"
+          className="flex w-[140%] items-center will-change-transform"
         >
-          {Array.from({ length: 30 }).map((_, i) => (
+          {Array.from({ length: 42 }).map((_, i) => (
             <span
               key={i}
-              className="h-1.5 flex-1 rounded-[1.5px] bg-[#F4F1EA]/14 sm:h-2"
-            />
+              className="flex flex-shrink-0 justify-center"
+              style={{ width: `${SPROCKET_PITCH_PX}px` }}
+            >
+              <span className="h-1.5 w-5 rounded-[1.5px] bg-[#F4F1EA]/15 sm:h-2 sm:w-6" />
+            </span>
           ))}
         </div>
       </div>
 
-      {/* Framed Rangefinder Aperture Stage */}
-      <div className="relative px-3 py-4 sm:px-6 sm:py-6">
-        {/* Corner L-Brackets that tighten smoothly onto focus lock */}
-        <div
-          ref={bracketsRef}
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 will-change-transform"
-          style={{ opacity: 0.2 }}
-        >
-          <span className="absolute top-0 left-0 h-4 w-4 border-t border-l border-[#F4F1EA]/45" />
-          <span className="absolute top-0 right-0 h-4 w-4 border-t border-r border-[#F4F1EA]/45" />
-          <span className="absolute bottom-0 left-0 h-4 w-4 border-b border-l border-[#F4F1EA]/45" />
-          <span className="absolute bottom-0 right-0 h-4 w-4 border-b border-r border-[#F4F1EA]/45" />
+      {/* Horizontal Scroll-Reactive 35mm Filmstrip Wordmark */}
+      {reducedMotion ? (
+        <div className="py-2 text-center font-editorial text-[68px] leading-[0.94] text-[#F4F1EA] sm:text-[128px] lg:text-[168px]">
+          KOMA <span className="italic">Booth</span>
         </div>
-
-        {/* Monolithic Container-Scaled Rangefinder Wordmark */}
-        <div
-          className="relative overflow-hidden py-1"
-          style={{ containerType: 'inline-size' }}
-        >
-          {/* Leica Rangefinder Split-Image Double-Ghost Layer */}
+      ) : (
+        <div className="relative overflow-hidden py-1">
           <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 flex select-none items-center justify-center whitespace-nowrap font-editorial leading-[0.94] tracking-[0.005em]"
-            style={{ fontSize: 'clamp(42px, 18.8cqw, 190px)' }}
-          >
-            <span
-              ref={ghostKomaRef}
-              className="inline-block text-[#E5C478] will-change-transform"
-              style={{ opacity: 0 }}
-            >
-              KOMA
-            </span>
-            <span className="inline-block w-[0.22em]" />
-            <span
-              ref={ghostBoothRef}
-              className="inline-block italic text-[#D9381E] will-change-transform"
-              style={{ opacity: 0 }}
-            >
-              Booth
-            </span>
-          </div>
-
-          {/* Primary Aperture-Masked Letterpress Wordmark (racks smoothly into focus) */}
-          <div
-            ref={wordmarkBlurRef}
+            ref={trackRef}
             aria-label="KOMA Booth"
-            className="relative flex select-none items-center justify-center whitespace-nowrap font-editorial leading-[0.94] tracking-[0.005em] text-[#F4F1EA]"
-            style={{ fontSize: 'clamp(42px, 18.8cqw, 190px)' }}
+            className="flex w-max select-none items-center will-change-transform"
           >
-            <span
-              ref={komaGroupRef}
-              className="inline-flex will-change-transform"
-            >
-              {KOMA_CHARS.map((ch, i) => (
-                <span
-                  key={`koma-${i}`}
-                  className="inline-block overflow-hidden pb-[0.06em]"
-                >
-                  <span
-                    ref={(el) => {
-                      charRefs.current[i] = el;
-                    }}
-                    className="inline-block will-change-transform"
-                  >
-                    {ch}
-                  </span>
-                </span>
-              ))}
-            </span>
-
-            <span className="inline-block w-[0.22em]" aria-hidden="true" />
-
-            <span
-              ref={boothGroupRef}
-              className="inline-flex italic will-change-transform"
-            >
-              {BOOTH_CHARS.map((ch, idx) => {
-                const globalIdx = KOMA_CHARS.length + idx;
-                const isLast = idx === BOOTH_CHARS.length - 1;
-                return (
-                  <span
-                    key={`booth-${idx}`}
-                    className={`inline-block overflow-hidden pb-[0.06em] pr-[0.06em] ${
-                      isLast ? '' : '-mr-[0.06em]'
-                    }`}
-                  >
-                    <span
-                      ref={(el) => {
-                        charRefs.current[globalIdx] = el;
-                      }}
-                      className="inline-block will-change-transform"
-                    >
-                      {ch}
-                    </span>
-                  </span>
-                );
-              })}
-            </span>
+            <div ref={firstHalfRef} className="flex flex-shrink-0 items-center">
+              {renderTrackHalf('a')}
+            </div>
+            <div aria-hidden="true" className="flex flex-shrink-0 items-center">
+              {renderTrackHalf('b')}
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
-      {/* Advancing 35mm Film Sprocket Track (Bottom) */}
-      <div aria-hidden="true" className="mt-4 overflow-hidden sm:mt-5">
+      {/* Bottom Synchronized 35mm Sprocket Track */}
+      <div aria-hidden="true" className="mt-3.5 overflow-hidden sm:mt-4">
         <div
           ref={bottomSprocketsRef}
-          className="flex w-[145%] items-center gap-4 will-change-transform sm:gap-6"
+          className="flex w-[140%] items-center will-change-transform"
         >
-          {Array.from({ length: 30 }).map((_, i) => (
+          {Array.from({ length: 42 }).map((_, i) => (
             <span
               key={i}
-              className="h-1.5 flex-1 rounded-[1.5px] bg-[#F4F1EA]/14 sm:h-2"
-            />
+              className="flex flex-shrink-0 justify-center"
+              style={{ width: `${SPROCKET_PITCH_PX}px` }}
+            >
+              <span className="h-1.5 w-5 rounded-[1.5px] bg-[#F4F1EA]/15 sm:h-2 sm:w-6" />
+            </span>
           ))}
         </div>
       </div>
 
-      {/* Leica Lens Distance Focus Scale + Center Vermilion Registration Needle */}
-      <div aria-hidden="true" className="mt-4 flex flex-col items-center">
-        <span
-          ref={focusNotchRef}
-          className="mb-1.5 block h-[2px] w-10 rounded-full bg-[#D9381E] will-change-transform"
-          style={{ opacity: 0.45 }}
-        />
-        <div className="relative w-full max-w-md overflow-hidden">
-          <div
-            ref={focusScaleRef}
-            className="flex items-center justify-center gap-7 font-mono text-[10px] tracking-[0.14em] text-[#7A756D] tabular-nums will-change-transform sm:gap-9"
-          >
-            {FOCUS_SCALE_MARKS.map((mark) => (
-              <span key={mark} className="flex flex-col items-center gap-1">
-                <span className="h-1.5 w-px bg-[#F4F1EA]/25" />
-                <span>{mark}</span>
-              </span>
-            ))}
-          </div>
-          <div className="pointer-events-none absolute inset-y-0 left-0 w-14 bg-gradient-to-r from-[#161513] to-transparent" />
-          <div className="pointer-events-none absolute inset-y-0 right-0 w-14 bg-gradient-to-l from-[#161513] to-transparent" />
-        </div>
-      </div>
+      {/* Soft Darkroom Edge Vignettes Covering Both Wordmark & Film Sprockets */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-0 left-0 z-10 w-10 bg-gradient-to-r from-[#161513] to-transparent sm:w-20"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-0 right-0 z-10 w-10 bg-gradient-to-l from-[#161513] to-transparent sm:w-20"
+      />
     </div>
   );
 
   return (
     <footer
-      ref={runwayRef}
-      className={`relative border-t border-[#181715] bg-[#161513] text-[#F4F1EA] overflow-x-clip ${
-        reducedMotion ? '' : 'h-[210svh] sm:h-[220svh]'
-      }`}
+      ref={footerRef}
+      className="overflow-hidden border-t border-[#181715] bg-[#161513] text-[#F4F1EA]"
     >
-      {/* Sticky Darkroom Stage — Pins When Reached So Users Can Scroll Through the Animation */}
-      <div
-        className={
-          reducedMotion
-            ? 'mx-auto flex w-full max-w-5xl flex-col justify-between px-6 pt-10 pb-6 sm:pt-14 sm:pb-8 lg:px-8'
-            : headerVariant === 'info'
-              ? 'sticky top-[106px] mx-auto flex h-[calc(100svh-106px)] min-h-[460px] w-full max-w-5xl flex-col justify-between overflow-hidden px-5 pt-6 pb-5 sm:px-8 md:pt-8 md:pb-7'
-              : 'sticky top-13 mx-auto flex h-[calc(100svh-52px)] min-h-[480px] w-full max-w-5xl flex-col justify-between overflow-hidden px-5 pt-7 pb-5 sm:top-14 sm:h-[calc(100svh-56px)] sm:px-8 md:pt-10 md:pb-7'
-        }
-      >
+      <div className="mx-auto w-full max-w-5xl px-5 pt-10 pb-6 sm:px-8 sm:pt-12 sm:pb-8">
         {/* Top Row: Open Booth Action + Clean 3-Column Studio Link Directory */}
-        <div className="grid grid-cols-1 items-start gap-6 border-b border-[#F4F1EA]/12 pb-6 sm:gap-8 lg:grid-cols-12 lg:pb-8">
+        <div className="grid grid-cols-1 items-start gap-7 border-b border-[#F4F1EA]/12 pb-8 sm:gap-8 lg:grid-cols-12 lg:pb-10">
           {onEnterBooth && (
             <div className="lg:col-span-4">
               <button
@@ -535,30 +364,22 @@ export function SiteFooter({
           </nav>
         </div>
 
-        {/* Center: Scroll-Driven Rangefinder & 35mm Film-Advance Wordmark Stage */}
-        <div className="flex flex-1 items-center justify-center">
-          {onGoHome ? (
-            <button
-              type="button"
-              onClick={onGoHome}
-              aria-label="Return to KOMA Booth home"
-              className="block w-full cursor-pointer transition-opacity hover:opacity-95"
-            >
-              {wordmarkStage}
-            </button>
-          ) : (
-            wordmarkStage
-          )}
-        </div>
+        {/* Scroll-Reactive Infinite Horizontal 35mm Wordmark Conveyor */}
+        {onGoHome ? (
+          <button
+            type="button"
+            onClick={onGoHome}
+            aria-label="Return to KOMA Booth home"
+            className="block w-full cursor-pointer text-left transition-opacity hover:opacity-95"
+          >
+            {marqueeStrip}
+          </button>
+        ) : (
+          marqueeStrip
+        )}
 
-        {/* Bottom Copyright Line + Subtle Scroll-Progress Focus Hairline */}
-        <div className="relative border-t border-[#F4F1EA]/12 pt-3.5 sm:pt-4">
-          <span
-            ref={progressBarRef}
-            aria-hidden="true"
-            className="pointer-events-none absolute top-0 left-0 block h-px w-full origin-left bg-[#D9381E]/75 will-change-transform"
-            style={{ transform: 'scaleX(0)' }}
-          />
+        {/* Minimal Copyright Line */}
+        <div className="border-t border-[#F4F1EA]/12 pt-4">
           <p className="font-mono text-[11px] tracking-[0.12em] text-[#8E8980]">
             © {new Date().getFullYear()} KOMA BOOTH
           </p>
