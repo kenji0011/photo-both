@@ -12,17 +12,30 @@ interface SiteFooterProps {
 }
 
 const FRAME_CODES = ['01A', '02A', '03A'];
+const FOCUS_SCALE_MARKS = [
+  '0.7m',
+  '1.0m',
+  '1.5m',
+  '2.0m',
+  '3.0m',
+  '5.0m',
+  '10m',
+  '∞',
+];
 const SPROCKET_PITCH_PX = 44;
+const FOCUS_MARK_PITCH_PX = 68;
 
 function clamp(v: number, min: number, max: number): number {
   return v < min ? min : v > max ? max : v;
 }
 
 /**
- * Compact darkroom editorial footer featuring a clean studio link directory
- * above a scroll-velocity-reactive horizontal 35mm filmstrip marquee of KOMA Booth.
- * Continues responding to mouse wheel and touch scroll impulses even after reaching
- * the very bottom of the page, accelerating smoothly and reversing with scroll direction.
+ * Compact darkroom editorial footer pairing a scroll-velocity-reactive horizontal
+ * 35mm filmstrip marquee of KOMA Booth with a live Leica rangefinder focus-pull
+ * animation: scrolling (even at the very bottom of the page) winds the film reel,
+ * glides the distance scale under the vermilion needle, splits the amber/vermilion
+ * rangefinder ghosts with soft optical blur, and racks cleanly back into sharp focus
+ * as momentum settles.
  */
 export function SiteFooter({
   activePage = null,
@@ -34,9 +47,16 @@ export function SiteFooter({
 
   const footerRef = useRef<HTMLElement | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
+  const ghostAmberTrackRef = useRef<HTMLDivElement | null>(null);
+  const ghostRedTrackRef = useRef<HTMLDivElement | null>(null);
   const firstHalfRef = useRef<HTMLDivElement | null>(null);
   const topSprocketsRef = useRef<HTMLDivElement | null>(null);
   const bottomSprocketsRef = useRef<HTMLDivElement | null>(null);
+  const bracketsRef = useRef<HTMLDivElement | null>(null);
+  const focusScaleRef = useRef<HTMLDivElement | null>(null);
+  const focusNotchRef = useRef<HTMLSpanElement | null>(null);
+  const focusingCueRef = useRef<HTMLSpanElement | null>(null);
+  const lockedCueRef = useRef<HTMLSpanElement | null>(null);
 
   useEffect(() => {
     const footerEl = footerRef.current;
@@ -53,17 +73,30 @@ export function SiteFooter({
     if (prefersReduced) return;
 
     let halfWidth = Math.max(320, firstHalfEl.getBoundingClientRect().width);
+    const focusLoopWidth = FOCUS_SCALE_MARKS.length * FOCUS_MARK_PITCH_PX;
     let offsetX = 0;
     let direction = -1; // -1 glides left (scroll down), +1 glides right (scroll up)
-    const baseSpeed = 28; // gentle ambient darkroom reel drift (px/sec)
+    const baseSpeed = 28; // calm ambient 35mm reel drift (px/sec)
     let boostVelocity = 0; // inertial scroll-impulse velocity (px/sec)
     let smoothedSkew = 0;
+    let smoothedDefocus = 0;
     let lastTime = performance.now();
     let lastScrollY = window.scrollY;
     let lastDirectInputMs = 0;
     let lastTouchX: number | null = null;
     let lastTouchY: number | null = null;
     let rafId = 0;
+
+    const getFooterVisibilityDefocus = (): number => {
+      const rect = footerEl.getBoundingClientRect();
+      const vh = window.innerHeight || 800;
+      const entered = vh - rect.top;
+      if (entered <= 0) return 1;
+      const revealSpan = Math.max(120, Math.min(rect.height * 0.85, vh * 0.55));
+      const docHeight = document.documentElement.scrollHeight;
+      if (window.scrollY + vh >= docHeight - 6) return 0;
+      return clamp(1 - entered / revealSpan, 0, 1);
+    };
 
     const isFooterVisible = (): boolean => {
       const rect = footerEl.getBoundingClientRect();
@@ -75,13 +108,12 @@ export function SiteFooter({
       if (delta === 0) return;
       const dir = delta > 0 ? -1 : 1;
       direction = dir;
-      const impulse = Math.min(240, Math.abs(delta) * 2.8);
+      const impulse = Math.min(260, Math.abs(delta) * 2.9);
       boostVelocity = clamp(boostVelocity + dir * impulse, -1350, 1350);
     };
 
     const onWheel = (e: WheelEvent) => {
       if (!isFooterVisible()) return;
-      // Normalize line/page wheel modes cleanly to pixel-like impulses
       const unitScale = e.deltaMode === 1 ? 24 : e.deltaMode === 2 ? 120 : 1;
       const primaryDelta =
         Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
@@ -101,8 +133,8 @@ export function SiteFooter({
       }
       const currX = e.touches[0].clientX;
       const currY = e.touches[0].clientY;
-      const dy = lastTouchY - currY; // positive when swiping up (scrolling down)
-      const dx = lastTouchX - currX; // positive when swiping left
+      const dy = lastTouchY - currY;
+      const dx = lastTouchX - currX;
       lastTouchX = currX;
       lastTouchY = currY;
 
@@ -110,7 +142,7 @@ export function SiteFooter({
       const delta = Math.abs(dx) > Math.abs(dy) ? dx : dy;
       if (Math.abs(delta) > 0.5) {
         lastDirectInputMs = performance.now();
-        addImpulse(delta * 1.9);
+        addImpulse(delta * 2.0);
       }
     };
 
@@ -123,10 +155,9 @@ export function SiteFooter({
       const nextY = window.scrollY;
       const dy = nextY - lastScrollY;
       lastScrollY = nextY;
-      // Avoid double-counting when wheel/touchmove already delivered the impulse
       if (performance.now() - lastDirectInputMs < 40) return;
       if (isFooterVisible() && Math.abs(dy) > 0.5) {
-        addImpulse(dy * 1.4);
+        addImpulse(dy * 1.5);
       }
     };
 
@@ -145,26 +176,65 @@ export function SiteFooter({
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
 
-      // Frame-rate-independent exponential friction damping
-      boostVelocity *= Math.exp(-dt * 3.8);
-      if (Math.abs(boostVelocity) < 0.4) boostVelocity = 0;
+      // Frame-rate-independent exponential damping
+      boostVelocity *= Math.exp(-dt * 3.4);
+      if (Math.abs(boostVelocity) < 0.5) boostVelocity = 0;
 
       const totalVelocity = direction * baseSpeed + boostVelocity;
       offsetX += totalVelocity * dt;
 
-      // Wrap seamlessly inside [-halfWidth, 0)
+      // Seamless infinite horizontal loop wrap
       while (offsetX <= -halfWidth) offsetX += halfWidth;
       while (offsetX > 0) offsetX -= halfWidth;
 
-      // Subtle kinetic film-reel slant proportional to scroll burst velocity
-      const targetSkew = clamp(boostVelocity * 0.0075, -7, 7);
+      // Combine entry focus-reveal defocus + live scroll-burst velocity defocus
+      const velocityDefocus = clamp(Math.abs(boostVelocity) / 420, 0, 1);
+      const entryDefocus = getFooterVisibilityDefocus();
+      const targetDefocus = Math.max(velocityDefocus, entryDefocus);
+      smoothedDefocus +=
+        (targetDefocus - smoothedDefocus) * Math.min(1, dt * 11);
+
+      // Subtle kinetic film-reel slant proportional to burst speed
+      const targetSkew = clamp(boostVelocity * 0.007, -6.5, 6.5);
       smoothedSkew += (targetSkew - smoothedSkew) * Math.min(1, dt * 14);
 
+      // 1. Primary wordmark track (racks softly into tack-sharp 0px focus as speed settles)
+      const blurPx = smoothedDefocus * 3.2;
       trackEl.style.transform = `translate3d(${offsetX.toFixed(
         2,
       )}px, 0, 0) skewX(${smoothedSkew.toFixed(2)}deg)`;
+      trackEl.style.filter =
+        blurPx < 0.08 ? 'none' : `blur(${blurPx.toFixed(2)}px)`;
 
-      // Synchronized 35mm film sprocket wrap
+      // 2. Dual Leica rangefinder split-image ghost tracks (amber + vermilion)
+      const splitPx = smoothedDefocus * 26;
+      const splitY = smoothedDefocus * 5;
+      const ghostOpacity = smoothedDefocus * 0.52;
+      const dirSign = boostVelocity === 0 ? direction : Math.sign(boostVelocity);
+
+      if (ghostAmberTrackRef.current) {
+        ghostAmberTrackRef.current.style.transform = `translate3d(${(
+          offsetX -
+          dirSign * splitPx
+        ).toFixed(2)}px, ${(-splitY).toFixed(2)}px, 0) skewX(${smoothedSkew.toFixed(
+          2,
+        )}deg)`;
+        ghostAmberTrackRef.current.style.opacity =
+          ghostOpacity < 0.01 ? '0' : ghostOpacity.toFixed(3);
+      }
+
+      if (ghostRedTrackRef.current) {
+        ghostRedTrackRef.current.style.transform = `translate3d(${(
+          offsetX +
+          dirSign * splitPx
+        ).toFixed(2)}px, ${splitY.toFixed(2)}px, 0) skewX(${smoothedSkew.toFixed(
+          2,
+        )}deg)`;
+        ghostRedTrackRef.current.style.opacity =
+          ghostOpacity < 0.01 ? '0' : (ghostOpacity * 0.92).toFixed(3);
+      }
+
+      // 3. Synchronized 35mm film sprocket wrap
       let sprocketX = offsetX % SPROCKET_PITCH_PX;
       if (sprocketX > 0) sprocketX -= SPROCKET_PITCH_PX;
       const sprocketTransform = `translate3d(${sprocketX.toFixed(2)}px, 0, 0)`;
@@ -173,6 +243,43 @@ export function SiteFooter({
       }
       if (bottomSprocketsRef.current) {
         bottomSprocketsRef.current.style.transform = sprocketTransform;
+      }
+
+      // 4. Leica lens distance scale gliding in lockstep under center vermilion needle
+      if (focusScaleRef.current) {
+        let scaleX = (offsetX * 0.55) % focusLoopWidth;
+        if (scaleX > 0) scaleX -= focusLoopWidth;
+        focusScaleRef.current.style.transform = `translate3d(${scaleX.toFixed(
+          2,
+        )}px, 0, 0)`;
+      }
+
+      // 5. Corner L-brackets tighten crisply into focus lock + telemetry status flips
+      const focusLock = 1 - smoothedDefocus;
+      if (bracketsRef.current) {
+        const bScale = 1 + smoothedDefocus * 0.032;
+        bracketsRef.current.style.opacity = (0.28 + focusLock * 0.52).toFixed(
+          3,
+        );
+        bracketsRef.current.style.transform = `scale(${bScale.toFixed(4)})`;
+      }
+
+      if (focusNotchRef.current) {
+        focusNotchRef.current.style.opacity = (0.4 + focusLock * 0.6).toFixed(
+          3,
+        );
+        focusNotchRef.current.style.transform = `scaleX(${(
+          0.65 +
+          focusLock * 0.55
+        ).toFixed(3)})`;
+      }
+
+      const isFocusing = smoothedDefocus > 0.14;
+      if (focusingCueRef.current) {
+        focusingCueRef.current.style.opacity = isFocusing ? '1' : '0';
+      }
+      if (lockedCueRef.current) {
+        lockedCueRef.current.style.opacity = isFocusing ? '0' : '1';
       }
 
       rafId = window.requestAnimationFrame(tick);
@@ -196,19 +303,25 @@ export function SiteFooter({
     };
   }, [activePage]);
 
-  const renderTrackHalf = (prefix: string) => (
+  const renderTrackHalf = (prefix: string, ghostColorClass?: string) => (
     <div className="flex flex-shrink-0 items-center">
       {FRAME_CODES.map((code) => (
         <div
           key={`${prefix}-${code}`}
           className="flex flex-shrink-0 items-center"
         >
-          <span className="whitespace-nowrap px-5 font-editorial text-[76px] leading-[0.94] tracking-[0.005em] text-[#F4F1EA] sm:px-8 sm:text-[128px] lg:px-10 lg:text-[168px]">
+          <span
+            className={`whitespace-nowrap px-5 font-editorial text-[76px] leading-[0.94] tracking-[0.005em] sm:px-8 sm:text-[128px] lg:px-10 lg:text-[164px] ${
+              ghostColorClass ?? 'text-[#F4F1EA]'
+            }`}
+          >
             KOMA <span className="italic">Booth</span>
           </span>
           <span
             aria-hidden="true"
-            className="flex flex-col items-center gap-1.5 px-2 sm:px-3"
+            className={`flex flex-col items-center gap-1.5 px-2 sm:px-3 ${
+              ghostColorClass ? 'opacity-0' : ''
+            }`}
           >
             <span className="h-2 w-2 rounded-full bg-[#D9381E]" />
             <span className="font-mono text-[9px] tracking-[0.16em] text-[#8E8980] tabular-nums sm:text-[10px]">
@@ -221,74 +334,188 @@ export function SiteFooter({
   );
 
   const marqueeStrip = (
-    <div className="relative overflow-hidden py-5 sm:py-7">
-      {/* Top Synchronized 35mm Sprocket Track */}
-      <div aria-hidden="true" className="mb-3.5 overflow-hidden sm:mb-4">
+    <div className="relative py-4 sm:py-6">
+      {/* Compact Optical Focus Telemetry Line */}
+      {!reducedMotion && (
         <div
-          ref={topSprocketsRef}
-          className="flex w-[140%] items-center will-change-transform"
+          aria-hidden="true"
+          className="mb-3 flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.16em] text-[#8E8980]"
         >
-          {Array.from({ length: 42 }).map((_, i) => (
+          <span>35MM · RANGEFINDER</span>
+          <div className="relative h-4 w-32 text-right">
             <span
-              key={i}
-              className="flex flex-shrink-0 justify-center"
-              style={{ width: `${SPROCKET_PITCH_PX}px` }}
+              ref={focusingCueRef}
+              className="absolute inset-0 flex items-center justify-end text-[#E5C478] transition-opacity duration-150"
+              style={{ opacity: 0 }}
             >
-              <span className="h-1.5 w-5 rounded-[1.5px] bg-[#F4F1EA]/15 sm:h-2 sm:w-6" />
+              Focusing…
             </span>
-          ))}
-        </div>
-      </div>
-
-      {/* Horizontal Scroll-Reactive 35mm Filmstrip Wordmark */}
-      {reducedMotion ? (
-        <div className="py-2 text-center font-editorial text-[68px] leading-[0.94] text-[#F4F1EA] sm:text-[128px] lg:text-[168px]">
-          KOMA <span className="italic">Booth</span>
-        </div>
-      ) : (
-        <div className="relative overflow-hidden py-1">
-          <div
-            ref={trackRef}
-            aria-label="KOMA Booth"
-            className="flex w-max select-none items-center will-change-transform"
-          >
-            <div ref={firstHalfRef} className="flex flex-shrink-0 items-center">
-              {renderTrackHalf('a')}
-            </div>
-            <div aria-hidden="true" className="flex flex-shrink-0 items-center">
-              {renderTrackHalf('b')}
-            </div>
+            <span
+              ref={lockedCueRef}
+              className="absolute inset-0 flex items-center justify-end gap-1.5 text-[#C4BEB4] transition-opacity duration-150"
+              style={{ opacity: 1 }}
+            >
+              <span className="h-1.5 w-1.5 rounded-full bg-[#D9381E]" />
+              <span>In Focus</span>
+            </span>
           </div>
         </div>
       )}
 
-      {/* Bottom Synchronized 35mm Sprocket Track */}
-      <div aria-hidden="true" className="mt-3.5 overflow-hidden sm:mt-4">
-        <div
-          ref={bottomSprocketsRef}
-          className="flex w-[140%] items-center will-change-transform"
-        >
-          {Array.from({ length: 42 }).map((_, i) => (
-            <span
-              key={i}
-              className="flex flex-shrink-0 justify-center"
-              style={{ width: `${SPROCKET_PITCH_PX}px` }}
-            >
-              <span className="h-1.5 w-5 rounded-[1.5px] bg-[#F4F1EA]/15 sm:h-2 sm:w-6" />
-            </span>
-          ))}
+      <div className="relative overflow-hidden">
+        {/* Top Synchronized 35mm Sprocket Track */}
+        <div aria-hidden="true" className="mb-3 overflow-hidden sm:mb-4">
+          <div
+            ref={topSprocketsRef}
+            className="flex w-[140%] items-center will-change-transform"
+          >
+            {Array.from({ length: 42 }).map((_, i) => (
+              <span
+                key={i}
+                className="flex flex-shrink-0 justify-center"
+                style={{ width: `${SPROCKET_PITCH_PX}px` }}
+              >
+                <span className="h-1.5 w-5 rounded-[1.5px] bg-[#F4F1EA]/15 sm:h-2 sm:w-6" />
+              </span>
+            ))}
+          </div>
         </div>
+
+        {/* Framed Viewfinder Gate + Horizontal Rangefinder Wordmark */}
+        {reducedMotion ? (
+          <div className="py-2 text-center font-editorial text-[68px] leading-[0.94] text-[#F4F1EA] sm:text-[128px] lg:text-[164px]">
+            KOMA <span className="italic">Booth</span>
+          </div>
+        ) : (
+          <div className="relative py-3 sm:py-4">
+            {/* Viewfinder Corner L-Brackets (tighten smoothly onto focus lock) */}
+            <div
+              ref={bracketsRef}
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-1 inset-y-0.5 z-10 will-change-transform sm:inset-x-2"
+            >
+              <span className="absolute top-0 left-0 h-3.5 w-3.5 border-t border-l border-[#F4F1EA]/45" />
+              <span className="absolute top-0 right-0 h-3.5 w-3.5 border-t border-r border-[#F4F1EA]/45" />
+              <span className="absolute bottom-0 left-0 h-3.5 w-3.5 border-b border-l border-[#F4F1EA]/45" />
+              <span className="absolute bottom-0 right-0 h-3.5 w-3.5 border-b border-r border-[#F4F1EA]/45" />
+            </div>
+
+            <div className="relative overflow-hidden py-1">
+              {/* Leica Rangefinder Split-Image Amber Ghost Track */}
+              <div
+                ref={ghostAmberTrackRef}
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-1 left-0 flex w-max select-none items-center will-change-transform"
+                style={{ opacity: 0 }}
+              >
+                <div className="flex flex-shrink-0 items-center">
+                  {renderTrackHalf('ga1', 'text-[#E5C478]')}
+                </div>
+                <div className="flex flex-shrink-0 items-center">
+                  {renderTrackHalf('ga2', 'text-[#E5C478]')}
+                </div>
+              </div>
+
+              {/* Leica Rangefinder Split-Image Vermilion Ghost Track */}
+              <div
+                ref={ghostRedTrackRef}
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-1 left-0 flex w-max select-none items-center will-change-transform"
+                style={{ opacity: 0 }}
+              >
+                <div className="flex flex-shrink-0 items-center">
+                  {renderTrackHalf('gr1', 'text-[#D9381E]')}
+                </div>
+                <div className="flex flex-shrink-0 items-center">
+                  {renderTrackHalf('gr2', 'text-[#D9381E]')}
+                </div>
+              </div>
+
+              {/* Crisp Primary 35mm Wordmark Track */}
+              <div
+                ref={trackRef}
+                aria-label="KOMA Booth"
+                className="relative flex w-max select-none items-center will-change-transform"
+              >
+                <div
+                  ref={firstHalfRef}
+                  className="flex flex-shrink-0 items-center"
+                >
+                  {renderTrackHalf('a')}
+                </div>
+                <div
+                  aria-hidden="true"
+                  className="flex flex-shrink-0 items-center"
+                >
+                  {renderTrackHalf('b')}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Bottom Synchronized 35mm Sprocket Track */}
+        <div aria-hidden="true" className="mt-3 overflow-hidden sm:mt-4">
+          <div
+            ref={bottomSprocketsRef}
+            className="flex w-[140%] items-center will-change-transform"
+          >
+            {Array.from({ length: 42 }).map((_, i) => (
+              <span
+                key={i}
+                className="flex flex-shrink-0 justify-center"
+                style={{ width: `${SPROCKET_PITCH_PX}px` }}
+              >
+                <span className="h-1.5 w-5 rounded-[1.5px] bg-[#F4F1EA]/15 sm:h-2 sm:w-6" />
+              </span>
+            ))}
+          </div>
+        </div>
+
+        {/* Soft Darkroom Edge Vignettes Covering Wordmark & Sprockets */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 left-0 z-10 w-10 bg-gradient-to-r from-[#161513] to-transparent sm:w-20"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 z-10 w-10 bg-gradient-to-l from-[#161513] to-transparent sm:w-20"
+        />
       </div>
 
-      {/* Soft Darkroom Edge Vignettes Covering Both Wordmark & Film Sprockets */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 left-0 z-10 w-10 bg-gradient-to-r from-[#161513] to-transparent sm:w-20"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 right-0 z-10 w-10 bg-gradient-to-l from-[#161513] to-transparent sm:w-20"
-      />
+      {/* Compact Leica Focus Distance Ring Gliding Under Vermilion Center Needle */}
+      {!reducedMotion && (
+        <div aria-hidden="true" className="mt-3.5 flex flex-col items-center">
+          <span
+            ref={focusNotchRef}
+            className="mb-1 block h-[2px] w-9 rounded-full bg-[#D9381E] will-change-transform"
+            style={{ opacity: 0.95 }}
+          />
+          <div className="relative w-full max-w-md overflow-hidden">
+            <div
+              ref={focusScaleRef}
+              className="flex w-max items-center font-mono text-[9.5px] tracking-[0.14em] text-[#7A756D] tabular-nums will-change-transform"
+            >
+              {[0, 1, 2].map((dup) => (
+                <div key={dup} className="flex flex-shrink-0 items-center">
+                  {FOCUS_SCALE_MARKS.map((mark) => (
+                    <span
+                      key={`${dup}-${mark}`}
+                      className="flex flex-shrink-0 flex-col items-center gap-1"
+                      style={{ width: `${FOCUS_MARK_PITCH_PX}px` }}
+                    >
+                      <span className="h-1.5 w-px bg-[#F4F1EA]/25" />
+                      <span>{mark}</span>
+                    </span>
+                  ))}
+                </div>
+              ))}
+            </div>
+            <div className="pointer-events-none absolute inset-y-0 left-0 w-14 bg-gradient-to-r from-[#161513] to-transparent" />
+            <div className="pointer-events-none absolute inset-y-0 right-0 w-14 bg-gradient-to-l from-[#161513] to-transparent" />
+          </div>
+        </div>
+      )}
     </div>
   );
 
@@ -297,9 +524,9 @@ export function SiteFooter({
       ref={footerRef}
       className="overflow-hidden border-t border-[#181715] bg-[#161513] text-[#F4F1EA]"
     >
-      <div className="mx-auto w-full max-w-5xl px-5 pt-10 pb-6 sm:px-8 sm:pt-12 sm:pb-8">
+      <div className="mx-auto w-full max-w-5xl px-5 pt-9 pb-6 sm:px-8 sm:pt-11 sm:pb-7">
         {/* Top Row: Open Booth Action + Clean 3-Column Studio Link Directory */}
-        <div className="grid grid-cols-1 items-start gap-7 border-b border-[#F4F1EA]/12 pb-8 sm:gap-8 lg:grid-cols-12 lg:pb-10">
+        <div className="grid grid-cols-1 items-start gap-7 border-b border-[#F4F1EA]/12 pb-7 sm:gap-8 lg:grid-cols-12 lg:pb-9">
           {onEnterBooth && (
             <div className="lg:col-span-4">
               <button
@@ -364,7 +591,7 @@ export function SiteFooter({
           </nav>
         </div>
 
-        {/* Scroll-Reactive Infinite Horizontal 35mm Wordmark Conveyor */}
+        {/* Scroll-Reactive Horizontal 35mm Marquee + Leica Rangefinder Focus Pull */}
         {onGoHome ? (
           <button
             type="button"
