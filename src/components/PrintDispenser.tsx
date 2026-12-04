@@ -66,6 +66,10 @@ import type {
   StickerId,
 } from '../types/booth';
 import { HoverTip } from './HoverTip';
+import {
+  DISPENSER_SPECS,
+  PhotoDispenserHousing,
+} from './PhotoDispenserHousing';
 import { SlidingPill, SlidingTabUnderline } from './SlidingIndicator';
 import { StickerSvg } from './StickerSvg';
 import { ThemePreviewThumb } from './ThemePreviewThumb';
@@ -311,18 +315,20 @@ export function PrintDispenser({
   const panRef = useRef(pan);
   panRef.current = pan;
 
-  // Trigger stepped thermal-printer sound & realistic dispensing phase on mount or replay
+  const dispenserSpec = DISPENSER_SPECS[layoutId];
+
+  // Trigger layout-specific mechanical dispenser audio & ejection phase on mount, layout change, or replay
   useEffect(() => {
     setIsDispensing(true);
     setZoom(1);
     setPan({ x: 0, y: 0 });
-    playDispenserFeed(mutedRef.current);
+    playDispenserFeed(mutedRef.current, layoutId);
 
     const timer = window.setTimeout(() => {
       setIsDispensing(false);
-    }, 2120);
+    }, dispenserSpec.durationMs);
     return () => window.clearTimeout(timer);
-  }, [dispenseKey]);
+  }, [dispenseKey, dispenserSpec.durationMs, layoutId]);
 
   const handleReplayDispense = () => {
     setSelectedStickerId(null);
@@ -1455,24 +1461,13 @@ export function PrintDispenser({
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         {/* PINNED INTERACTIVE PREVIEW STAGE */}
         <section className="relative flex min-h-[250px] flex-1 flex-col items-center overflow-hidden bg-[#EAE5DA]/80 px-3 pt-3 pb-3 sm:pt-5 sm:pb-5 lg:w-[50%] lg:px-8 lg:pt-6 lg:pb-6">
-          {/* Sleek Mechanical Photo Dispenser Housing (Zero red dots!) */}
-          <div className="relative z-20 w-full max-w-[270px] flex-shrink-0 sm:max-w-[330px]">
-            <div className="rounded-[6px] border border-[#181715] bg-[#161513] px-4 pt-2 pb-2.5 shadow-[0_4px_12px_rgba(22,21,19,0.28)]">
-              <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.16em] text-[#C4BEB4]">
-                <span>Photo Dispenser</span>
-                <span className="text-[#8E8980]">
-                  {isDispensing ? 'Printing…' : 'Ready'}
-                </span>
-              </div>
-              {/* Realistic recessed darkroom metal ejection mouth */}
-              <div className="mt-1.5 h-2.5 w-full rounded-full border border-[#F4F1EA]/10 bg-[#070605] shadow-[inset_0_2px_4px_rgba(0,0,0,0.9)]" />
-            </div>
-            {/* Soft shadow cast downward from dispenser lip while printing */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none mx-3 h-3 bg-gradient-to-b from-[#161513]/25 to-transparent"
-            />
-          </div>
+          {/* Layout-Specific Mechanical Photo Dispenser Housing */}
+          <PhotoDispenserHousing
+            layoutId={layoutId}
+            isDispensing={isDispensing}
+            cardWidthPx={fittedPrint.width}
+            maxWidthPx={traySize.width - 8}
+          />
 
           {/* Interactive Pan & Zoom Photocard Canvas Stage */}
           <div
@@ -1499,10 +1494,10 @@ export function PrintDispenser({
                 transition: isPanning || isDispensing ? 'none' : 'transform 160ms ease-out',
               }}
             >
-              {/* Stepped Mechanical Ejection Animation Wrapper */}
+              {/* Layout-Specific Mechanical Ejection Animation Wrapper */}
               <div
-                key={dispenseKey}
-                className="animate-dispense-strip relative flex flex-shrink-0 items-center justify-center"
+                key={`${layoutId}-${dispenseKey}`}
+                className={`${dispenserSpec.animClass} relative flex flex-shrink-0 items-center justify-center`}
               >
                 {/* Physical Card Surface (True native zoomed dimensions + sharp HiDPI Canvas + SVG Stickers) */}
                 <div

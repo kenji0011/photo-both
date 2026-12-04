@@ -1,3 +1,5 @@
+import type { LayoutId } from '../types/booth';
+
 let audioCtx: AudioContext | null = null;
 let masterBus: GainNode | null = null;
 let unlockRegistered = false;
@@ -231,80 +233,69 @@ export function playShutterClick(muted: boolean): void {
   clickOsc.stop(now + 0.078);
 }
 
-/**
- * Realistic stepped kiosk thermal-printer paper-feed audio synced to the 2.0s
- * staged dispenser ejection animation: 3 rhythmic stepper motor whirrs + crisp paper cut snick!
- */
-export function playDispenserFeed(muted: boolean): void {
-  if (muted) return;
-  const audio = getOutput();
-  if (!audio) return;
-  const { ctx, out } = audio;
-
-  const baseNow = ctx.currentTime;
-
-  // 3 rhythmic mechanical stepper-motor paper feed bursts
-  const pulses = [
-    { offset: 0.05, dur: 0.42, freq: 196 },
-    { offset: 0.62, dur: 0.42, freq: 202 },
-    { offset: 1.18, dur: 0.44, freq: 192 },
-  ];
-
-  for (const p of pulses) {
-    const start = baseNow + p.offset;
-
-    // Paper-feed friction noise
-    const bufLen = Math.floor(ctx.sampleRate * p.dur);
-    const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
-    const ch = buf.getChannelData(0);
-    for (let i = 0; i < bufLen; i++) {
-      const t = i / bufLen;
-      const env = Math.sin(Math.PI * t);
-      ch[i] = (Math.random() * 2 - 1) * env;
-    }
-
-    const noise = ctx.createBufferSource();
-    noise.buffer = buf;
-
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'bandpass';
-    filter.frequency.setValueAtTime(1150, start);
-    filter.Q.setValueAtTime(0.85, start);
-
-    const nGain = ctx.createGain();
-    nGain.gain.setValueAtTime(0.32, start);
-
-    noise.connect(filter);
-    filter.connect(nGain);
-    nGain.connect(out);
-    noise.start(start);
-
-    // Mechanical stepper motor hum (clear mid-range harmonics audible on phones)
-    const hum = ctx.createOscillator();
-    const humGain = ctx.createGain();
-    hum.type = 'sawtooth';
-    hum.frequency.setValueAtTime(p.freq, start);
-    hum.frequency.linearRampToValueAtTime(p.freq - 14, start + p.dur);
-
-    const lowpass = ctx.createBiquadFilter();
-    lowpass.type = 'lowpass';
-    lowpass.frequency.setValueAtTime(680, start);
-
-    humGain.gain.setValueAtTime(0.0001, start);
-    humGain.gain.linearRampToValueAtTime(0.16, start + 0.04);
-    humGain.gain.setValueAtTime(0.14, start + p.dur - 0.05);
-    humGain.gain.exponentialRampToValueAtTime(0.0001, start + p.dur);
-
-    hum.connect(lowpass);
-    lowpass.connect(humGain);
-    humGain.connect(out);
-    hum.start(start);
-    hum.stop(start + p.dur + 0.02);
+function scheduleStepperPulse(
+  ctx: AudioContext,
+  out: AudioNode,
+  start: number,
+  dur: number,
+  freq: number,
+  noiseCenterHz: number,
+  noiseGainPeak: number,
+  motorGainPeak: number,
+): void {
+  const bufLen = Math.floor(ctx.sampleRate * dur);
+  const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+  const ch = buf.getChannelData(0);
+  for (let i = 0; i < bufLen; i++) {
+    const t = i / bufLen;
+    ch[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * t);
   }
 
-  // Final crisp thermal-cutter paper release "snick" at 1.72s
-  const cutTime = baseNow + 1.72;
-  const cutDur = 0.065;
+  const noise = ctx.createBufferSource();
+  noise.buffer = buf;
+
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.frequency.setValueAtTime(noiseCenterHz, start);
+  filter.Q.setValueAtTime(0.85, start);
+
+  const nGain = ctx.createGain();
+  nGain.gain.setValueAtTime(noiseGainPeak, start);
+
+  noise.connect(filter);
+  filter.connect(nGain);
+  nGain.connect(out);
+  noise.start(start);
+
+  const hum = ctx.createOscillator();
+  const humGain = ctx.createGain();
+  hum.type = 'sawtooth';
+  hum.frequency.setValueAtTime(freq, start);
+  hum.frequency.linearRampToValueAtTime(freq - 14, start + dur);
+
+  const lowpass = ctx.createBiquadFilter();
+  lowpass.type = 'lowpass';
+  lowpass.frequency.setValueAtTime(Math.max(480, freq * 3.4), start);
+
+  humGain.gain.setValueAtTime(0.0001, start);
+  humGain.gain.linearRampToValueAtTime(motorGainPeak, start + Math.min(0.04, dur * 0.2));
+  humGain.gain.setValueAtTime(motorGainPeak * 0.88, start + Math.max(0.05, dur - 0.05));
+  humGain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+
+  hum.connect(lowpass);
+  lowpass.connect(humGain);
+  humGain.connect(out);
+  hum.start(start);
+  hum.stop(start + dur + 0.02);
+}
+
+function scheduleCutterRelease(
+  ctx: AudioContext,
+  out: AudioNode,
+  cutTime: number,
+  sharp = true,
+): void {
+  const cutDur = sharp ? 0.065 : 0.05;
   const cutBuf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * cutDur), ctx.sampleRate);
   const cutData = cutBuf.getChannelData(0);
   for (let i = 0; i < cutData.length; i++) {
@@ -315,10 +306,10 @@ export function playDispenserFeed(muted: boolean): void {
 
   const hp = ctx.createBiquadFilter();
   hp.type = 'highpass';
-  hp.frequency.setValueAtTime(1500, cutTime);
+  hp.frequency.setValueAtTime(sharp ? 1500 : 1000, cutTime);
 
   const cutGain = ctx.createGain();
-  cutGain.gain.setValueAtTime(0.6, cutTime);
+  cutGain.gain.setValueAtTime(sharp ? 0.6 : 0.36, cutTime);
   cutGain.gain.exponentialRampToValueAtTime(0.001, cutTime + cutDur);
 
   cutNoise.connect(hp);
@@ -326,19 +317,87 @@ export function playDispenserFeed(muted: boolean): void {
   cutGain.connect(out);
   cutNoise.start(cutTime);
 
-  // Subtle cutter latch metallic snick
   const latchOsc = ctx.createOscillator();
   const latchGain = ctx.createGain();
   latchOsc.type = 'triangle';
-  latchOsc.frequency.setValueAtTime(1450, cutTime);
-  latchOsc.frequency.exponentialRampToValueAtTime(520, cutTime + 0.032);
+  latchOsc.frequency.setValueAtTime(sharp ? 1450 : 960, cutTime);
+  latchOsc.frequency.exponentialRampToValueAtTime(sharp ? 520 : 380, cutTime + 0.032);
 
   latchGain.gain.setValueAtTime(0.0001, cutTime);
-  latchGain.gain.linearRampToValueAtTime(0.28, cutTime + 0.002);
+  latchGain.gain.linearRampToValueAtTime(sharp ? 0.28 : 0.22, cutTime + 0.002);
   latchGain.gain.exponentialRampToValueAtTime(0.0001, cutTime + 0.04);
 
   latchOsc.connect(latchGain);
   latchGain.connect(out);
   latchOsc.start(cutTime);
   latchOsc.stop(cutTime + 0.045);
+}
+
+/**
+ * Layout-specific analog dispenser sound profiles synced to each format's
+ * mechanical ejection choreography:
+ * - strip-4: 4 rhythmic thermal-stepper feeds + crisp guillotine cut
+ * - strip-3: 3 brisk arcade chute pulls + crisp metal cut
+ * - grid-2x3: 2 deep heavy studio lab roller pulls + soft sheet release
+ * - grid-2x2: 2 smooth dye-sub pass glides + soft tabletop click
+ * - polaroid: iconic continuous high-whirr instant-camera film ejection + roller snap
+ */
+export function playDispenserFeed(
+  muted: boolean,
+  layoutId: LayoutId = 'strip-4',
+): void {
+  if (muted) return;
+  const audio = getOutput();
+  if (!audio) return;
+  const { ctx, out } = audio;
+
+  const baseNow = ctx.currentTime;
+
+  if (layoutId === 'polaroid') {
+    // Classic swift continuous SX-70 / Instant 600 motorized film ejection whirr
+    scheduleStepperPulse(ctx, out, baseNow + 0.03, 0.84, 315, 1650, 0.3, 0.2);
+    scheduleCutterRelease(ctx, out, baseNow + 0.88, true);
+    return;
+  }
+
+  if (layoutId === 'strip-3') {
+    const pulses = [
+      { offset: 0.04, dur: 0.36, freq: 215 },
+      { offset: 0.52, dur: 0.38, freq: 222 },
+      { offset: 1.02, dur: 0.38, freq: 210 },
+    ];
+    for (const p of pulses) {
+      scheduleStepperPulse(ctx, out, baseNow + p.offset, p.dur, p.freq, 1250, 0.32, 0.16);
+    }
+    scheduleCutterRelease(ctx, out, baseNow + 1.44, true);
+    return;
+  }
+
+  if (layoutId === 'grid-2x3') {
+    // Heavy pro-lab contact-sheet twin rollers
+    scheduleStepperPulse(ctx, out, baseNow + 0.05, 0.72, 152, 920, 0.34, 0.19);
+    scheduleStepperPulse(ctx, out, baseNow + 0.92, 0.78, 146, 880, 0.34, 0.19);
+    scheduleCutterRelease(ctx, out, baseNow + 1.74, false);
+    return;
+  }
+
+  if (layoutId === 'grid-2x2') {
+    // Smooth tabletop dye-sub 2-pass glide
+    scheduleStepperPulse(ctx, out, baseNow + 0.05, 0.52, 236, 1320, 0.26, 0.14);
+    scheduleStepperPulse(ctx, out, baseNow + 0.76, 0.74, 248, 1380, 0.28, 0.15);
+    scheduleCutterRelease(ctx, out, baseNow + 1.54, false);
+    return;
+  }
+
+  // Default: Classic 4-Cut Kiosk Thermal Strip (4 distinct frame steps + guillotine cut)
+  const pulses = [
+    { offset: 0.04, dur: 0.34, freq: 196 },
+    { offset: 0.48, dur: 0.34, freq: 202 },
+    { offset: 0.94, dur: 0.36, freq: 194 },
+    { offset: 1.42, dur: 0.36, freq: 198 },
+  ];
+  for (const p of pulses) {
+    scheduleStepperPulse(ctx, out, baseNow + p.offset, p.dur, p.freq, 1150, 0.32, 0.16);
+  }
+  scheduleCutterRelease(ctx, out, baseNow + 1.84, true);
 }

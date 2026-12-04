@@ -127,39 +127,87 @@
   animation: shutter-flash 300ms ease-out forwards;
 }
 
-/* Realistic stepped kiosk thermal-printer ejection with subtle paper release swing */
-@keyframes dispense-strip {
+/* 1. Classic 4-Cut Kiosk: 4 rhythmic frame-by-frame thermal stepper steps + guillotine release */
+@keyframes dispense-strip-4 {
+  0% { transform: translateY(-102%) rotate(0deg); }
+  16% { transform: translateY(-76%) rotate(0.28deg); }
+  22% { transform: translateY(-75%) rotate(0.14deg); }
+  38% { transform: translateY(-50%) rotate(-0.3deg); }
+  44% { transform: translateY(-49%) rotate(-0.14deg); }
+  62% { transform: translateY(-24%) rotate(0.32deg); }
+  68% { transform: translateY(-23%) rotate(0.15deg); }
+  86% { transform: translateY(-4%) rotate(-0.35deg); }
+  93% { transform: translateY(1.4%) rotate(0.25deg); }
+  100% { transform: translateY(0%) rotate(0deg); }
+}
+
+.animate-dispense-strip-4 {
+  animation: dispense-strip-4 2180ms cubic-bezier(0.25, 0.85, 0.35, 1) forwards;
+}
+
+/* 2. Slim 3-Cut Arcade Chute: 3 crisp brisk pulls with snappy settle */
+@keyframes dispense-strip-3 {
+  0% { transform: translateY(-102%) rotate(0deg); }
+  24% { transform: translateY(-66%) rotate(0.35deg); }
+  31% { transform: translateY(-65%) rotate(0.15deg); }
+  58% { transform: translateY(-30%) rotate(-0.35deg); }
+  65% { transform: translateY(-29%) rotate(-0.15deg); }
+  90% { transform: translateY(1.6%) rotate(0.3deg); }
+  100% { transform: translateY(0%) rotate(0deg); }
+}
+
+.animate-dispense-strip-3 {
+  animation: dispense-strip-3 1660ms cubic-bezier(0.24, 0.88, 0.32, 1) forwards;
+}
+
+/* 3. Wide 6-Cut Studio Lab Sheet Feeder: 2 heavy weighted pro-lab roller feeds */
+@keyframes dispense-sheet-6 {
+  0% { transform: translateY(-102%) scale(0.992); }
+  40% { transform: translateY(-46%) scale(0.996); }
+  48% { transform: translateY(-45%) scale(0.996); }
+  91% { transform: translateY(0.8%) scale(1.002); }
+  100% { transform: translateY(0%) scale(1); }
+}
+
+.animate-dispense-sheet-6 {
+  animation: dispense-sheet-6 1920ms cubic-bezier(0.22, 0.8, 0.32, 1) forwards;
+}
+
+/* 4. Square 2x2 Tabletop Dye-Sub Printer: smooth pass peek -> pause -> crisp final glide */
+@keyframes dispense-grid-2x2 {
+  0% { transform: translateY(-102%); }
+  34% { transform: translateY(-54%); }
+  46% { transform: translateY(-54%); }
+  92% { transform: translateY(1%); }
+  100% { transform: translateY(0%); }
+}
+
+.animate-dispense-grid-2x2 {
+  animation: dispense-grid-2x2 1700ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* 5. Polaroid Instant 600 Ejector: single swift motorized zip + chemical instant-film emerge */
+@keyframes dispense-polaroid {
   0% {
-    transform: translateY(-102%) rotate(0deg);
+    transform: translateY(-104%) rotate(-0.8deg);
+    opacity: 0.72;
   }
-  20% {
-    transform: translateY(-72%) rotate(0.3deg);
-  }
-  28% {
-    transform: translateY(-71%) rotate(0.15deg);
-  }
-  50% {
-    transform: translateY(-40%) rotate(-0.35deg);
-  }
-  58% {
-    transform: translateY(-39%) rotate(-0.15deg);
-  }
-  80% {
-    transform: translateY(-9%) rotate(0.4deg);
+  72% {
+    transform: translateY(2%) rotate(0.45deg);
+    opacity: 0.94;
   }
   88% {
-    transform: translateY(-8%) rotate(0.2deg);
-  }
-  94% {
-    transform: translateY(1.2%) rotate(-0.35deg);
+    transform: translateY(-0.6%) rotate(-0.15deg);
+    opacity: 1;
   }
   100% {
     transform: translateY(0%) rotate(0deg);
+    opacity: 1;
   }
 }
 
-.animate-dispense-strip {
-  animation: dispense-strip 2050ms cubic-bezier(0.25, 0.85, 0.35, 1) forwards;
+.animate-dispense-polaroid {
+  animation: dispense-polaroid 1180ms cubic-bezier(0.18, 0.92, 0.28, 1) forwards;
 }
 
 /* Hand-drawn doodle finger gently tapping the landing sample photocard */
@@ -400,7 +448,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-dispense-strip,
+  .animate-dispense-strip-4,
+  .animate-dispense-strip-3,
+  .animate-dispense-sheet-6,
+  .animate-dispense-grid-2x2,
+  .animate-dispense-polaroid,
   .animate-shutter-flash,
   .animate-doodle-tap,
   .animate-doodle-spark,
