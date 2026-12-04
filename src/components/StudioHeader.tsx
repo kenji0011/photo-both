@@ -60,10 +60,10 @@ export function StudioHeader({
         </button>
       </HoverTip>
 
-      {/* Center: Clean 3-Step Interactive Stepper */}
+      {/* Center: Clean Pill-Shaped 3-Step Interactive Stepper */}
       <nav
         aria-label="Photobooth steps"
-        className="inline-flex items-center rounded-[3px] border border-[#D6D0C4] bg-[#EAE5DA] p-0.5"
+        className="inline-flex items-center rounded-full border border-[#D6D0C4] bg-[#EAE5DA] p-1"
       >
         {STEPS.map((step) => {
           const isActive = activeStep === step.id;
@@ -84,7 +84,7 @@ export function StudioHeader({
                 }}
                 disabled={disabled || isLocked}
                 aria-current={isActive ? 'step' : undefined}
-                className={`inline-flex min-h-[34px] items-center gap-1 rounded-[2px] px-2.5 text-xs font-medium transition-colors sm:px-3.5 sm:text-[13px] ${
+                className={`inline-flex min-h-[32px] items-center gap-1 rounded-full px-3 text-xs font-medium transition-colors sm:px-4 sm:text-[13px] ${
                   isActive
                     ? 'bg-[#181715] text-[#F4F1EA] cursor-pointer'
                     : isLocked
