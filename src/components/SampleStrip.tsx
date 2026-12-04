@@ -153,11 +153,11 @@ export function SampleStrip() {
         </div>
       </button>
 
-      {/* Hand-drawn doodle clicking hand hint (replaces text beneath the photocard) */}
+      {/* Hand-drawn doodle clicking hand hint centered over the photocard */}
       <div
         aria-hidden="true"
-        className={`pointer-events-none absolute -right-7 bottom-9 z-30 transition-opacity duration-500 sm:-right-9 sm:bottom-11 ${
-          hasInteracted ? 'opacity-45' : 'opacity-100'
+        className={`pointer-events-none absolute top-1/2 left-1/2 z-30 -translate-x-1/2 -translate-y-1/2 transition-opacity duration-500 ${
+          hasInteracted ? 'opacity-0' : 'opacity-100'
         }`}
       >
         <div className="relative h-14 w-14 sm:h-16 sm:w-16">
