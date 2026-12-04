@@ -1,6 +1,7 @@
 import {
   ArrowLeft,
   ArrowRight,
+  Camera,
   Check,
   Copy,
   Mail,
@@ -145,16 +146,16 @@ export function InfoPageView({
               playToggleClick(false);
               onEnterBooth();
             }}
-            className="group tactile-btn inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[#181715] bg-[#181715] px-4 text-xs font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer sm:px-5"
+            className="tactile-btn inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[#181715] bg-[#181715] px-4 text-xs font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer sm:px-5"
           >
+            <Camera className="h-3.5 w-3.5" strokeWidth={1.75} />
             <span>Open Booth</span>
-            <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
           </button>
         </div>
 
         {/* Sliding Pill Section Bar Across All 6 Footer Pages */}
         <div className="border-t border-[#D6D0C4]/80 bg-[#EAE5DA]/65">
-          <div className="mx-auto flex w-full max-w-5xl items-center overflow-x-auto px-4 py-2 koma-scroll sm:justify-center sm:px-8">
+          <div className="mx-auto flex w-full max-w-5xl items-center overflow-x-auto px-4 py-2 koma-no-scrollbar sm:justify-center sm:px-8">
             <div
               ref={tabsTrackRef}
               className="relative inline-flex flex-shrink-0 items-center rounded-full border border-[#D6D0C4] bg-[#F4F1EA] p-0.5"

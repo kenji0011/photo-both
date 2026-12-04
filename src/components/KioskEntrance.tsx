@@ -1,4 +1,6 @@
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Camera } from 'lucide-react';
+import { INFO_PAGES } from '../lib/infoPages';
+import { playToggleClick } from '../lib/sound';
 import type { InfoPageId } from '../types/booth';
 import { HeritageShowcase } from './HeritageShowcase';
 import { HoverTip } from './HoverTip';
@@ -12,6 +14,13 @@ interface KioskEntranceProps {
   onOpenInfoPage: (page: InfoPageId) => void;
 }
 
+const HEADER_NAV_ITEMS: { id: InfoPageId; label: string; mobileLabel: string }[] = [
+  { id: 'tips', label: 'Tips', mobileLabel: 'Tips' },
+  { id: 'how-to-guide', label: 'How to Guide', mobileLabel: 'Guide' },
+  { id: 'our-story', label: 'Our Story', mobileLabel: 'Our Story' },
+  { id: 'contact', label: 'Contact Us', mobileLabel: 'Contact' },
+];
+
 /**
  * State 1: Editorial Kiosk Landing Page featuring the interactive sample strip,
  * the analog heritage behind KOMA Booth, and a calm readable guide to the 3-step ritual.
@@ -22,13 +31,77 @@ export function KioskEntrance({
 }: KioskEntranceProps) {
   return (
     <div className="relative flex min-h-[100dvh] w-full flex-col bg-[#F4F1EA] text-[#181715]">
-      {/* Minimal Brand Header */}
-      <header className="border-b border-[#D6D0C4] bg-[#F4F1EA]">
-        <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-center px-5 sm:justify-start sm:px-8">
-          <span className="font-editorial text-2xl leading-none text-[#181715]">
-            KOMA <span className="italic">Booth</span>
-          </span>
+      {/* Sticky Editorial Masthead + Curated Studio Categories */}
+      <header className="sticky top-0 z-30 border-b border-[#D6D0C4] bg-[#F4F1EA]">
+        <div className="mx-auto grid h-13 w-full max-w-5xl grid-cols-[1fr_auto] items-center gap-3 px-4 sm:h-14 sm:px-8 md:grid-cols-[1fr_auto_1fr]">
+          {/* Left: Brand Wordmark (scrolls smoothly to top) */}
+          <div className="justify-self-start">
+            <button
+              type="button"
+              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+              className="whitespace-nowrap font-editorial text-2xl leading-none text-[#181715] transition-opacity hover:opacity-70 cursor-pointer"
+            >
+              KOMA <span className="italic">Booth</span>
+            </button>
+          </div>
+
+          {/* Center (Desktop md+): Curated Editorial Categories */}
+          <nav
+            aria-label="Primary navigation"
+            className="hidden items-center justify-self-center gap-6 md:inline-flex"
+          >
+            {HEADER_NAV_ITEMS.map((item) => (
+              <a
+                key={item.id}
+                href={INFO_PAGES[item.id].hash}
+                onClick={(e) => {
+                  e.preventDefault();
+                  playToggleClick(false);
+                  onOpenInfoPage(item.id);
+                }}
+                className="whitespace-nowrap text-xs font-medium text-[#57534C] transition-colors hover:text-[#181715] cursor-pointer lg:text-[13px]"
+              >
+                {item.label}
+              </a>
+            ))}
+          </nav>
+
+          {/* Right: Direct Booth Launch */}
+          <div className="justify-self-end">
+            <button
+              type="button"
+              onClick={() => {
+                playToggleClick(false);
+                onEnter();
+              }}
+              className="tactile-btn inline-flex min-h-[34px] items-center gap-1.5 whitespace-nowrap rounded-full border border-[#181715] bg-[#181715] px-3.5 text-xs font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer sm:min-h-[36px] sm:px-4"
+            >
+              <Camera className="h-3.5 w-3.5" strokeWidth={1.75} />
+              <span>Open Booth</span>
+            </button>
+          </div>
         </div>
+
+        {/* Mobile (< md): Clean Centered Editorial Category Strip */}
+        <nav
+          aria-label="Primary navigation"
+          className="flex h-9 items-center justify-center gap-5 border-t border-[#D6D0C4]/75 bg-[#EAE5DA]/55 px-4 md:hidden"
+        >
+          {HEADER_NAV_ITEMS.map((item) => (
+            <a
+              key={item.id}
+              href={INFO_PAGES[item.id].hash}
+              onClick={(e) => {
+                e.preventDefault();
+                playToggleClick(false);
+                onOpenInfoPage(item.id);
+              }}
+              className="whitespace-nowrap text-xs font-medium text-[#57534C] active:text-[#181715]"
+            >
+              {item.mobileLabel}
+            </a>
+          ))}
+        </nav>
       </header>
 
       {/* Hero Section */}
@@ -87,7 +160,7 @@ export function KioskEntrance({
       {/* Visual 35mm Filmstrip Story & Photo Booth History */}
       <section
         id="story"
-        className="border-t border-[#D6D0C4] bg-[#EAE5DA]/75 py-16 sm:py-22"
+        className="scroll-mt-24 border-t border-[#D6D0C4] bg-[#EAE5DA]/75 py-16 sm:py-22 md:scroll-mt-16"
       >
         <Reveal>
           <HeritageShowcase />
@@ -97,7 +170,7 @@ export function KioskEntrance({
       {/* The 3-Step Studio Ritual (Interactive Polaroid Prints) */}
       <section
         id="ritual"
-        className="border-t border-[#D6D0C4] bg-[#F4F1EA] py-16 sm:py-24"
+        className="scroll-mt-24 border-t border-[#D6D0C4] bg-[#F4F1EA] py-16 sm:py-24 md:scroll-mt-16"
       >
         <div className="mx-auto w-full max-w-5xl px-6 lg:px-8">
           <Reveal>
