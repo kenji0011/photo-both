@@ -4,15 +4,12 @@ import {
   ChevronDown,
   CircleDot,
   Download,
-  Film,
   Grip,
   Hash,
   Heart,
   Maximize2,
   Minus,
-  Pause,
   PenLine,
-  Play,
   Plus,
   Printer,
   RotateCcw,
@@ -67,6 +64,7 @@ import type {
   StickerId,
 } from '../types/booth';
 import { HoverTip } from './HoverTip';
+import { LivePhotoIcon } from './LivePhotoIcon';
 import {
   DISPENSER_SPECS,
   PhotoDispenserHousing,
@@ -86,6 +84,8 @@ interface PrintDispenserProps {
 }
 
 type MobileDeskTab = 'stickers' | 'detail' | 'swap' | 'save';
+
+const CAPTION_PRESETS = ['2026', 'BEST NIGHT', 'WITH YOU', 'MEMORIES'];
 
 const STAMP_ITEMS: { id: StampId; label: string; tip: string }[] = [
   { id: 'tape', label: 'Tape', tip: 'Translucent matte masking tape pinned along the top edge' },
@@ -1300,7 +1300,7 @@ export function PrintDispenser({
           {variant === 'mobile'
             ? selectedSticker
               ? 'Pinch & twist with 2 fingers to resize or rotate'
-              : 'Swipe to browse · Hold to drag or tap'
+              : 'Tap to place · Hold & drag onto your card'
             : selectedSticker
               ? 'Drag the corner handle to resize & rotate'
               : 'Hold & drag onto your photocard, or click to place'}
@@ -1321,77 +1321,54 @@ export function PrintDispenser({
         )}
       </div>
 
-      {variant === 'mobile' ? (
-        /* Mobile: Effortlessly Swipeable Horizontal Pill Bar (touch-action: pan-x + Hold 220ms to Lift & Drag) */
-        <div className="relative overflow-hidden rounded-full border border-[#D6D0C4] bg-[#EAE5DA] p-1.5">
-          <div
-            className="flex items-center gap-1.5 overflow-x-auto px-1 py-0.5 koma-scroll"
-            style={{ touchAction: 'pan-x', WebkitOverflowScrolling: 'touch' }}
-          >
-            {STICKER_ORDER.map((id) => {
-              const preset = STICKERS[id];
-              const isLifted = libraryDrag?.stickerId === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onPointerDown={(e) => handleLibraryStickerPointerDown(e, id)}
-                  onContextMenu={(e) => e.preventDefault()}
-                  aria-label={`Hold to drag or tap to add ${preset.label} sticker`}
-                  className={`flex h-11 w-11 flex-shrink-0 select-none items-center justify-center rounded-full border border-[#D6D0C4] bg-[#F4F1EA] transition-all duration-150 cursor-grab active:cursor-grabbing ${
-                    isLifted ? 'scale-90 opacity-40' : 'active:scale-95'
-                  }`}
-                  style={{
-                    touchAction: 'pan-x',
-                    WebkitTouchCallout: 'none',
-                  }}
-                >
-                  <StickerSvg stickerId={id} className="pointer-events-none h-7 w-7" />
-                </button>
-              );
-            })}
-          </div>
-          {/* Subtle right edge scroll cue fade */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-y-1 right-1 w-6 rounded-r-full bg-gradient-to-l from-[#EAE5DA] to-transparent"
-          />
+      {/* Gboard-Style Open 7-Column Emoji/Sticker Grid (All 14 stickers in 2 tidy rows on mobile & desktop!) */}
+      <div className="rounded-2xl border border-[#D6D0C4]/80 bg-[#EAE5DA]/45 p-1.5 sm:p-2">
+        <div
+          className="grid grid-cols-7 gap-1 sm:gap-1.5"
+          style={variant === 'mobile' ? { touchAction: 'pan-y' } : undefined}
+        >
+          {STICKER_ORDER.map((id) => {
+            const preset = STICKERS[id];
+            const isLifted = libraryDrag?.stickerId === id;
+            const tile = (
+              <button
+                key={id}
+                type="button"
+                onPointerDown={(e) => handleLibraryStickerPointerDown(e, id)}
+                onContextMenu={(e) => e.preventDefault()}
+                aria-label={`Hold and drag or tap to add ${preset.label} sticker`}
+                className={`group flex aspect-square w-full select-none items-center justify-center rounded-xl transition-all duration-150 cursor-grab active:cursor-grabbing ${
+                  isLifted
+                    ? 'scale-90 bg-[#EAE5DA] opacity-35'
+                    : 'hover:bg-[#F4F1EA] active:scale-90 active:bg-[#EAE5DA]'
+                }`}
+                style={
+                  variant === 'mobile'
+                    ? { touchAction: 'pan-y', WebkitTouchCallout: 'none' }
+                    : undefined
+                }
+              >
+                <StickerSvg
+                  stickerId={id}
+                  className="pointer-events-none h-7 w-7 transition-transform duration-150 group-hover:scale-115 sm:h-8 sm:w-8"
+                />
+              </button>
+            );
+
+            return variant === 'desktop' ? (
+              <HoverTip
+                key={id}
+                text={`${preset.label} — ${preset.description}`}
+                className="flex w-full"
+              >
+                {tile}
+              </HoverTip>
+            ) : (
+              tile
+            );
+          })}
         </div>
-      ) : (
-        /* Desktop: Clean 7×2 Studio Sticker Sheet (All 14 stickers visible at once, zero horizontal scrolling!) */
-        <div className="rounded-2xl border border-[#D6D0C4] bg-[#EAE5DA]/45 p-2.5">
-          <div className="grid grid-cols-7 gap-1.5">
-            {STICKER_ORDER.map((id) => {
-              const preset = STICKERS[id];
-              const isLifted = libraryDrag?.stickerId === id;
-              return (
-                <HoverTip
-                  key={id}
-                  text={`${preset.label} — ${preset.description}`}
-                  className="flex w-full"
-                >
-                  <button
-                    type="button"
-                    onPointerDown={(e) => handleLibraryStickerPointerDown(e, id)}
-                    onContextMenu={(e) => e.preventDefault()}
-                    aria-label={`Hold and drag or click to add ${preset.label} sticker`}
-                    className={`group flex aspect-square w-full select-none flex-col items-center justify-center rounded-2xl border bg-[#F4F1EA] p-1.5 transition-all duration-150 cursor-grab active:cursor-grabbing ${
-                      isLifted
-                        ? 'scale-90 border-[#181715] opacity-40'
-                        : 'border-[#D6D0C4] hover:-translate-y-0.5 hover:border-[#181715] active:scale-95'
-                    }`}
-                  >
-                    <StickerSvg
-                      stickerId={id}
-                      className="pointer-events-none h-7 w-7 transition-transform duration-150 group-hover:scale-110"
-                    />
-                  </button>
-                </HoverTip>
-              );
-            })}
-          </div>
-        </div>
-      )}
+      </div>
 
       {/* Selected Sticker Quick-Edit Pill Bar (Resize / Rotate / Delete) */}
       {selectedSticker && (
@@ -1603,173 +1580,193 @@ export function PrintDispenser({
 
   const renderDetailsAndStamps = () => (
     <div className="space-y-3">
-      {/* Recessed Pill Footer Note Input with Character Counter & Clear */}
-      <div className="flex items-center gap-2.5 rounded-full border border-[#D6D0C4] bg-[#FAF9F6] px-3.5 py-2 transition-colors focus-within:border-[#181715]">
-        <PenLine className="h-3.5 w-3.5 flex-shrink-0 text-[#57534C]" />
-        <input
-          id="koma-caption-input"
-          type="text"
-          maxLength={28}
-          value={options.caption}
-          onChange={(e) => onChangeOptions({ caption: e.target.value })}
-          placeholder="Add footer note (e.g. NAGCARLAN · 2026)"
-          aria-label="Footer note"
-          className="min-w-0 flex-1 bg-transparent text-sm text-[#181715] placeholder:text-[#57534C]/65 focus:outline-none"
+      {/* Caption Pill Input + Quick One-Tap Memory Chips */}
+      <div className="space-y-1.5">
+        <div className="flex items-center gap-2 rounded-full border border-[#D6D0C4] bg-[#FAF9F6] px-3.5 py-2 transition-colors focus-within:border-[#181715]">
+          <PenLine className="h-3.5 w-3.5 flex-shrink-0 text-[#57534C]" />
+          <input
+            id="koma-caption-input"
+            type="text"
+            maxLength={28}
+            value={options.caption}
+            onChange={(e) => onChangeOptions({ caption: e.target.value })}
+            placeholder="Add footer note (e.g. NAGCARLAN · 2026)"
+            aria-label="Footer note"
+            className="min-w-0 flex-1 bg-transparent text-xs text-[#181715] placeholder:text-[#57534C]/65 focus:outline-none sm:text-sm"
+          />
+          {options.caption.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                playToggleClick(muted);
+                onChangeOptions({ caption: '' });
+              }}
+              aria-label="Clear footer note"
+              className="inline-flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-[#EAE5DA] text-[#57534C] transition-colors hover:text-[#181715] cursor-pointer"
+            >
+              <X className="h-3 w-3" />
+            </button>
+          )}
+          <span className="flex-shrink-0 font-mono text-[10px] text-[#57534C]/75 tabular-nums">
+            {options.caption.length}/28
+          </span>
+        </div>
+
+        <div className="flex items-center gap-1 overflow-x-auto pb-0.5 koma-scroll">
+          {CAPTION_PRESETS.map((preset) => {
+            const isCurrent = options.caption.trim().toUpperCase() === preset;
+            return (
+              <button
+                key={preset}
+                type="button"
+                onClick={() => {
+                  playToggleClick(muted);
+                  onChangeOptions({ caption: isCurrent ? '' : preset });
+                }}
+                className={`flex-shrink-0 rounded-full border px-2.5 py-0.5 font-mono text-[10px] tracking-wider transition-colors cursor-pointer ${
+                  isCurrent
+                    ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
+                    : 'border-[#D6D0C4] bg-[#EAE5DA]/60 text-[#57534C] hover:border-[#181715] hover:text-[#181715]'
+                }`}
+              >
+                {preset}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Analog Date Row (Unified 3-way sliding pill) */}
+      <div className="flex items-center justify-between gap-2 border-t border-[#D6D0C4]/80 pt-2.5">
+        <div className="min-w-0">
+          <div className="text-xs font-medium text-[#181715]">Date Stamp</div>
+          <div className="truncate font-mono text-[10px] text-[#57534C]">
+            {dateMode === 'quartz'
+              ? "Quartz · '26 12 04"
+              : dateMode === 'mono'
+                ? 'Mono · 2026.12.04'
+                : 'Off'}
+          </div>
+        </div>
+        <DateModePillSwitch
+          value={dateMode}
+          muted={muted}
+          onChange={(next) => {
+            if (next === 'off') {
+              onChangeOptions({ showDateStamp: false });
+            } else {
+              onChangeOptions({ showDateStamp: true, dateStyle: next });
+            }
+          }}
         />
-        {options.caption.length > 0 && (
+      </div>
+
+      {/* Film & Frame Details Row */}
+      <div className="grid grid-cols-3 gap-1.5 border-t border-[#D6D0C4]/80 pt-2.5">
+        <HoverTip
+          text="Print film-roll frame codes (01A–04A) below each shot"
+          className="flex w-full"
+        >
           <button
             type="button"
             onClick={() => {
               playToggleClick(muted);
-              onChangeOptions({ caption: '' });
+              onChangeOptions({ showFrameNumbers: !options.showFrameNumbers });
             }}
-            aria-label="Clear footer note"
-            className="inline-flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-[#EAE5DA] text-[#57534C] transition-colors hover:text-[#181715] cursor-pointer"
+            className={`inline-flex min-h-[34px] w-full items-center justify-center gap-1.5 rounded-full border px-2 text-xs font-medium transition-all duration-150 active:scale-[0.98] cursor-pointer ${
+              options.showFrameNumbers
+                ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
+                : 'border-[#D6D0C4] bg-[#EAE5DA]/55 text-[#57534C] hover:border-[#181715] hover:text-[#181715]'
+            }`}
           >
-            <X className="h-3 w-3" />
+            <Hash className="h-3.5 w-3.5 flex-shrink-0" />
+            <span>Frame #</span>
           </button>
-        )}
-        <span className="flex-shrink-0 font-mono text-[10px] text-[#57534C]/75 tabular-nums">
-          {options.caption.length}/28
-        </span>
+        </HoverTip>
+
+        <HoverTip
+          text="Adds fine 35mm analog grain across every photo frame"
+          className="flex w-full"
+        >
+          <button
+            type="button"
+            onClick={() => {
+              playToggleClick(muted);
+              onChangeOptions({ filmGrain: !options.filmGrain });
+            }}
+            className={`inline-flex min-h-[34px] w-full items-center justify-center gap-1.5 rounded-full border px-2 text-xs font-medium transition-all duration-150 active:scale-[0.98] cursor-pointer ${
+              options.filmGrain
+                ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
+                : 'border-[#D6D0C4] bg-[#EAE5DA]/55 text-[#57534C] hover:border-[#181715] hover:text-[#181715]'
+            }`}
+          >
+            <Grip className="h-3.5 w-3.5 flex-shrink-0" />
+            <span>Grain</span>
+          </button>
+        </HoverTip>
+
+        <HoverTip
+          text="Adds subtle scanned negative specks and hairline dust"
+          className="flex w-full"
+        >
+          <button
+            type="button"
+            onClick={() => {
+              playToggleClick(muted);
+              onChangeOptions({ lightDust: !options.lightDust });
+            }}
+            className={`inline-flex min-h-[34px] w-full items-center justify-center gap-1.5 rounded-full border px-2 text-xs font-medium transition-all duration-150 active:scale-[0.98] cursor-pointer ${
+              options.lightDust
+                ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
+                : 'border-[#D6D0C4] bg-[#EAE5DA]/55 text-[#57534C] hover:border-[#181715] hover:text-[#181715]'
+            }`}
+          >
+            <CircleDot className="h-3.5 w-3.5 flex-shrink-0" />
+            <span>Dust</span>
+          </button>
+        </HoverTip>
       </div>
 
-      {/* Organized Studio Finishing Card */}
-      <div className="space-y-3 rounded-2xl border border-[#D6D0C4] bg-[#EAE5DA]/45 p-3.5">
-        {/* Row 1: Unified 3-State Analog Date Sliding Switcher */}
-        <div className="flex items-center justify-between gap-2">
-          <div className="min-w-0">
-            <div className="text-xs font-medium text-[#181715]">
-              Analog Date
-            </div>
-            <div className="truncate font-mono text-[10px] text-[#57534C]">
-              {dateMode === 'quartz'
-                ? "90s quartz · '26 12 04"
-                : dateMode === 'mono'
-                  ? 'Footer mono · 2026.12.04'
-                  : 'Hidden from print'}
-            </div>
-          </div>
-          <DateModePillSwitch
-            value={dateMode}
-            muted={muted}
-            onChange={(next) => {
-              if (next === 'off') {
-                onChangeOptions({ showDateStamp: false });
-              } else {
-                onChangeOptions({ showDateStamp: true, dateStyle: next });
-              }
-            }}
-          />
+      {/* Margin Ink Stamps Row */}
+      <div className="border-t border-[#D6D0C4]/80 pt-2.5">
+        <div className="mb-1.5 flex items-center justify-between">
+          <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-[#57534C]">
+            Ink Stamps
+          </span>
+          {options.stamps.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                playToggleClick(muted);
+                onChangeOptions({ stamps: [] });
+              }}
+              className="text-[11px] font-medium text-[#57534C] hover:text-[#181715] cursor-pointer"
+            >
+              Clear ({options.stamps.length})
+            </button>
+          )}
         </div>
 
-        {/* Row 2: Frame Numbers & Analog Texture Toggles */}
-        <div className="grid grid-cols-3 gap-1.5 border-t border-[#D6D0C4]/80 pt-3">
-          <HoverTip
-            text="Print film-roll frame codes (01A–04A) below each shot"
-            className="flex w-full"
-          >
-            <button
-              type="button"
-              onClick={() => {
-                playToggleClick(muted);
-                onChangeOptions({ showFrameNumbers: !options.showFrameNumbers });
-              }}
-              className={`inline-flex min-h-[36px] w-full items-center justify-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-all duration-150 active:scale-[0.98] cursor-pointer ${
-                options.showFrameNumbers
-                  ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
-                  : 'border-[#D6D0C4] bg-[#F4F1EA] text-[#57534C] hover:border-[#181715] hover:text-[#181715]'
-              }`}
-            >
-              <Hash className="h-3.5 w-3.5 flex-shrink-0" />
-              <span>Numbers</span>
-            </button>
-          </HoverTip>
-
-          <HoverTip
-            text="Adds fine 35mm analog grain across every photo frame"
-            className="flex w-full"
-          >
-            <button
-              type="button"
-              onClick={() => {
-                playToggleClick(muted);
-                onChangeOptions({ filmGrain: !options.filmGrain });
-              }}
-              className={`inline-flex min-h-[36px] w-full items-center justify-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-all duration-150 active:scale-[0.98] cursor-pointer ${
-                options.filmGrain
-                  ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
-                  : 'border-[#D6D0C4] bg-[#F4F1EA] text-[#57534C] hover:border-[#181715] hover:text-[#181715]'
-              }`}
-            >
-              <Grip className="h-3.5 w-3.5 flex-shrink-0" />
-              <span>Grain</span>
-            </button>
-          </HoverTip>
-
-          <HoverTip
-            text="Adds subtle scanned negative specks and hairline dust"
-            className="flex w-full"
-          >
-            <button
-              type="button"
-              onClick={() => {
-                playToggleClick(muted);
-                onChangeOptions({ lightDust: !options.lightDust });
-              }}
-              className={`inline-flex min-h-[36px] w-full items-center justify-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-all duration-150 active:scale-[0.98] cursor-pointer ${
-                options.lightDust
-                  ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
-                  : 'border-[#D6D0C4] bg-[#F4F1EA] text-[#57534C] hover:border-[#181715] hover:text-[#181715]'
-              }`}
-            >
-              <CircleDot className="h-3.5 w-3.5 flex-shrink-0" />
-              <span>Dust</span>
-            </button>
-          </HoverTip>
-        </div>
-
-        {/* Row 3: Clearly Labeled Margin Stamps */}
-        <div className="border-t border-[#D6D0C4]/80 pt-3">
-          <div className="mb-2 flex items-center justify-between">
-            <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-[#57534C]">
-              Margin Stamps
-            </span>
-            {options.stamps.length > 0 && (
-              <button
-                type="button"
-                onClick={() => {
-                  playToggleClick(muted);
-                  onChangeOptions({ stamps: [] });
-                }}
-                className="text-[11px] font-medium text-[#57534C] hover:text-[#181715] cursor-pointer"
-              >
-                Clear ({options.stamps.length})
-              </button>
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-1.5">
-            {STAMP_ITEMS.map((item) => {
-              const selected = options.stamps.includes(item.id);
-              return (
-                <HoverTip key={item.id} text={item.tip}>
-                  <button
-                    type="button"
-                    onClick={() => toggleStamp(item.id)}
-                    className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-all duration-150 active:scale-[0.98] cursor-pointer ${
-                      selected
-                        ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
-                        : 'border-[#D6D0C4] bg-[#F4F1EA] text-[#57534C] hover:border-[#181715] hover:text-[#181715]'
-                    }`}
-                  >
-                    <StampIcon id={item.id} />
-                    <span>{item.label}</span>
-                  </button>
-                </HoverTip>
-              );
-            })}
-          </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {STAMP_ITEMS.map((item) => {
+            const selected = options.stamps.includes(item.id);
+            return (
+              <HoverTip key={item.id} text={item.tip}>
+                <button
+                  type="button"
+                  onClick={() => toggleStamp(item.id)}
+                  className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-all duration-150 active:scale-[0.98] cursor-pointer ${
+                    selected
+                      ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
+                      : 'border-[#D6D0C4] bg-[#EAE5DA]/55 text-[#57534C] hover:border-[#181715] hover:text-[#181715]'
+                  }`}
+                >
+                  <StampIcon id={item.id} />
+                  <span>{item.label}</span>
+                </button>
+              </HoverTip>
+            );
+          })}
         </div>
       </div>
     </div>
@@ -1777,7 +1774,8 @@ export function PrintDispenser({
 
   const renderExportActions = () => (
     <div className="space-y-2.5">
-      <div className="flex gap-2">
+      {/* Primary Print PNG Export + Native Share */}
+      <div className="flex items-center gap-2">
         <HoverTip
           text={`Save full print-resolution PNG (${geom.canvasWidth}×${geom.canvasHeight}px)`}
           className="flex flex-1"
@@ -1786,11 +1784,16 @@ export function PrintDispenser({
             type="button"
             onClick={() => void handleDownloadPng()}
             disabled={activeExport !== null}
-            className="tactile-btn flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full border border-[#181715] bg-[#181715] px-5 text-sm font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer disabled:opacity-50"
+            className="tactile-btn flex min-h-[46px] w-full items-center justify-between gap-2 rounded-full border border-[#181715] bg-[#181715] px-5 text-sm font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer disabled:opacity-50"
           >
-            <Download className="h-4 w-4" />
-            <span>
-              {activeExport === 'png' ? 'Rendering PNG…' : 'Download PNG'}
+            <span className="inline-flex items-center gap-2">
+              <Download className="h-4 w-4 flex-shrink-0" />
+              <span>
+                {activeExport === 'png' ? 'Rendering PNG…' : 'Download PNG'}
+              </span>
+            </span>
+            <span className="rounded-full bg-[#F4F1EA]/14 px-2 py-0.5 font-mono text-[10px] font-normal tracking-wider text-[#F4F1EA]/85 tabular-nums">
+              {geom.canvasWidth}×{geom.canvasHeight}
             </span>
           </button>
         </HoverTip>
@@ -1802,7 +1805,7 @@ export function PrintDispenser({
               onClick={() => void handleSharePng()}
               disabled={activeExport !== null}
               aria-label="Share print"
-              className="tactile-btn inline-flex min-h-[46px] w-12 items-center justify-center rounded-full border border-[#181715] bg-[#F4F1EA] text-[#181715] hover:bg-[#EAE5DA] cursor-pointer disabled:opacity-50"
+              className="tactile-btn inline-flex h-[46px] w-[46px] flex-shrink-0 items-center justify-center rounded-full border border-[#D6D0C4] bg-[#FAF9F6] text-[#181715] hover:border-[#181715] cursor-pointer disabled:opacity-50"
             >
               <Share2 className="h-4 w-4" />
             </button>
@@ -1810,6 +1813,7 @@ export function PrintDispenser({
         )}
       </div>
 
+      {/* Motion Export Cards (Live GIF + 9:16 Story) */}
       {liveAvailable && (
         <div className="grid grid-cols-2 gap-2">
           <HoverTip
@@ -1820,10 +1824,19 @@ export function PrintDispenser({
               type="button"
               onClick={() => void handleDownloadGif()}
               disabled={activeExport !== null}
-              className="tactile-btn inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-full border border-[#181715] bg-[#F4F1EA] px-4 text-xs font-medium text-[#181715] hover:bg-[#FAF9F6] cursor-pointer disabled:opacity-50"
+              className="tactile-btn flex min-h-[50px] w-full items-center gap-2.5 rounded-2xl border border-[#D6D0C4] bg-[#FAF9F6] px-3.5 py-2 text-left text-[#181715] hover:border-[#181715] cursor-pointer disabled:opacity-50"
             >
-              <Film className="h-4 w-4 text-[#D9381E]" />
-              <span>{activeExport === 'gif' ? 'Developing…' : 'Live GIF'}</span>
+              <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-[#EAE5DA] text-[#D9381E]">
+                <LivePhotoIcon active className="h-4.5 w-4.5" />
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate text-xs font-medium text-[#181715]">
+                  {activeExport === 'gif' ? 'Developing…' : 'Live GIF'}
+                </span>
+                <span className="block truncate text-[10.5px] text-[#57534C]">
+                  Looping motion
+                </span>
+              </span>
             </button>
           </HoverTip>
 
@@ -1839,11 +1852,18 @@ export function PrintDispenser({
               type="button"
               onClick={() => void handleDownloadStoryVideo()}
               disabled={activeExport !== null || !videoCodec}
-              className="tactile-btn inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-full border border-[#181715] bg-[#F4F1EA] px-4 text-xs font-medium text-[#181715] hover:bg-[#FAF9F6] cursor-pointer disabled:cursor-not-allowed disabled:opacity-45"
+              className="tactile-btn flex min-h-[50px] w-full items-center gap-2.5 rounded-2xl border border-[#D6D0C4] bg-[#FAF9F6] px-3.5 py-2 text-left text-[#181715] hover:border-[#181715] cursor-pointer disabled:cursor-not-allowed disabled:opacity-45"
             >
-              <Video className="h-4 w-4 text-[#D9381E]" />
-              <span>
-                {activeExport === 'video' ? 'Recording…' : '9:16 Story'}
+              <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-[#EAE5DA] text-[#D9381E]">
+                <Video className="h-4 w-4" />
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate text-xs font-medium text-[#181715]">
+                  {activeExport === 'video' ? 'Recording…' : '9:16 Story'}
+                </span>
+                <span className="block truncate text-[10.5px] text-[#57534C]">
+                  Reels &amp; TikTok
+                </span>
               </span>
             </button>
           </HoverTip>
@@ -1874,6 +1894,25 @@ export function PrintDispenser({
           {exportError ?? exportNotice}
         </p>
       )}
+
+      {/* Clean Session Footer Bar */}
+      <div className="flex items-center justify-between gap-2 border-t border-[#D6D0C4]/80 pt-2.5">
+        <span className="truncate font-mono text-[10px] uppercase tracking-[0.12em] text-[#57534C]">
+          {layout.shortLabel} · {PAPER_FINISHES[options.finish].shortLabel}
+        </span>
+        <button
+          type="button"
+          onClick={() => {
+            playToggleClick(muted);
+            onStartNewSession();
+          }}
+          disabled={activeExport !== null}
+          className="inline-flex flex-shrink-0 items-center gap-1.5 rounded-full border border-[#D6D0C4] bg-[#F4F1EA] px-3 py-1.5 text-xs font-medium text-[#181715] transition-all duration-150 hover:border-[#181715] active:scale-[0.98] cursor-pointer disabled:opacity-40"
+        >
+          <RotateCcw className="h-3.5 w-3.5" />
+          <span>New Session</span>
+        </button>
+      </div>
     </div>
   );
 
@@ -2084,13 +2123,13 @@ export function PrintDispenser({
             </HoverTip>
           </div>
 
-          {/* Bottom-Right Live Motion Toggle Pill (Zero red/blinking dot!) */}
+          {/* Bottom-Right iPhone-Style Live Photo Toggle Button (concentric rings / crossed out for Still) */}
           {liveAvailable && (
             <HoverTip
               text={
                 playLive
-                  ? 'Pause live 1.5s motion preview'
-                  : 'Play 1.5s live motion loop inside the photocard'
+                  ? 'Live Photo is on — click to switch to Still mode'
+                  : 'Still mode — click to play 1.5s Live Photo motion'
               }
               className="absolute right-3 bottom-3 z-20 sm:right-5 sm:bottom-5"
             >
@@ -2100,23 +2139,17 @@ export function PrintDispenser({
                   playToggleClick(muted);
                   setPlayLive((p) => !p);
                 }}
-                className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium transition-colors cursor-pointer ${
+                aria-label={
+                  playLive ? 'Turn Live Photo off (Still mode)' : 'Turn Live Photo on'
+                }
+                aria-pressed={playLive}
+                className={`inline-flex h-9 w-9 items-center justify-center rounded-full border transition-all duration-150 active:scale-95 cursor-pointer ${
                   playLive
                     ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
-                    : 'border-[#D6D0C4] bg-[#F4F1EA]/95 text-[#181715]'
+                    : 'border-[#D6D0C4] bg-[#F4F1EA]/95 text-[#57534C] hover:border-[#181715] hover:text-[#181715]'
                 }`}
               >
-                {playLive ? (
-                  <>
-                    <Pause className="h-3.5 w-3.5" />
-                    <span>Live</span>
-                  </>
-                ) : (
-                  <>
-                    <Play className="h-3.5 w-3.5" />
-                    <span>Still</span>
-                  </>
-                )}
+                <LivePhotoIcon active={playLive} className="h-5 w-5" />
               </button>
             </HoverTip>
           )}
@@ -2157,7 +2190,7 @@ export function PrintDispenser({
             })}
           </div>
 
-          <div className="h-[196px] overflow-y-auto px-4 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] koma-scroll">
+          <div className="h-[224px] overflow-y-auto px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] koma-scroll">
             <div key={mobileTab} className="animate-panel-swap">
               {mobileTab === 'stickers' && renderStickerLibraryPillBar('mobile')}
               {mobileTab === 'detail' && renderDetailsAndStamps()}
@@ -2209,25 +2242,7 @@ export function PrintDispenser({
                   </div>
                 </div>
               )}
-              {mobileTab === 'save' && (
-                <div className="space-y-3">
-                  {renderExportActions()}
-                  <div className="flex justify-center pt-1">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        playToggleClick(muted);
-                        onStartNewSession();
-                      }}
-                      disabled={activeExport !== null}
-                      className="inline-flex items-center gap-1.5 text-xs font-medium text-[#57534C] underline hover:text-[#181715] cursor-pointer disabled:opacity-40"
-                    >
-                      <RotateCcw className="h-3.5 w-3.5" />
-                      <span>Start New Session</span>
-                    </button>
-                  </div>
-                </div>
-              )}
+              {mobileTab === 'save' && renderExportActions()}
             </div>
           </div>
         </section>
@@ -2333,21 +2348,6 @@ export function PrintDispenser({
 
           <div className="border-t border-[#D6D0C4] bg-[#EAE5DA] px-8 py-4">
             {renderExportActions()}
-
-            <div className="mt-3 flex items-center justify-end">
-              <button
-                type="button"
-                onClick={() => {
-                  playToggleClick(muted);
-                  onStartNewSession();
-                }}
-                disabled={activeExport !== null}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#57534C] transition-colors hover:text-[#181715] cursor-pointer disabled:opacity-40"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-                <span>Start New Session</span>
-              </button>
-            </div>
           </div>
         </aside>
       </div>

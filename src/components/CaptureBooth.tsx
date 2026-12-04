@@ -1,7 +1,6 @@
 import {
   ArrowRight,
   Camera,
-  Film,
   FlipHorizontal2,
   RefreshCw,
   RotateCcw,
@@ -38,6 +37,7 @@ import type {
   TimerMode,
 } from '../types/booth';
 import { HoverTip } from './HoverTip';
+import { LivePhotoIcon } from './LivePhotoIcon';
 import { SlidingPill, SlidingTabUnderline } from './SlidingIndicator';
 
 interface CaptureBoothProps {
@@ -913,7 +913,7 @@ export function CaptureBooth({
                           : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#57534C]'
                       }`}
                     >
-                      <Film className="h-3.5 w-3.5" />
+                      <LivePhotoIcon active={liveBurstEnabled} className="h-4 w-4" />
                       <span>Live 1.5s</span>
                     </button>
                   </div>
@@ -1082,7 +1082,7 @@ export function CaptureBooth({
                         : 'border-[#D6D0C4] bg-transparent text-[#57534C]'
                     }`}
                   >
-                    <Film className="h-3.5 w-3.5" />
+                    <LivePhotoIcon active={liveBurstEnabled} className="h-4 w-4" />
                     <span>Live 1.5s</span>
                   </button>
                 </HoverTip>
