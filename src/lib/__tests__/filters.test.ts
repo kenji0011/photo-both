@@ -29,16 +29,18 @@ function createMockContext(pixels: number[]) {
 }
 
 describe('FILM_FILTERS, PAPER_FINISHES, and container fitting', () => {
-  it('registers all 10 film stocks, 6 studio classics, 4 seasonal editions, and 14 stickers', () => {
+  it('registers all 10 film stocks, 6 studio classics, 6 theme/seasonal editions, and 14 stickers', () => {
     expect(FILTER_ORDER).toHaveLength(10);
     expect(Object.keys(FILM_FILTERS)).toHaveLength(10);
     expect(STUDIO_FINISH_ORDER).toHaveLength(6);
-    expect(SEASONAL_FINISH_ORDER).toHaveLength(4);
-    expect(FINISH_ORDER).toHaveLength(10);
-    expect(Object.keys(PAPER_FINISHES)).toHaveLength(10);
+    expect(SEASONAL_FINISH_ORDER).toHaveLength(6);
+    expect(FINISH_ORDER).toHaveLength(12);
+    expect(Object.keys(PAPER_FINISHES)).toHaveLength(12);
     expect(STICKER_ORDER).toHaveLength(14);
     expect(Object.keys(STICKERS)).toHaveLength(14);
     expect(PAPER_FINISHES['olive-contact'].hasSprockets).toBe(true);
+    expect(PAPER_FINISHES['edition-cinema'].seasonalMotif).toBe('cinema');
+    expect(PAPER_FINISHES['edition-midnight'].seasonalMotif).toBe('midnight');
     expect(PAPER_FINISHES['season-christmas'].seasonalMotif).toBe('christmas');
     expect(PAPER_FINISHES['season-autumn'].seasonalMotif).toBe('autumn');
     expect(PAPER_FINISHES['season-spring'].seasonalMotif).toBe('spring');

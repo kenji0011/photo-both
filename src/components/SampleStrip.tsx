@@ -6,6 +6,8 @@ import { SeasonalDepthOverlay } from './SeasonalDepthOverlay';
 
 const SAMPLE_FINISHES: PaperFinishId[] = [
   'seoul-white',
+  'edition-cinema',
+  'edition-midnight',
   'season-christmas',
   'season-autumn',
   'season-spring',

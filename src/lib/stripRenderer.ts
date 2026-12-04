@@ -6,8 +6,8 @@ import type {
 } from '../types/booth';
 import { drawImageCover } from './cropMath';
 import { applyFilmFilterToRegion } from './filters';
-import { PAPER_FINISHES, type SeasonalMotif } from './finishes';
-import { LAYOUTS } from './layouts';
+import { PAPER_FINISHES, type ThemeMotif } from './finishes';
+import { LAYOUTS, getEffectiveLayout } from './layouts';
 import { STICKERS, drawStickerOnCanvas } from './stickers';
 
 export interface StripFrameInput {
@@ -458,19 +458,352 @@ function drawWaveLine(
   ctx.restore();
 }
 
+function drawNotchedCornerFrame(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  notch: number,
+): void {
+  ctx.beginPath();
+  ctx.moveTo(x + notch, y);
+  ctx.lineTo(x + w - notch, y);
+  ctx.arc(x + w, y, notch, Math.PI, Math.PI / 2, true);
+  ctx.lineTo(x + w, y + h - notch);
+  ctx.arc(x + w, y + h, notch, -Math.PI / 2, Math.PI, true);
+  ctx.lineTo(x + notch, y + h);
+  ctx.arc(x, y + h, notch, 0, -Math.PI / 2, true);
+  ctx.lineTo(x, y + notch);
+  ctx.arc(x, y, notch, Math.PI / 2, 0, true);
+  ctx.closePath();
+}
+
+function drawCinemaTicketBackdrop(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  headerOffset: number,
+  slotCount: number,
+  timestamp: number,
+): void {
+  const wine = '#5E1216';
+  const cream = '#FAF4E8';
+  const ink = '#631418';
+  const muted = '#8A393D';
+
+  ctx.save();
+
+  // 1. Deep burgundy wine outer bleed
+  ctx.fillStyle = wine;
+  ctx.fillRect(0, 0, width, height);
+
+  // 2. Inner cream perforated ticket body
+  const padX = 24;
+  const padY = 20;
+  const cardX = padX;
+  const cardY = padY;
+  const cardW = width - padX * 2;
+  const cardH = height - padY * 2;
+
+  ctx.fillStyle = cream;
+  drawRoundedRectPath(ctx, cardX, cardY, cardW, cardH, 10);
+  ctx.fill();
+
+  // 3. Semicircular scalloped ticket perforations down left & right edges
+  const scallopR = 11;
+  const scallopPitch = 36;
+  ctx.fillStyle = wine;
+  for (let sy = cardY + 34; sy < cardY + cardH - 28; sy += scallopPitch) {
+    ctx.beginPath();
+    ctx.arc(cardX, sy, scallopR, -Math.PI / 2, Math.PI / 2, false);
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(cardX + cardW, sy, scallopR, Math.PI / 2, (3 * Math.PI) / 2, false);
+    ctx.fill();
+  }
+
+  // 4. Vintage concave notched-corner double border
+  const frameX = cardX + 16;
+  const frameY = cardY + 14;
+  const frameW = cardW - 32;
+  const frameH = cardH - 28;
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 2.4;
+  drawNotchedCornerFrame(ctx, frameX, frameY, frameW, frameH, 18);
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(99, 20, 24, 0.32)';
+  ctx.lineWidth = 1;
+  drawNotchedCornerFrame(ctx, frameX + 5, frameY + 5, frameW - 10, frameH - 10, 15);
+  ctx.stroke();
+
+  // 5. Dedicated "Theater Show" Vintage Ticket Stub Header above Frame 01
+  if (headerOffset > 0) {
+    const cx = width / 2;
+    const starY = frameY + 22;
+
+    // 3 tiny stars emblem
+    drawFourPointStar(ctx, cx, starY - 2, 7.5, 2.4, ink);
+    drawFourPointStar(ctx, cx - 22, starY + 2, 5, 1.7, ink);
+    drawFourPointStar(ctx, cx + 22, starY + 2, 5, 1.7, ink);
+
+    // Script-like italic editorial headline
+    ctx.fillStyle = ink;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = 'italic 400 54px "Instrument Serif", Georgia, serif';
+    ctx.fillText('Theater Show', cx, frameY + 62);
+
+    // Structured vintage ticket stub table (ROW | SHOW | DATE & TIME)
+    const tableX = frameX + 16;
+    const tableW = frameW - 32;
+    const tableY = frameY + 96;
+    const tableH = 78;
+
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(tableX, tableY, tableW, tableH);
+
+    const col1W = Math.round(tableW * 0.22);
+    const col2W = Math.round(tableW * 0.22);
+    const col3X = tableX + col1W + col2W;
+    const col3W = tableW - col1W - col2W;
+
+    // Column dividers
+    ctx.beginPath();
+    ctx.moveTo(tableX + col1W, tableY);
+    ctx.lineTo(tableX + col1W, tableY + tableH);
+    ctx.moveTo(col3X, tableY);
+    ctx.lineTo(col3X, tableY + tableH);
+    // Horizontal divider inside date/time right cell
+    ctx.moveTo(col3X, tableY + tableH * 0.52);
+    ctx.lineTo(tableX + tableW, tableY + tableH * 0.52);
+    ctx.stroke();
+
+    // Cell 1: ROW B2
+    ctx.fillStyle = muted;
+    ctx.font = '500 13px "Instrument Serif", Georgia, serif';
+    ctx.fillText('Row', tableX + col1W / 2, tableY + 18);
+    ctx.fillStyle = ink;
+    ctx.font = '600 30px "IBM Plex Mono", monospace';
+    ctx.fillText('B2', tableX + col1W / 2, tableY + 51);
+
+    // Cell 2: SHOW 04
+    ctx.fillStyle = muted;
+    ctx.font = '500 13px "Instrument Serif", Georgia, serif';
+    ctx.fillText('Show', tableX + col1W + col2W / 2, tableY + 18);
+    ctx.fillStyle = ink;
+    ctx.font = '600 30px "IBM Plex Mono", monospace';
+    ctx.fillText(
+      String(slotCount).padStart(2, '0'),
+      tableX + col1W + col2W / 2,
+      tableY + 51,
+    );
+
+    // Cell 3: Live formatted day & time
+    const d = new Date(timestamp);
+    const weekday = d.toLocaleDateString('en-US', { weekday: 'long' });
+    const monthDay = d.toLocaleDateString('en-US', {
+      day: '2-digit',
+      month: 'long',
+    });
+    const hhmm = `${String(d.getHours()).padStart(2, '0')}.${String(
+      d.getMinutes(),
+    ).padStart(2, '0')}`;
+
+    ctx.fillStyle = ink;
+    ctx.font = 'italic 400 22px "Instrument Serif", Georgia, serif';
+    ctx.fillText(`${weekday}, ${monthDay}`, col3X + col3W / 2, tableY + 21, col3W - 14);
+    ctx.font = '600 17px "IBM Plex Mono", monospace';
+    ctx.fillText(hhmm, col3X + col3W / 2, tableY + 58);
+  }
+
+  ctx.restore();
+}
+
+function drawSketchStar(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  r: number,
+  rot: number,
+  filled = false,
+): void {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(rot);
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const rad = i % 2 === 0 ? r : r * 0.44;
+    const a = (i * Math.PI) / 5 - Math.PI / 2;
+    const px = Math.cos(a) * rad;
+    const py = Math.sin(a) * rad;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  if (filled) {
+    ctx.fillStyle = 'rgba(244, 241, 234, 0.9)';
+    ctx.fill();
+  } else {
+    ctx.strokeStyle = 'rgba(244, 241, 234, 0.88)';
+    ctx.lineWidth = 2.6;
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawSketchButterfly(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  size: number,
+  rot: number,
+): void {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(rot);
+  const s = size / 44;
+  ctx.scale(s, s);
+  ctx.strokeStyle = 'rgba(244, 241, 234, 0.88)';
+  ctx.fillStyle = 'rgba(244, 241, 234, 0.14)';
+  ctx.lineWidth = 2.4;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+
+  // Upper wings
+  ctx.beginPath();
+  ctx.moveTo(0, -2);
+  ctx.bezierCurveTo(-14, -30, -40, -18, -26, 4);
+  ctx.bezierCurveTo(-18, 10, -6, 6, 0, 2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(0, -2);
+  ctx.bezierCurveTo(14, -30, 40, -18, 26, 4);
+  ctx.bezierCurveTo(18, 10, 6, 6, 0, 2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Lower wings
+  ctx.beginPath();
+  ctx.moveTo(0, 3);
+  ctx.bezierCurveTo(-22, 6, -24, 26, -8, 24);
+  ctx.bezierCurveTo(-2, 22, -1, 12, 0, 8);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(0, 3);
+  ctx.bezierCurveTo(22, 6, 24, 26, 8, 24);
+  ctx.bezierCurveTo(2, 22, 1, 12, 0, 8);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Body & antennae
+  ctx.beginPath();
+  ctx.moveTo(0, -10);
+  ctx.lineTo(0, 14);
+  ctx.moveTo(0, -10);
+  ctx.quadraticCurveTo(-5, -18, -9, -19);
+  ctx.moveTo(0, -10);
+  ctx.quadraticCurveTo(5, -18, 9, -19);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawSketchHeart(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  size: number,
+  rot: number,
+): void {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(rot);
+  const s = size / 32;
+  ctx.scale(s, s);
+  ctx.strokeStyle = 'rgba(244, 241, 234, 0.9)';
+  ctx.lineWidth = 2.6;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(0, 22);
+  ctx.bezierCurveTo(-28, 4, -30, -18, -12, -20);
+  ctx.bezierCurveTo(-3, -21, 0, -10, 0, -8);
+  ctx.bezierCurveTo(0, -10, 3, -21, 12, -20);
+  ctx.bezierCurveTo(30, -18, 28, 4, 0, 22);
+  ctx.closePath();
+  ctx.stroke();
+  ctx.restore();
+}
+
 /** Layer A: Subtle paper backdrop borders & ambient textures drawn behind photos */
 function drawSeasonalBackdrop(
   ctx: CanvasRenderingContext2D,
-  motif: SeasonalMotif,
+  motif: ThemeMotif,
   width: number,
   height: number,
   accentHex: string,
+  headerOffset: number,
+  slotCount: number,
+  timestamp: number,
 ): void {
   ctx.save();
   const rand = seededRandom(motif.charCodeAt(0) * 131 + width);
 
-  if (motif === 'christmas') {
-    // Subtle snowfall bokeh specks on deep pine paper
+  if (motif === 'cinema') {
+    drawCinemaTicketBackdrop(
+      ctx,
+      width,
+      height,
+      headerOffset,
+      slotCount,
+      timestamp,
+    );
+  } else if (motif === 'midnight') {
+    // Authentic retro dark film negative amber markings along top & left margin
+    ctx.fillStyle = '#D8B46C';
+    ctx.font = '600 18px "IBM Plex Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('PHOTOBOOTH', width / 2, 34);
+
+    ctx.font = '500 13px "IBM Plex Mono", monospace';
+    ctx.textAlign = 'right';
+    ctx.fillText('KOMA & CO.', width - 48, 34);
+
+    // Subtle vertical Kodak/Koma edge codes down the left side
+    ctx.fillStyle = 'rgba(216, 180, 108, 0.78)';
+    ctx.font = '500 11px "IBM Plex Mono", monospace';
+    ctx.textAlign = 'center';
+    const edgeLabels = ['KOMA 400', '23A · 35MM', 'KOMA 400'];
+    edgeLabels.forEach((lbl, idx) => {
+      const ly = Math.round(height * (0.28 + idx * 0.26));
+      ctx.save();
+      ctx.translate(28, ly);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText(lbl, 0, 0);
+      ctx.restore();
+    });
+
+    // Subtle analog white micro-specks along the black border
+    for (let i = 0; i < 36; i++) {
+      ctx.fillStyle = `rgba(244, 241, 234, ${(0.08 + rand() * 0.18).toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(rand() * width, rand() * height, 0.9 + rand() * 1.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (motif === 'christmas') {
     for (let i = 0; i < 42; i++) {
       ctx.fillStyle = `rgba(244, 237, 224, ${(0.08 + rand() * 0.16).toFixed(2)})`;
       ctx.beginPath();
@@ -507,29 +840,60 @@ function drawSeasonalBackdrop(
 
 /**
  * Layer B: FOREGROUND DEPTH OVERLAY drawn AFTER photos with soft cast shadows so
- * seasonal ornaments, pine boughs, maple leaves, sakura branches, and palm fronds
- * physically overlap the photo edges & corners for a genuine layered photobooth feel!
+ * seasonal ornaments, pine boughs, maple leaves, sakura branches, palm fronds, and
+ * Y2K Midnight hand-drawn chalk doodles physically overlap photo corners & gutters!
  */
 function drawSeasonalForegroundDepth(
   ctx: CanvasRenderingContext2D,
-  motif: SeasonalMotif,
+  motif: ThemeMotif,
   width: number,
   footerY: number,
   slots: LayoutSlotRect[],
   accentHex: string,
 ): void {
+  if (motif === 'cinema') return;
+
   const firstSlot = slots[0];
   const lastSlot = slots[slots.length - 1];
   const midSlot = slots[Math.min(1, slots.length - 1)];
 
   ctx.save();
-  // Soft physical depth shadow cast directly onto the photos beneath!
   ctx.shadowColor = 'rgba(16, 12, 8, 0.28)';
   ctx.shadowBlur = 10;
   ctx.shadowOffsetX = 0;
   ctx.shadowOffsetY = 4;
 
-  if (motif === 'christmas') {
+  if (motif === 'midnight') {
+    // Hand-drawn chalk/white-ink Y2K stars, butterflies, & hearts overlapping corners!
+    drawSketchStar(ctx, firstSlot.x + 14, firstSlot.y - 4, 24, -0.2);
+    drawSketchStar(ctx, firstSlot.x - 10, firstSlot.y + 34, 16, 0.35);
+    drawSketchStar(ctx, firstSlot.x + 56, firstSlot.y - 24, 9, 0.1, true);
+
+    // Butterflies overlapping top-right & mid-left edges
+    drawSketchButterfly(ctx, width - 58, firstSlot.y + 18, 44, 0.32);
+    drawSketchButterfly(
+      ctx,
+      firstSlot.x - 4,
+      Math.round(footerY * 0.68),
+      42,
+      -0.25,
+    );
+
+    // Mid-left cluster of hollow stars
+    const midY = Math.round(footerY * 0.36);
+    drawSketchStar(ctx, firstSlot.x + 8, midY, 22, 0.18);
+    drawSketchStar(ctx, firstSlot.x - 14, midY + 34, 15, -0.3);
+
+    // Right-side hand-drawn hearts overlapping photo borders
+    drawSketchHeart(ctx, width - 48, midY + 18, 22, 0.2);
+    drawSketchHeart(ctx, width - 78, midY - 2, 13, -0.25);
+    drawSketchHeart(ctx, width - 54, Math.round(footerY * 0.68), 26, -0.18);
+
+    // Bottom-left star constellation & bottom-right heart
+    drawSketchStar(ctx, firstSlot.x + 14, lastSlot.y + lastSlot.height - 14, 24, -0.15);
+    drawSketchStar(ctx, firstSlot.x + 54, lastSlot.y + lastSlot.height + 6, 14, 0.3);
+    drawSketchHeart(ctx, width - 58, lastSlot.y + lastSlot.height - 6, 22, 0.15);
+  } else if (motif === 'christmas') {
     // Evergreen pine garlands draped over the top-left & top-right corners of Frame 01!
     drawPineBough(ctx, firstSlot.x - 28, firstSlot.y - 12, 165, 0.16);
     drawPineBough(ctx, firstSlot.x + firstSlot.width + 28, firstSlot.y - 12, 165, Math.PI - 0.16);
@@ -790,11 +1154,12 @@ export function renderStripToCanvas(
   animationTickSeed = 0,
   includePlacedStickers = true,
 ): void {
-  const layout = LAYOUTS[layoutId];
+  const baseLayout = LAYOUTS[layoutId];
+  const geom = getEffectiveLayout(layoutId, options.finish);
   const finish = PAPER_FINISHES[options.finish];
 
-  const outW = Math.round(layout.canvasWidth * scale);
-  const outH = Math.round(layout.canvasHeight * scale);
+  const outW = Math.round(geom.canvasWidth * scale);
+  const outH = Math.round(geom.canvasHeight * scale);
   if (canvas.width !== outW || canvas.height !== outH) {
     canvas.width = outW;
     canvas.height = outH;
@@ -803,25 +1168,30 @@ export function renderStripToCanvas(
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (!ctx) return;
 
+  let latestTimestamp = Date.now();
+  for (const frame of frames) {
+    if (frame?.capturedAt) latestTimestamp = frame.capturedAt;
+  }
+
   ctx.save();
   ctx.scale(scale, scale);
 
   // 1. Paper surface fill
   ctx.fillStyle = finish.paperHex;
-  ctx.fillRect(0, 0, layout.canvasWidth, layout.canvasHeight);
+  ctx.fillRect(0, 0, geom.canvasWidth, geom.canvasHeight);
 
   ctx.strokeStyle = finish.isDark
     ? 'rgba(244, 241, 234, 0.08)'
     : 'rgba(24, 23, 21, 0.08)';
   ctx.lineWidth = 2;
-  ctx.strokeRect(1, 1, layout.canvasWidth - 2, layout.canvasHeight - 2);
+  ctx.strokeRect(1, 1, geom.canvasWidth - 2, geom.canvasHeight - 2);
 
-  // 2. Layer A: Contact Sheet sprockets or Seasonal paper backdrop (behind photos)
+  // 2. Layer A: Contact Sheet sprockets or Theme/Seasonal paper backdrop (behind photos)
   if (finish.hasSprockets) {
     drawContactSheetSprockets(
       ctx,
-      layout.canvasWidth,
-      layout.canvasHeight,
+      geom.canvasWidth,
+      geom.canvasHeight,
       finish.inkHex,
       finish.mutedInkHex,
     );
@@ -830,19 +1200,18 @@ export function renderStripToCanvas(
     drawSeasonalBackdrop(
       ctx,
       finish.seasonalMotif,
-      layout.canvasWidth,
-      layout.canvasHeight,
+      geom.canvasWidth,
+      geom.canvasHeight,
       finish.accentHex,
+      geom.headerOffset,
+      baseLayout.slotCount,
+      latestTimestamp,
     );
   }
 
   // 3. Photo frames + exact cover-crop + pixel-level film grading
-  let latestTimestamp = Date.now();
-  layout.slots.forEach((slot, idx) => {
+  geom.slots.forEach((slot, idx) => {
     const frame = frames[idx] ?? null;
-    if (frame?.capturedAt) {
-      latestTimestamp = frame.capturedAt;
-    }
 
     if (frame) {
       drawImageCover(
@@ -887,10 +1256,10 @@ export function renderStripToCanvas(
     }
 
     ctx.strokeStyle = finish.photoBorderHex;
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = finish.seasonalMotif === 'cinema' ? 2 : 1.5;
     ctx.strokeRect(slot.x, slot.y, slot.width, slot.height);
 
-    if (options.showFrameNumbers) {
+    if (options.showFrameNumbers && finish.seasonalMotif !== 'cinema') {
       ctx.fillStyle = finish.mutedInkHex;
       ctx.font = '500 11px "IBM Plex Mono", monospace';
       ctx.textAlign = 'right';
@@ -901,7 +1270,7 @@ export function renderStripToCanvas(
 
   // 4. Quartz analog date stamp on lower-right corner of final frame
   if (options.showDateStamp && options.dateStyle === 'quartz') {
-    const lastSlot = layout.slots[layout.slots.length - 1];
+    const lastSlot = geom.slots[geom.slots.length - 1];
     const dateText = formatAnalogDate(latestTimestamp, 'quartz');
     ctx.save();
     ctx.font = '600 18px "IBM Plex Mono", monospace';
@@ -918,74 +1287,114 @@ export function renderStripToCanvas(
     ctx.restore();
   }
 
-  // 5. Layer B: FOREGROUND SEASONAL DEPTH OVERLAP (overlaps photo edges & corners!)
+  // 5. Layer B: FOREGROUND DEPTH OVERLAP (overlaps photo edges & corners!)
   if (finish.seasonalMotif) {
     drawSeasonalForegroundDepth(
       ctx,
       finish.seasonalMotif,
-      layout.canvasWidth,
-      layout.footerY,
-      layout.slots,
+      geom.canvasWidth,
+      geom.footerY,
+      geom.slots,
       finish.accentHex,
     );
   }
 
   // 6. Editorial Footer: hairline rule, custom note, brand mark, edition/date metadata
-  const marginX = layout.slots[0].x;
-  const contentW = layout.canvasWidth - marginX * 2;
-  const ruleY = layout.footerY + 26;
-
-  ctx.strokeStyle = finish.isDark
-    ? 'rgba(244, 241, 234, 0.18)'
-    : 'rgba(24, 23, 21, 0.14)';
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(marginX, ruleY);
-  ctx.lineTo(marginX + contentW, ruleY);
-  ctx.stroke();
-
+  const marginX = geom.slots[0].x;
+  const contentW = geom.canvasWidth - marginX * 2;
+  const ruleY = geom.footerY + 24;
   const cleanCaption = options.caption.trim();
   const isPolaroid = layoutId === 'polaroid';
-  const centerX = layout.canvasWidth / 2;
+  const centerX = geom.canvasWidth / 2;
 
-  if (cleanCaption) {
+  if (finish.seasonalMotif === 'cinema') {
+    // Authentic vintage Cinema Ticket bottom stub footer
+    const bannerY = geom.footerY + 34;
+    ctx.strokeStyle = finish.inkHex;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(marginX, bannerY - 14);
+    ctx.lineTo(marginX + contentW, bannerY - 14);
+    ctx.moveTo(marginX, bannerY + 14);
+    ctx.lineTo(marginX + contentW, bannerY + 14);
+    ctx.stroke();
+
     ctx.fillStyle = finish.inkHex;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = isPolaroid
-      ? '400 44px "Instrument Serif", Georgia, serif'
-      : '500 18px "IBM Plex Mono", monospace';
-    const displayCaption = isPolaroid ? cleanCaption : cleanCaption.toUpperCase();
-    ctx.fillText(displayCaption, centerX, ruleY + (isPolaroid ? 78 : 54), contentW - 24);
+    ctx.font = '500 12px "IBM Plex Mono", monospace';
+    const bannerText = cleanCaption
+      ? `${cleanCaption.toUpperCase()}  ★  SAVE THE BEST MOMENT`
+      : 'SAVE THE BEST MOMENT  ★  SAVE THE BEST MOMENT';
+    ctx.fillText(bannerText, centerX, bannerY, contentW - 12);
+
+    // Classic mixed italic serif + bold sans studio signature ("koma studio.")
+    const sigY = geom.canvasHeight - 86;
+    ctx.fillStyle = finish.inkHex;
+    ctx.font = 'italic 400 54px "Instrument Serif", Georgia, serif';
+    ctx.fillText('koma studio.', centerX, sigY);
+  } else {
+    ctx.strokeStyle = finish.isDark
+      ? 'rgba(244, 241, 234, 0.18)'
+      : 'rgba(24, 23, 21, 0.14)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(marginX, ruleY);
+    ctx.lineTo(marginX + contentW, ruleY);
+    ctx.stroke();
+
+    if (cleanCaption) {
+      ctx.fillStyle = finish.inkHex;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = isPolaroid
+        ? '400 44px "Instrument Serif", Georgia, serif'
+        : '500 18px "IBM Plex Mono", monospace';
+      const displayCaption = isPolaroid ? cleanCaption : cleanCaption.toUpperCase();
+      ctx.fillText(
+        displayCaption,
+        centerX,
+        ruleY + (isPolaroid ? 78 : geom.footerHeight < 150 ? 28 : 54),
+        contentW - 24,
+      );
+    }
+
+    const brandY =
+      geom.canvasHeight - (isPolaroid ? 86 : geom.footerHeight < 150 ? 48 : 64);
+    ctx.fillStyle = finish.inkHex;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = 'italic 400 30px "Instrument Serif", Georgia, serif';
+    ctx.fillText(
+      'Koma Booth',
+      centerX,
+      cleanCaption
+        ? brandY
+        : ruleY + (isPolaroid ? 86 : geom.footerHeight < 150 ? 40 : 64),
+    );
+
+    const metaY = geom.canvasHeight - 24;
+    ctx.fillStyle = finish.mutedInkHex;
+    ctx.font = '500 11px "IBM Plex Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    const baseEdition =
+      finish.editionStamp ?? `35MM ARCHIVE · ${baseLayout.shortLabel}`;
+    const monoDate =
+      options.showDateStamp && options.dateStyle === 'mono'
+        ? ` · ${formatAnalogDate(latestTimestamp, 'mono')}`
+        : '';
+    ctx.fillText(`${baseEdition}${monoDate}`, centerX, metaY);
   }
-
-  const brandY = layout.canvasHeight - (isPolaroid ? 86 : 64);
-  ctx.fillStyle = finish.inkHex;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.font = 'italic 400 30px "Instrument Serif", Georgia, serif';
-  ctx.fillText('Koma Booth', centerX, cleanCaption ? brandY : ruleY + (isPolaroid ? 86 : 64));
-
-  const metaY = layout.canvasHeight - 30;
-  ctx.fillStyle = finish.mutedInkHex;
-  ctx.font = '500 11px "IBM Plex Mono", monospace';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-
-  const baseEdition = finish.editionStamp ?? `35MM ARCHIVE · ${layout.shortLabel}`;
-  const monoDate =
-    options.showDateStamp && options.dateStyle === 'mono'
-      ? ` · ${formatAnalogDate(latestTimestamp, 'mono')}`
-      : '';
-  ctx.fillText(`${baseEdition}${monoDate}`, centerX, metaY);
 
   // 7. Minimalist preset stamps
   drawStamps(
     ctx,
     options.stamps,
-    layout.canvasWidth,
-    layout.canvasHeight,
-    layout.footerY,
+    geom.canvasWidth,
+    geom.canvasHeight,
+    geom.footerY,
     finish.inkHex,
     finish.isDark,
   );
@@ -995,8 +1404,8 @@ export function renderStripToCanvas(
     for (const placed of options.stickers) {
       const def = STICKERS[placed.stickerId];
       if (!def) continue;
-      const cx = placed.x * layout.canvasWidth;
-      const cy = placed.y * layout.canvasHeight;
+      const cx = placed.x * geom.canvasWidth;
+      const cy = placed.y * geom.canvasHeight;
       drawStickerOnCanvas(
         ctx,
         placed.stickerId,

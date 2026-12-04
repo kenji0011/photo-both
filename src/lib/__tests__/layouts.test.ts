@@ -1,14 +1,26 @@
 import { describe, expect, it } from 'vitest';
-import { LAYOUTS, LAYOUT_ORDER } from '../layouts';
+import { LAYOUTS, LAYOUT_ORDER, getEffectiveLayout } from '../layouts';
 
 describe('LAYOUTS geometry', () => {
   it('defines print-resolution canvases (>= 1200px height) for every layout', () => {
+    expect(LAYOUT_ORDER).toHaveLength(5);
     for (const id of LAYOUT_ORDER) {
       const def = LAYOUTS[id];
       expect(def.canvasHeight).toBeGreaterThanOrEqual(1200);
       expect(def.canvasWidth).toBeGreaterThanOrEqual(600);
       expect(def.slots).toHaveLength(def.slotCount);
     }
+  });
+
+  it('adds dedicated vintage header offset cleanly for Cinema Ticket finish', () => {
+    const base = LAYOUTS['strip-4'];
+    const cinema = getEffectiveLayout('strip-4', 'edition-cinema');
+    expect(cinema.headerOffset).toBeGreaterThan(150);
+    expect(cinema.canvasHeight).toBeGreaterThan(base.canvasHeight);
+    expect(cinema.slots[0].y).toBe(base.slots[0].y + cinema.headerOffset);
+    expect(cinema.slots[3].y + cinema.slots[3].height).toBeLessThanOrEqual(
+      cinema.footerY,
+    );
   });
 
   it('keeps every photo slot strictly inside canvas bounds above the footer with zero overlap', () => {

@@ -10,7 +10,7 @@ import {
   loadImageFromBlob,
   type DecodedImage,
 } from './burstBuffer';
-import { LAYOUTS } from './layouts';
+import { LAYOUTS, getEffectiveLayout } from './layouts';
 import { renderStripToCanvas, type StripFrameInput } from './stripRenderer';
 
 export interface ExportProgress {
@@ -203,11 +203,11 @@ export async function exportAnimatedGif(
   onProgress?: (progress: ExportProgress) => void,
 ): Promise<Blob> {
   await ensureFontsReady();
-  const layout = LAYOUTS[layoutId];
+  const geom = getEffectiveLayout(layoutId, options.finish);
 
-  // Crisp GIF target width (~380px for vertical strips, ~500px for grids/polaroid)
-  const targetWidth = layout.canvasWidth >= 900 ? 480 : 384;
-  const scale = targetWidth / layout.canvasWidth;
+  // Crisp GIF target width (~380px for vertical strips, ~480px for grids/polaroid)
+  const targetWidth = geom.canvasWidth >= 900 ? 480 : 384;
+  const scale = targetWidth / geom.canvasWidth;
 
   onProgress?.({ phase: 'DECODING LIVE FRAMES', percent: 8 });
   const timeline = await decodeBurstTimeline(shots, layoutId);
@@ -307,7 +307,7 @@ export async function exportStoryVideo(
   }
 
   await ensureFontsReady();
-  const layout = LAYOUTS[layoutId];
+  const geom = getEffectiveLayout(layoutId, options.finish);
 
   const storyW = 720;
   const storyH = 1280;
@@ -316,11 +316,11 @@ export async function exportStoryVideo(
   const maxStripW = storyW * 0.82;
   const maxStripH = storyH * 0.8;
   const stripScale = Math.min(
-    maxStripW / layout.canvasWidth,
-    maxStripH / layout.canvasHeight,
+    maxStripW / geom.canvasWidth,
+    maxStripH / geom.canvasHeight,
   );
-  const stripDrawW = Math.round(layout.canvasWidth * stripScale);
-  const stripDrawH = Math.round(layout.canvasHeight * stripScale);
+  const stripDrawW = Math.round(geom.canvasWidth * stripScale);
+  const stripDrawH = Math.round(geom.canvasHeight * stripScale);
   const stripDrawX = Math.round((storyW - stripDrawW) / 2);
   const stripDrawY = Math.round((storyH - stripDrawH) / 2 + 10);
 

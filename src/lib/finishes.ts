@@ -1,6 +1,12 @@
 import type { PaperFinishId } from '../types/booth';
 
-export type SeasonalMotif = 'christmas' | 'autumn' | 'spring' | 'summer';
+export type ThemeMotif =
+  | 'cinema'
+  | 'midnight'
+  | 'christmas'
+  | 'autumn'
+  | 'spring'
+  | 'summer';
 
 export interface PaperFinishPreset {
   id: PaperFinishId;
@@ -16,7 +22,7 @@ export interface PaperFinishPreset {
   quartzDateHex: string;
   isDark: boolean;
   hasSprockets?: boolean;
-  seasonalMotif?: SeasonalMotif;
+  seasonalMotif?: ThemeMotif;
   editionStamp?: string;
 }
 
@@ -106,12 +112,44 @@ export const PAPER_FINISHES: Record<PaperFinishId, PaperFinishPreset> = {
     isDark: true,
     hasSprockets: true,
   },
+  'edition-cinema': {
+    id: 'edition-cinema',
+    label: 'Cinema Ticket',
+    shortLabel: 'Cinema Ticket',
+    category: 'seasonal',
+    tagline: 'Perforated burgundy stub · Theater Show',
+    paperHex: '#FAF4E8',
+    inkHex: '#631418',
+    mutedInkHex: '#8E3E42',
+    accentHex: '#631418',
+    photoBorderHex: 'rgba(99, 20, 24, 0.45)',
+    quartzDateHex: '#F2C66D',
+    isDark: false,
+    seasonalMotif: 'cinema',
+    editionStamp: 'SAVE THE BEST MOMENT · KOMA CINEMA',
+  },
+  'edition-midnight': {
+    id: 'edition-midnight',
+    label: 'Midnight Doodle',
+    shortLabel: 'Midnight Film',
+    category: 'seasonal',
+    tagline: 'Y2K dark film · white-ink stars & hearts',
+    paperHex: '#100F0F',
+    inkHex: '#F4F1EA',
+    mutedInkHex: '#D8B46C',
+    accentHex: '#F4F1EA',
+    photoBorderHex: 'rgba(244, 241, 234, 0.14)',
+    quartzDateHex: '#F2A248',
+    isDark: true,
+    seasonalMotif: 'midnight',
+    editionStamp: 'PHOTOBOOTH · KOMA 400',
+  },
   'season-christmas': {
     id: 'season-christmas',
     label: 'Christmas Noel',
     shortLabel: 'Christmas',
     category: 'seasonal',
-    tagline: 'Pine velvet · champagne snowflakes',
+    tagline: 'Pine velvet · hanging ornaments & holly',
     paperHex: '#1D3327',
     inkHex: '#F4EDE0',
     mutedInkHex: '#C5B89E',
@@ -127,7 +165,7 @@ export const PAPER_FINISHES: Record<PaperFinishId, PaperFinishPreset> = {
     label: 'Autumn Maple',
     shortLabel: 'Autumn',
     category: 'seasonal',
-    tagline: 'Harvest parchment · botanical leaves',
+    tagline: 'Harvest parchment · layered maple leaves',
     paperHex: '#ECDAC2',
     inkHex: '#4A2416',
     mutedInkHex: '#7D4A32',
@@ -143,7 +181,7 @@ export const PAPER_FINISHES: Record<PaperFinishId, PaperFinishPreset> = {
     label: 'Spring Sakura',
     shortLabel: 'Spring',
     category: 'seasonal',
-    tagline: 'Blossom washi · drifting petals',
+    tagline: 'Blossom washi · arching sakura branch',
     paperHex: '#F6E7EA',
     inkHex: '#3B252B',
     mutedInkHex: '#785660',
@@ -159,7 +197,7 @@ export const PAPER_FINISHES: Record<PaperFinishId, PaperFinishPreset> = {
     label: 'Summer Coast',
     shortLabel: 'Summer',
     category: 'seasonal',
-    tagline: 'Sea-glass paper · coastal sun & waves',
+    tagline: 'Sea-glass paper · coastal palm & sun',
     paperHex: '#E2EFEA',
     inkHex: '#173447',
     mutedInkHex: '#47697D',
@@ -182,6 +220,8 @@ export const STUDIO_FINISH_ORDER: PaperFinishId[] = [
 ];
 
 export const SEASONAL_FINISH_ORDER: PaperFinishId[] = [
+  'edition-cinema',
+  'edition-midnight',
   'season-christmas',
   'season-autumn',
   'season-spring',

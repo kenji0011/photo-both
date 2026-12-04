@@ -63,7 +63,9 @@ const TIMER_OPTIONS: { value: TimerMode; label: string; tip: string }[] = [
 const POSE_CUES = [
   'Strike your first pose',
   'Switch it up',
-  'Keep it candid',
+  'Give a peace sign',
+  'Get playful',
+  'Candid laugh',
   'Final frame',
 ];
 
@@ -146,12 +148,12 @@ export function CaptureBooth({
     return null;
   }, [shots, layout.slotCount]);
 
-  const isSquareAspect = layout.slotAspect === 1;
+  const isTwoColGrid = layoutId === 'grid-2x2' || layoutId === 'grid-2x3';
   const fittedViewfinder = computeFittedSize(
     baySize.width,
     baySize.height,
-    isSquareAspect ? 1 : 4,
-    isSquareAspect ? 1 : 3,
+    layout.slotAspect,
+    1,
     12,
   );
 
@@ -722,7 +724,7 @@ export function CaptureBooth({
           <div className="flex flex-shrink-0 flex-col border-t border-[#D6D0C4] bg-[#F4F1EA] lg:hidden">
             {/* Mini Photocard Slots Styled in Your Chosen Paper Theme */}
             <div
-              className="flex items-center justify-center gap-2 px-3 py-2"
+              className="flex items-center justify-center gap-1.5 px-3 py-2"
               style={{
                 backgroundColor: finish.paperHex,
                 borderBottom: `1px solid ${finish.photoBorderHex}`,
@@ -732,6 +734,12 @@ export function CaptureBooth({
                 const shot = shots[slot.index] ?? null;
                 const isTargeted = targetedRetakeIdx === slot.index;
                 const isHighlighted = highlightSlotIdx === slot.index;
+                const thumbWidth =
+                  layout.slotCount >= 6
+                    ? '42px'
+                    : layout.slotAspect === 1
+                      ? '48px'
+                      : '62px';
                 return (
                   <button
                     key={slot.index}
@@ -752,7 +760,7 @@ export function CaptureBooth({
                           : 'border-black/20'
                     } ${shot ? 'cursor-pointer' : 'cursor-default'}`}
                     style={{
-                      width: isSquareAspect ? '48px' : '64px',
+                      width: thumbWidth,
                       backgroundColor: finish.isDark ? '#201F1C' : '#DFD9CB',
                     }}
                   >
@@ -1076,7 +1084,7 @@ export function CaptureBooth({
             >
               <div
                 className={
-                  layoutId === 'grid-2x2'
+                  isTwoColGrid
                     ? 'grid grid-cols-2 gap-2'
                     : 'flex flex-col gap-2.5'
                 }
@@ -1098,7 +1106,7 @@ export function CaptureBooth({
                             : ''
                       }`}
                       style={{
-                        aspectRatio: isSquareAspect ? '1 / 1' : '4 / 3',
+                        aspectRatio: `${layout.slotAspect}`,
                         borderColor:
                           isTargeted || isActive
                             ? '#D9381E'

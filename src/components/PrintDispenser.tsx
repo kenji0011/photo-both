@@ -13,7 +13,9 @@ import {
   RotateCw,
   Share2,
   Snowflake,
+  Sparkles,
   Sun,
+  Ticket,
   Trash2,
   Video,
   X,
@@ -42,9 +44,9 @@ import {
   PAPER_FINISHES,
   SEASONAL_FINISH_ORDER,
   STUDIO_FINISH_ORDER,
-  type SeasonalMotif,
+  type ThemeMotif,
 } from '../lib/finishes';
-import { LAYOUTS } from '../lib/layouts';
+import { LAYOUTS, getEffectiveLayout } from '../lib/layouts';
 import {
   playDispenserFeed,
   playStickerPop,
@@ -109,7 +111,9 @@ interface PlacedStickerDragState {
   origY: number;
 }
 
-function SeasonalIcon({ motif }: { motif: SeasonalMotif }) {
+function ThemeIcon({ motif }: { motif: ThemeMotif }) {
+  if (motif === 'cinema') return <Ticket className="h-3 w-3" />;
+  if (motif === 'midnight') return <Sparkles className="h-3 w-3" />;
   if (motif === 'christmas') return <Snowflake className="h-3 w-3" />;
   if (motif === 'autumn') return <Leaf className="h-3 w-3" />;
   if (motif === 'spring') return <Flower2 className="h-3 w-3" />;
@@ -132,6 +136,7 @@ export function PrintDispenser({
   onStartNewSession,
 }: PrintDispenserProps) {
   const layout = LAYOUTS[layoutId];
+  const geom = getEffectiveLayout(layoutId, options.finish);
   const liveAvailable = useMemo(() => hasLiveBurstFrames(shots), [shots]);
   const videoCodec = useMemo(() => getSupportedVideoMimeType(), []);
   const nativeShareAvailable = useMemo(() => canNativeShareFiles(), []);
@@ -145,8 +150,8 @@ export function PrintDispenser({
   const fittedPrint = computeFittedSize(
     traySize.width,
     traySize.height,
-    layout.canvasWidth,
-    layout.canvasHeight,
+    geom.canvasWidth,
+    geom.canvasHeight,
     14,
   );
 
@@ -941,9 +946,9 @@ export function PrintDispenser({
     <div className="space-y-3">
       <div>
         <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#57534C]">
-          Seasonal Editions
+          Themes &amp; Seasons
         </div>
-        <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
           {SEASONAL_FINISH_ORDER.map((id) => {
             const preset = PAPER_FINISHES[id];
             const active = options.finish === id;
@@ -973,7 +978,7 @@ export function PrintDispenser({
                     }}
                   >
                     {preset.seasonalMotif && (
-                      <SeasonalIcon motif={preset.seasonalMotif} />
+                      <ThemeIcon motif={preset.seasonalMotif} />
                     )}
                   </span>
                   <span className="truncate text-xs font-medium text-[#181715]">
@@ -1214,7 +1219,7 @@ export function PrintDispenser({
     <div className="space-y-2.5">
       <div className="flex gap-2">
         <HoverTip
-          text={`Save full print-resolution PNG (${layout.canvasWidth}×${layout.canvasHeight}px)`}
+          text={`Save full print-resolution PNG (${geom.canvasWidth}×${geom.canvasHeight}px)`}
           className="flex flex-1"
         >
           <button
@@ -1399,7 +1404,7 @@ export function PrintDispenser({
                     const def = STICKERS[placed.stickerId];
                     if (!def) return null;
                     const sizePx =
-                      (def.baseSize * placed.scale / layout.canvasWidth) *
+                      (def.baseSize * placed.scale / geom.canvasWidth) *
                       fittedPrint.width;
                     const isSelected = selectedStickerId === placed.id;
 

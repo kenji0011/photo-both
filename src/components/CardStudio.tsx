@@ -6,8 +6,10 @@ import {
   Flower2,
   Leaf,
   Snowflake,
+  Sparkles,
   Sun,
   SwitchCamera,
+  Ticket,
 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useCamera } from '../hooks/useCamera';
@@ -17,9 +19,9 @@ import {
   PAPER_FINISHES,
   SEASONAL_FINISH_ORDER,
   STUDIO_FINISH_ORDER,
-  type SeasonalMotif,
+  type ThemeMotif,
 } from '../lib/finishes';
-import { LAYOUTS, LAYOUT_ORDER } from '../lib/layouts';
+import { LAYOUTS, LAYOUT_ORDER, getEffectiveLayout } from '../lib/layouts';
 import { playToggleClick } from '../lib/sound';
 import type {
   FacingMode,
@@ -70,6 +72,19 @@ function LayoutMiniIcon({ layoutId }: { layoutId: LayoutId }) {
       </svg>
     );
   }
+  if (layoutId === 'grid-2x3') {
+    return (
+      <svg viewBox="0 0 24 32" className="h-7 w-5 flex-shrink-0" aria-hidden="true">
+        <rect x="1" y="1" width="22" height="30" rx="1.5" fill="none" stroke="currentColor" strokeWidth="1.4" />
+        <rect x="3.5" y="3.5" width="7.5" height="7" fill="currentColor" opacity="0.7" />
+        <rect x="13" y="3.5" width="7.5" height="7" fill="currentColor" opacity="0.7" />
+        <rect x="3.5" y="12.2" width="7.5" height="7" fill="currentColor" opacity="0.7" />
+        <rect x="13" y="12.2" width="7.5" height="7" fill="currentColor" opacity="0.7" />
+        <rect x="3.5" y="20.9" width="7.5" height="7" fill="currentColor" opacity="0.7" />
+        <rect x="13" y="20.9" width="7.5" height="7" fill="currentColor" opacity="0.7" />
+      </svg>
+    );
+  }
   if (layoutId === 'grid-2x2') {
     return (
       <svg viewBox="0 0 26 30" className="h-7 w-6 flex-shrink-0" aria-hidden="true">
@@ -89,7 +104,9 @@ function LayoutMiniIcon({ layoutId }: { layoutId: LayoutId }) {
   );
 }
 
-function SeasonalIcon({ motif }: { motif: SeasonalMotif }) {
+function ThemeIcon({ motif }: { motif: ThemeMotif }) {
+  if (motif === 'cinema') return <Ticket className="h-3.5 w-3.5" />;
+  if (motif === 'midnight') return <Sparkles className="h-3.5 w-3.5" />;
   if (motif === 'christmas') return <Snowflake className="h-3.5 w-3.5" />;
   if (motif === 'autumn') return <Leaf className="h-3.5 w-3.5" />;
   if (motif === 'spring') return <Flower2 className="h-3.5 w-3.5" />;
@@ -115,6 +132,7 @@ export function CardStudio({
   onGoToPrint,
 }: CardStudioProps) {
   const layout = LAYOUTS[layoutId];
+  const geom = getEffectiveLayout(layoutId, finishId);
   const finish = PAPER_FINISHES[finishId];
   const filterPreset = FILM_FILTERS[filterId];
 
@@ -129,8 +147,8 @@ export function CardStudio({
   const fittedCard = computeFittedSize(
     stageSize.width,
     stageSize.height,
-    layout.canvasWidth,
-    layout.canvasHeight,
+    geom.canvasWidth,
+    geom.canvasHeight,
     14,
   );
 
@@ -193,7 +211,7 @@ export function CardStudio({
                 }}
               >
                 {preset.seasonalMotif && (
-                  <SeasonalIcon motif={preset.seasonalMotif} />
+                  <ThemeIcon motif={preset.seasonalMotif} />
                 )}
               </span>
               <div className="min-w-0 pr-1">
@@ -250,7 +268,7 @@ export function CardStudio({
   );
 
   const renderLayoutButtons = () => (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
       {LAYOUT_ORDER.map((id) => {
         const def = LAYOUTS[id];
         const active = layoutId === id;
@@ -379,12 +397,45 @@ export function CardStudio({
                 </div>
               )}
 
+              {/* Dedicated Vintage Cinema Ticket Stub Header Preview */}
+              {finish.seasonalMotif === 'cinema' && geom.headerOffset > 0 && (
+                <div
+                  className="pointer-events-none absolute inset-x-[10%] top-[2.5%] z-30 flex flex-col items-center justify-center text-center"
+                  style={{
+                    height: `${(geom.headerOffset / geom.canvasHeight) * 100}%`,
+                    color: finish.inkHex,
+                  }}
+                >
+                  <span className="font-editorial text-sm italic leading-none sm:text-xl">
+                    Theater Show
+                  </span>
+                  <div
+                    className="mt-1 grid w-full grid-cols-4 border text-[7px] font-mono sm:text-[9px]"
+                    style={{ borderColor: finish.inkHex }}
+                  >
+                    <div
+                      className="border-r py-0.5 font-semibold"
+                      style={{ borderColor: finish.inkHex }}
+                    >
+                      B2
+                    </div>
+                    <div
+                      className="border-r py-0.5 font-semibold"
+                      style={{ borderColor: finish.inkHex }}
+                    >
+                      0{layout.slotCount}
+                    </div>
+                    <div className="col-span-2 py-0.5 italic">Koma Cinema</div>
+                  </div>
+                </div>
+              )}
+
               {/* Exact Percentage-Positioned Photo Slots Matching Print Layout */}
-              {layout.slots.map((slot, idx) => {
-                const leftPct = (slot.x / layout.canvasWidth) * 100;
-                const topPct = (slot.y / layout.canvasHeight) * 100;
-                const widthPct = (slot.width / layout.canvasWidth) * 100;
-                const heightPct = (slot.height / layout.canvasHeight) * 100;
+              {geom.slots.map((slot, idx) => {
+                const leftPct = (slot.x / geom.canvasWidth) * 100;
+                const topPct = (slot.y / geom.canvasHeight) * 100;
+                const widthPct = (slot.width / geom.canvasWidth) * 100;
+                const heightPct = (slot.height / geom.canvasHeight) * 100;
                 const isLiveSlot = idx === 0;
 
                 return (
@@ -479,29 +530,31 @@ export function CardStudio({
                 );
               })}
 
-              {/* Card Footer Preview (Brand + Seasonal Motif Emblem) */}
+              {/* Card Footer Preview (Brand + Theme Emblem) */}
               <div
-                className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-center justify-center px-2 text-center"
+                className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex flex-col items-center justify-center px-2 text-center"
                 style={{
-                  top: `${(layout.footerY / layout.canvasHeight) * 100}%`,
+                  top: `${(geom.footerY / geom.canvasHeight) * 100}%`,
                 }}
               >
                 <div className="flex items-center gap-1.5">
-                  {finish.seasonalMotif && (
+                  {finish.seasonalMotif && finish.seasonalMotif !== 'cinema' && (
                     <span style={{ color: finish.accentHex }}>
-                      <SeasonalIcon motif={finish.seasonalMotif} />
+                      <ThemeIcon motif={finish.seasonalMotif} />
                     </span>
                   )}
                   <span className="font-editorial text-sm italic leading-none sm:text-lg">
-                    Koma Booth
+                    {finish.seasonalMotif === 'cinema'
+                      ? 'koma studio.'
+                      : 'Koma Booth'}
                   </span>
-                  {finish.seasonalMotif && (
+                  {finish.seasonalMotif && finish.seasonalMotif !== 'cinema' && (
                     <span style={{ color: finish.accentHex }}>
-                      <SeasonalIcon motif={finish.seasonalMotif} />
+                      <ThemeIcon motif={finish.seasonalMotif} />
                     </span>
                   )}
                 </div>
-                {finish.editionStamp && (
+                {finish.editionStamp && finish.seasonalMotif !== 'cinema' && (
                   <span
                     className="mt-0.5 truncate font-mono text-[7px] uppercase tracking-[0.14em] sm:text-[9px]"
                     style={{ color: finish.mutedInkHex }}
@@ -584,7 +637,7 @@ export function CardStudio({
           <div className="grid grid-cols-4 border-b border-[#D6D0C4]">
             {(
               [
-                { id: 'seasonal', label: 'Seasons' },
+                { id: 'seasonal', label: 'Themes' },
                 { id: 'studio', label: 'Classic' },
                 { id: 'layout', label: 'Layout' },
                 { id: 'film', label: 'Film' },
@@ -642,7 +695,7 @@ export function CardStudio({
 
             <div>
               <h2 className="mb-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#57534C]">
-                Seasonal Editions
+                Themes &amp; Seasonal Editions
               </h2>
               {renderSeasonalButtons()}
             </div>

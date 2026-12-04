@@ -1,15 +1,113 @@
-import type { SeasonalMotif } from '../lib/finishes';
+import type { ThemeMotif } from '../lib/finishes';
 
 interface SeasonalDepthOverlayProps {
-  motif: SeasonalMotif;
+  motif: ThemeMotif;
 }
 
 /**
- * Foreground SVG seasonal illustration layer rendered ABOVE the photo frames
- * with soft drop-shadow depth—so Christmas pine garlands & ornaments, Autumn maple leaves,
- * Spring sakura branches, and Summer palm fronds physically overlap the photo edges!
+ * Foreground SVG thematic illustration layer rendered ABOVE photo frames with depth—
+ * covering Cinema Ticket scallops, Midnight Y2K hand-drawn stars/butterflies/hearts,
+ * Christmas pine garlands & ornaments, Autumn maple leaves, Spring sakura, and Summer palms.
  */
 export function SeasonalDepthOverlay({ motif }: SeasonalDepthOverlayProps) {
+  if (motif === 'cinema') {
+    // Scalloped burgundy ticket edge cutouts along left & right edges + vintage notched inner line
+    return (
+      <svg
+        viewBox="0 0 240 560"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-20 h-full w-full"
+      >
+        {/* Burgundy outer frame mask */}
+        <path
+          fill="#5E1216"
+          fillRule="evenodd"
+          d="M0 0 H240 V560 H0 Z M10 8 H230 V552 H10 Z"
+        />
+        {/* Left & right semicircular ticket scallops */}
+        {Array.from({ length: 18 }).map((_, i) => {
+          const cy = 24 + i * 30;
+          return (
+            <g key={i} fill="#5E1216">
+              <circle cx="10" cy={cy} r="4.8" />
+              <circle cx="230" cy={cy} r="4.8" />
+            </g>
+          );
+        })}
+        {/* Inner burgundy double rule */}
+        <rect
+          x="16"
+          y="14"
+          width="208"
+          height="532"
+          fill="none"
+          stroke="#631418"
+          strokeWidth="1.2"
+        />
+      </svg>
+    );
+  }
+
+  if (motif === 'midnight') {
+    const starPath =
+      'M0 -11 L2.8 -3.8 L10.5 -3.4 L4.4 1.4 L6.5 9 L0 4.6 L-6.5 9 L-4.4 1.4 L-10.5 -3.4 L-2.8 -3.8 Z';
+    const heartPath =
+      'M0 9 C-11 2,-12 -7,-4.5 -8 C-1 -8.5,0 -4,0 -3 C0 -4,1 -8.5,4.5 -8 C12 -7,11 2,0 9 Z';
+    return (
+      <svg
+        viewBox="0 0 240 560"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-20 h-full w-full"
+      >
+        {/* Top amber film-negative label */}
+        <text
+          x="120"
+          y="14"
+          textAnchor="middle"
+          fill="#D8B46C"
+          fontSize="7"
+          fontFamily="IBM Plex Mono, monospace"
+          fontWeight="600"
+          letterSpacing="1.2"
+        >
+          PHOTOBOOTH
+        </text>
+        {/* Hand-drawn white-ink Y2K stars overlapping corners */}
+        <g fill="none" stroke="#F4F1EA" strokeWidth="1.4" strokeLinejoin="round">
+          <path d={starPath} transform="translate(22, 22) rotate(-12) scale(0.95)" />
+          <path d={starPath} transform="translate(13, 42) rotate(22) scale(0.62)" />
+          <path d={starPath} transform="translate(18, 200) rotate(14) scale(0.88)" />
+          <path d={starPath} transform="translate(12, 220) rotate(-18) scale(0.55)" />
+          <path d={starPath} transform="translate(22, 514) rotate(-10) scale(0.95)" />
+          <path d={starPath} transform="translate(42, 526) rotate(18) scale(0.58)" />
+        </g>
+        {/* Hand-drawn white-ink butterflies */}
+        <g
+          fill="rgba(244,241,234,0.14)"
+          stroke="#F4F1EA"
+          strokeWidth="1.3"
+          strokeLinejoin="round"
+        >
+          <g transform="translate(218, 28) rotate(18) scale(0.85)">
+            <path d="M0 -1 C-6 -14,-18 -8,-12 2 C-8 5,-3 3,0 1 Z M0 -1 C6 -14,18 -8,12 2 C8 5,3 3,0 1 Z M0 2 C-10 3,-11 12,-4 11 Z M0 2 C10 3,11 12,4 11 Z" />
+          </g>
+          <g transform="translate(18, 372) rotate(-16) scale(0.82)">
+            <path d="M0 -1 C-6 -14,-18 -8,-12 2 C-8 5,-3 3,0 1 Z M0 -1 C6 -14,18 -8,12 2 C8 5,3 3,0 1 Z M0 2 C-10 3,-11 12,-4 11 Z M0 2 C10 3,11 12,4 11 Z" />
+          </g>
+        </g>
+        {/* Hand-drawn white-ink hearts along right border */}
+        <g fill="none" stroke="#F4F1EA" strokeWidth="1.4" strokeLinejoin="round">
+          <path d={heartPath} transform="translate(222, 206) rotate(12) scale(0.9)" />
+          <path d={heartPath} transform="translate(208, 194) rotate(-16) scale(0.55)" />
+          <path d={heartPath} transform="translate(220, 372) rotate(-10) scale(1.05)" />
+          <path d={heartPath} transform="translate(218, 512) rotate(10) scale(0.88)" />
+        </g>
+      </svg>
+    );
+  }
+
   if (motif === 'christmas') {
     return (
       <svg

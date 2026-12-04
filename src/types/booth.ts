@@ -1,6 +1,11 @@
 export type AppState = 'entrance' | 'select-card' | 'capture' | 'dispenser';
 
-export type LayoutId = 'strip-4' | 'strip-3' | 'grid-2x2' | 'polaroid';
+export type LayoutId =
+  | 'strip-4'
+  | 'strip-3'
+  | 'grid-2x3'
+  | 'grid-2x2'
+  | 'polaroid';
 
 export type TimerMode = 3 | 5 | 0;
 
@@ -23,6 +28,8 @@ export type PaperFinishId =
   | 'powder-blue'
   | 'cherry-red'
   | 'olive-contact'
+  | 'edition-cinema'
+  | 'edition-midnight'
   | 'season-christmas'
   | 'season-autumn'
   | 'season-spring'
