@@ -1,5 +1,13 @@
 export type AppState = 'entrance' | 'select-card' | 'capture' | 'dispenser';
 
+export type InfoPageId =
+  | 'tips'
+  | 'how-to-guide'
+  | 'our-story'
+  | 'contact'
+  | 'privacy'
+  | 'terms';
+
 export type LayoutId =
   | 'strip-4'
   | 'strip-3'

@@ -1,15 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CaptureBooth } from './components/CaptureBooth';
 import { CardStudio } from './components/CardStudio';
+import { InfoPageView } from './components/InfoPageView';
 import { KioskEntrance } from './components/KioskEntrance';
 import { PrintDispenser } from './components/PrintDispenser';
 import { StudioHeader } from './components/StudioHeader';
+import { getInfoPageHash, parseInfoPageHash } from './lib/infoPages';
 import { LAYOUTS } from './lib/layouts';
 import type {
   AppState,
   CapturedShot,
   CustomizationOptions,
   FilterId,
+  InfoPageId,
   LayoutId,
   PaperFinishId,
 } from './types/booth';
@@ -37,6 +40,11 @@ function revokeShots(shots: (CapturedShot | null)[]): void {
 
 export function App() {
   const [appState, setAppState] = useState<AppState>('entrance');
+  const [activeInfoPage, setActiveInfoPage] = useState<InfoPageId | null>(() =>
+    typeof window !== 'undefined'
+      ? parseInfoPageHash(window.location.hash)
+      : null,
+  );
   const [layoutId, setLayoutId] = useState<LayoutId>('strip-4');
   const [shots, setShots] = useState<(CapturedShot | null)[]>(() =>
     Array.from({ length: LAYOUTS['strip-4'].slotCount }, () => null),
@@ -53,6 +61,57 @@ export function App() {
   useEffect(() => {
     setStudioBusy(false);
   }, [appState]);
+
+  useEffect(() => {
+    const onHashChange = () => {
+      const parsed = parseInfoPageHash(window.location.hash);
+      setActiveInfoPage(parsed);
+      if (parsed) {
+        setAppState('entrance');
+      }
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  const clearInfoHashIfPresent = useCallback(() => {
+    if (
+      typeof window !== 'undefined' &&
+      parseInfoPageHash(window.location.hash)
+    ) {
+      window.history.pushState(
+        null,
+        '',
+        window.location.pathname + window.location.search,
+      );
+    }
+  }, []);
+
+  const handleOpenInfoPage = useCallback((page: InfoPageId) => {
+    setAppState('entrance');
+    setActiveInfoPage(page);
+    if (typeof window !== 'undefined') {
+      const targetHash = getInfoPageHash(page);
+      if (window.location.hash !== targetHash) {
+        window.location.hash = targetHash;
+      }
+    }
+  }, []);
+
+  const handleCloseInfoPage = useCallback(() => {
+    setActiveInfoPage(null);
+    clearInfoHashIfPresent();
+    setAppState('entrance');
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+  }, [clearInfoHashIfPresent]);
+
+  const handleEnterBooth = useCallback(() => {
+    setActiveInfoPage(null);
+    clearInfoHashIfPresent();
+    setAppState('select-card');
+  }, [clearInfoHashIfPresent]);
 
   useEffect(() => {
     return () => {
@@ -136,9 +195,23 @@ export function App() {
       <div aria-hidden="true" className="paper-grain-overlay" />
 
       {appState === 'entrance' ? (
-        <div key="entrance" className="animate-view-enter">
-          <KioskEntrance onEnter={() => setAppState('select-card')} />
-        </div>
+        activeInfoPage ? (
+          <div key="info-reader" className="animate-view-enter">
+            <InfoPageView
+              pageId={activeInfoPage}
+              onSelectPage={handleOpenInfoPage}
+              onGoHome={handleCloseInfoPage}
+              onEnterBooth={handleEnterBooth}
+            />
+          </div>
+        ) : (
+          <div key="entrance" className="animate-view-enter">
+            <KioskEntrance
+              onEnter={handleEnterBooth}
+              onOpenInfoPage={handleOpenInfoPage}
+            />
+          </div>
+        )
       ) : (
         <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden bg-[#F4F1EA] text-[#181715]">
           <StudioHeader

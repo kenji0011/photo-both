@@ -1,19 +1,25 @@
 import { ArrowRight } from 'lucide-react';
+import type { InfoPageId } from '../types/booth';
 import { HeritageShowcase } from './HeritageShowcase';
 import { HoverTip } from './HoverTip';
 import { Reveal } from './Reveal';
 import { RitualPolaroids } from './RitualPolaroids';
 import { SampleStrip } from './SampleStrip';
+import { SiteFooter } from './SiteFooter';
 
 interface KioskEntranceProps {
   onEnter: () => void;
+  onOpenInfoPage: (page: InfoPageId) => void;
 }
 
 /**
  * State 1: Editorial Kiosk Landing Page featuring the interactive sample strip,
  * the analog heritage behind KOMA Booth, and a calm readable guide to the 3-step ritual.
  */
-export function KioskEntrance({ onEnter }: KioskEntranceProps) {
+export function KioskEntrance({
+  onEnter,
+  onOpenInfoPage,
+}: KioskEntranceProps) {
   return (
     <div className="relative flex min-h-[100dvh] w-full flex-col bg-[#F4F1EA] text-[#181715]">
       {/* Minimal Brand Header */}
@@ -122,35 +128,11 @@ export function KioskEntrance({ onEnter }: KioskEntranceProps) {
         </div>
       </section>
 
-      {/* Minimalist Monolithic Wordmark Footer Aligned to Content Column */}
-      <footer className="overflow-hidden border-t border-[#181715] bg-[#161513] text-[#F4F1EA]">
-        <Reveal className="mx-auto w-full max-w-5xl px-6 pt-10 pb-6 sm:pt-14 sm:pb-8 lg:px-8">
-          <svg
-            viewBox="0 0 980 204"
-            role="img"
-            aria-label="KOMA Booth"
-            className="block h-auto w-full select-none"
-          >
-            <text
-              x="490"
-              y="170"
-              textAnchor="middle"
-              fill="#F4F1EA"
-              fontFamily="'Instrument Serif', Georgia, serif"
-              fontSize="200"
-              letterSpacing="1"
-            >
-              KOMA <tspan fontStyle="italic">Booth</tspan>
-            </text>
-          </svg>
-
-          <div className="mt-6 border-t border-[#F4F1EA]/12 pt-4 sm:mt-8">
-            <p className="font-mono text-[11px] tracking-[0.12em] text-[#8E8980]">
-              © {new Date().getFullYear()} KOMA BOOTH
-            </p>
-          </div>
-        </Reveal>
-      </footer>
+      {/* Monolithic Darkroom Footer with 6-Page Editorial Directory */}
+      <SiteFooter
+        onOpenInfoPage={onOpenInfoPage}
+        onEnterBooth={onEnter}
+      />
     </div>
   );
 }
