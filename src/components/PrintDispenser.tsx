@@ -1497,9 +1497,9 @@ export function PrintDispenser({
             </div>
           </div>
 
-          {/* Bottom-Left Pill Zoom & Replay Toolbar */}
-          <div className="absolute bottom-3 left-3 z-20 flex items-center gap-1.5 sm:bottom-5 sm:left-5">
-            <div className="inline-flex items-center rounded-full border border-[#D6D0C4] bg-[#F4F1EA]/95 p-0.5 shadow-sm">
+          {/* Bottom-Left Pill Zoom & Replay Toolbar (vertical rail on mobile, horizontal on desktop) */}
+          <div className="absolute bottom-3 left-3 z-20 flex flex-col items-center gap-1.5 sm:bottom-5 sm:left-5 sm:flex-row">
+            <div className="inline-flex flex-col-reverse items-center rounded-full border border-[#D6D0C4] bg-[#F4F1EA]/95 p-0.5 shadow-sm sm:flex-row">
               <HoverTip text="Zoom out">
                 <button
                   type="button"
@@ -1509,7 +1509,7 @@ export function PrintDispenser({
                   }}
                   disabled={zoom <= 1}
                   aria-label="Zoom out"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#181715] transition-colors hover:bg-[#EAE5DA] cursor-pointer disabled:opacity-35"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#181715] transition-all duration-150 hover:bg-[#EAE5DA] active:scale-95 cursor-pointer disabled:opacity-35"
                 >
                   <Minus className="h-3.5 w-3.5" />
                 </button>
@@ -1523,7 +1523,7 @@ export function PrintDispenser({
                     setZoom(1);
                     setPan({ x: 0, y: 0 });
                   }}
-                  className="min-w-[44px] px-1.5 font-mono text-[11px] font-medium text-[#181715] tabular-nums cursor-pointer"
+                  className="w-8 py-0.5 text-center font-mono text-[10px] font-medium text-[#181715] tabular-nums cursor-pointer sm:w-auto sm:min-w-[44px] sm:px-1.5 sm:py-0 sm:text-[11px]"
                 >
                   {Math.round(zoom * 100)}%
                 </button>
@@ -1538,7 +1538,7 @@ export function PrintDispenser({
                   }}
                   disabled={zoom >= 3}
                   aria-label="Zoom in"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#181715] transition-colors hover:bg-[#EAE5DA] cursor-pointer disabled:opacity-35"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#181715] transition-all duration-150 hover:bg-[#EAE5DA] active:scale-95 cursor-pointer disabled:opacity-35"
                 >
                   <Plus className="h-3.5 w-3.5" />
                 </button>
@@ -1550,7 +1550,7 @@ export function PrintDispenser({
                 type="button"
                 onClick={handleReplayDispense}
                 aria-label="Replay print dispensing"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#D6D0C4] bg-[#F4F1EA]/95 text-[#181715] shadow-sm transition-colors hover:border-[#181715] cursor-pointer"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#D6D0C4] bg-[#F4F1EA]/95 text-[#181715] shadow-sm transition-all duration-150 hover:border-[#181715] active:scale-95 cursor-pointer"
               >
                 <Printer className="h-4 w-4" />
               </button>
