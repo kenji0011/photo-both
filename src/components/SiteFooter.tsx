@@ -55,8 +55,6 @@ export function SiteFooter({
   const bracketsRef = useRef<HTMLDivElement | null>(null);
   const focusScaleRef = useRef<HTMLDivElement | null>(null);
   const focusNotchRef = useRef<HTMLSpanElement | null>(null);
-  const focusingCueRef = useRef<HTMLSpanElement | null>(null);
-  const lockedCueRef = useRef<HTMLSpanElement | null>(null);
 
   useEffect(() => {
     const footerEl = footerRef.current;
@@ -274,14 +272,6 @@ export function SiteFooter({
         ).toFixed(3)})`;
       }
 
-      const isFocusing = smoothedDefocus > 0.14;
-      if (focusingCueRef.current) {
-        focusingCueRef.current.style.opacity = isFocusing ? '1' : '0';
-      }
-      if (lockedCueRef.current) {
-        lockedCueRef.current.style.opacity = isFocusing ? '0' : '1';
-      }
-
       rafId = window.requestAnimationFrame(tick);
     };
 
@@ -334,34 +324,7 @@ export function SiteFooter({
   );
 
   const marqueeStrip = (
-    <div className="relative py-4 sm:py-6">
-      {/* Compact Optical Focus Telemetry Line */}
-      {!reducedMotion && (
-        <div
-          aria-hidden="true"
-          className="mb-3 flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.16em] text-[#8E8980]"
-        >
-          <span>35MM · RANGEFINDER</span>
-          <div className="relative h-4 w-32 text-right">
-            <span
-              ref={focusingCueRef}
-              className="absolute inset-0 flex items-center justify-end text-[#E5C478] transition-opacity duration-150"
-              style={{ opacity: 0 }}
-            >
-              Focusing…
-            </span>
-            <span
-              ref={lockedCueRef}
-              className="absolute inset-0 flex items-center justify-end gap-1.5 text-[#C4BEB4] transition-opacity duration-150"
-              style={{ opacity: 1 }}
-            >
-              <span className="h-1.5 w-1.5 rounded-full bg-[#D9381E]" />
-              <span>In Focus</span>
-            </span>
-          </div>
-        </div>
-      )}
-
+    <div className="relative py-5 sm:py-6">
       <div className="relative overflow-hidden">
         {/* Top Synchronized 35mm Sprocket Track */}
         <div aria-hidden="true" className="mb-3 overflow-hidden sm:mb-4">
