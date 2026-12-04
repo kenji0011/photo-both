@@ -20,6 +20,7 @@ import {
   type SeasonalMotif,
 } from '../lib/finishes';
 import { LAYOUTS, LAYOUT_ORDER } from '../lib/layouts';
+import { playToggleClick } from '../lib/sound';
 import type {
   FacingMode,
   FilterId,
@@ -27,6 +28,7 @@ import type {
   PaperFinishId,
 } from '../types/booth';
 import { HoverTip } from './HoverTip';
+import { SeasonalDepthOverlay } from './SeasonalDepthOverlay';
 import { StudioHeader } from './StudioHeader';
 
 interface CardStudioProps {
@@ -142,9 +144,25 @@ export function CardStudio({
   });
 
   const handleToggleFacing = () => {
+    playToggleClick(muted);
     const next: FacingMode = facingMode === 'user' ? 'environment' : 'user';
     setFacingMode(next);
     setIsMirrored(next === 'user');
+  };
+
+  const handlePickFinish = (id: PaperFinishId) => {
+    playToggleClick(muted, true);
+    onFinishChange(id);
+  };
+
+  const handlePickLayout = (id: LayoutId) => {
+    playToggleClick(muted, true);
+    onLayoutChange(id);
+  };
+
+  const handlePickFilter = (id: FilterId) => {
+    playToggleClick(muted);
+    onFilterChange(id);
   };
 
   const renderSeasonalButtons = () => (
@@ -160,7 +178,7 @@ export function CardStudio({
           >
             <button
               type="button"
-              onClick={() => onFinishChange(id)}
+              onClick={() => handlePickFinish(id)}
               className={`flex min-h-[54px] w-full items-center gap-3 rounded-full border px-3.5 py-2 text-left transition-colors cursor-pointer ${
                 active
                   ? 'border-[#181715] bg-[#EAE5DA] shadow-[0_2px_0_#181715]'
@@ -206,7 +224,7 @@ export function CardStudio({
           >
             <button
               type="button"
-              onClick={() => onFinishChange(id)}
+              onClick={() => handlePickFinish(id)}
               className={`flex min-h-[44px] w-full items-center gap-2.5 rounded-full border px-3.5 py-2 text-left transition-colors cursor-pointer ${
                 active
                   ? 'border-[#181715] bg-[#EAE5DA] shadow-[0_2px_0_#181715]'
@@ -244,7 +262,7 @@ export function CardStudio({
           >
             <button
               type="button"
-              onClick={() => onLayoutChange(id)}
+              onClick={() => handlePickLayout(id)}
               className={`flex min-h-[50px] w-full items-center gap-2.5 rounded-full border px-4 py-2 text-left transition-colors cursor-pointer ${
                 active
                   ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
@@ -278,7 +296,7 @@ export function CardStudio({
           <HoverTip key={id} text={preset.description}>
             <button
               type="button"
-              onClick={() => onFilterChange(id)}
+              onClick={() => handlePickFilter(id)}
               className={`min-h-[38px] rounded-full border px-4 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                 active
                   ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
@@ -324,7 +342,7 @@ export function CardStudio({
                 color: finish.inkHex,
               }}
             >
-              {/* Seasonal decorative inner frame border & corner marks */}
+              {/* Seasonal decorative inner frame border & foreground 3D photo-overlapping layer */}
               {finish.seasonalMotif && (
                 <>
                   <div
@@ -332,20 +350,7 @@ export function CardStudio({
                     className="pointer-events-none absolute inset-[2.2%] border"
                     style={{ borderColor: finish.photoBorderHex }}
                   />
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute top-[1.2%] left-[3%] opacity-85"
-                    style={{ color: finish.accentHex }}
-                  >
-                    <SeasonalIcon motif={finish.seasonalMotif} />
-                  </span>
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute top-[1.2%] right-[3%] opacity-85"
-                    style={{ color: finish.accentHex }}
-                  >
-                    <SeasonalIcon motif={finish.seasonalMotif} />
-                  </span>
+                  <SeasonalDepthOverlay motif={finish.seasonalMotif} />
                 </>
               )}
 
@@ -515,7 +520,10 @@ export function CardStudio({
                 <HoverTip text={isMirrored ? 'Mirror preview is on' : 'Mirror preview is off'}>
                   <button
                     type="button"
-                    onClick={() => setIsMirrored((m) => !m)}
+                    onClick={() => {
+                      playToggleClick(muted);
+                      setIsMirrored((m) => !m);
+                    }}
                     aria-label="Mirror camera preview"
                     className={`inline-flex h-9 w-9 items-center justify-center rounded-full border transition-colors cursor-pointer ${
                       isMirrored
@@ -548,7 +556,10 @@ export function CardStudio({
             >
               <button
                 type="button"
-                onClick={() => setCamPreviewOn((v) => !v)}
+                onClick={() => {
+                  playToggleClick(muted);
+                  setCamPreviewOn((v) => !v);
+                }}
                 aria-label={camPreviewOn ? 'Hide live camera preview' : 'Show live camera preview'}
                 className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#D6D0C4] bg-[#F4F1EA] px-3 text-xs font-medium text-[#181715] hover:border-[#181715] cursor-pointer"
               >

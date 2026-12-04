@@ -125,31 +125,78 @@
   animation: shutter-flash 300ms ease-out forwards;
 }
 
+/* Realistic stepped kiosk thermal-printer ejection with subtle paper release swing */
 @keyframes dispense-strip {
   0% {
-    transform: translateY(-96%);
+    transform: translateY(-102%) rotate(0deg);
+  }
+  20% {
+    transform: translateY(-72%) rotate(0.3deg);
+  }
+  28% {
+    transform: translateY(-71%) rotate(0.15deg);
+  }
+  50% {
+    transform: translateY(-40%) rotate(-0.35deg);
+  }
+  58% {
+    transform: translateY(-39%) rotate(-0.15deg);
+  }
+  80% {
+    transform: translateY(-9%) rotate(0.4deg);
+  }
+  88% {
+    transform: translateY(-8%) rotate(0.2deg);
+  }
+  94% {
+    transform: translateY(1.2%) rotate(-0.35deg);
   }
   100% {
-    transform: translateY(0%);
+    transform: translateY(0%) rotate(0deg);
   }
 }
 
 .animate-dispense-strip {
-  animation: dispense-strip 1100ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: dispense-strip 2050ms cubic-bezier(0.25, 0.85, 0.35, 1) forwards;
 }
 
-@keyframes rec-pulse {
+/* Hand-drawn doodle finger gently tapping the landing sample photocard */
+@keyframes doodle-tap {
   0%,
   100% {
-    opacity: 1;
+    transform: translate(0px, 0px) rotate(-8deg) scale(1);
   }
-  50% {
-    opacity: 0.25;
+  38% {
+    transform: translate(0px, 0px) rotate(-8deg) scale(1);
+  }
+  48% {
+    transform: translate(-5px, -5px) rotate(-14deg) scale(0.94);
+  }
+  58% {
+    transform: translate(0px, 0px) rotate(-8deg) scale(1);
   }
 }
 
-.animate-rec-pulse {
-  animation: rec-pulse 1.3s ease-in-out infinite;
+.animate-doodle-tap {
+  animation: doodle-tap 2.1s ease-in-out infinite;
+}
+
+@keyframes doodle-spark {
+  0%,
+  42%,
+  72%,
+  100% {
+    opacity: 0;
+    transform: scale(0.65);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+.animate-doodle-spark {
+  animation: doodle-spark 2.1s ease-out infinite;
 }
 
 @keyframes countdown-punch {
@@ -192,7 +239,8 @@
 @media (prefers-reduced-motion: reduce) {
   .animate-dispense-strip,
   .animate-shutter-flash,
-  .animate-rec-pulse,
+  .animate-doodle-tap,
+  .animate-doodle-spark,
   .animate-countdown-punch {
     animation-duration: 1ms !important;
   }

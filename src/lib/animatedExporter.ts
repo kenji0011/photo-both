@@ -370,11 +370,6 @@ export async function exportStoryVideo(
       stageCtx.textBaseline = 'middle';
       stageCtx.fillText('KOMA BOOTH · 35MM LIVE', 48, 56);
 
-      // Vermilion LIVE indicator dot
-      stageCtx.fillStyle = '#D9381E';
-      stageCtx.beginPath();
-      stageCtx.arc(storyW - 118, 56, 5, 0, Math.PI * 2);
-      stageCtx.fill();
       stageCtx.fillStyle = '#181715';
       stageCtx.textAlign = 'right';
       stageCtx.fillText('LIVE', storyW - 48, 56);

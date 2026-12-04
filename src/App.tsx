@@ -23,6 +23,7 @@ const DEFAULT_CUSTOMIZATION: CustomizationOptions = {
   filmGrain: false,
   lightDust: false,
   stamps: [],
+  stickers: [],
 };
 
 function revokeShots(shots: (CapturedShot | null)[]): void {

@@ -1,6 +1,7 @@
 import {
   ArrowRight,
   Camera,
+  Film,
   FlipHorizontal2,
   RefreshCw,
   RotateCcw,
@@ -22,7 +23,11 @@ import {
 import { FILM_FILTERS, FILTER_ORDER } from '../lib/filters';
 import { PAPER_FINISHES } from '../lib/finishes';
 import { LAYOUTS } from '../lib/layouts';
-import { playCountdownTick, playShutterClick } from '../lib/sound';
+import {
+  playCountdownTick,
+  playShutterClick,
+  playToggleClick,
+} from '../lib/sound';
 import type {
   CapturedShot,
   FacingMode,
@@ -555,12 +560,11 @@ export function CaptureBooth({
                 <span className="absolute bottom-0 right-0 h-3.5 w-3.5 border-b border-r border-[#F4F1EA]/50" />
               </div>
 
-              {/* Clean Optical HUD */}
+              {/* Clean Optical HUD (Zero red/blinking dots) */}
               {cameraStatus === 'ready' && (
                 <div className="absolute inset-x-3 top-3 flex items-center justify-between sm:inset-x-4 sm:top-4">
                   {viewfinderStatus && (
-                    <div className="pointer-events-none inline-flex items-center gap-2 rounded-full bg-[#161513]/75 px-3 py-1 text-xs font-medium text-[#F4F1EA] tabular-nums">
-                      <span className="h-2 w-2 rounded-full bg-[#D9381E] animate-rec-pulse" />
+                    <div className="pointer-events-none inline-flex items-center rounded-full bg-[#161513]/75 px-3 py-1 text-xs font-medium text-[#F4F1EA] tabular-nums">
                       <span>{viewfinderStatus}</span>
                     </div>
                   )}
@@ -575,7 +579,10 @@ export function CaptureBooth({
                     >
                       <button
                         type="button"
-                        onClick={() => setIsMirrored((m) => !m)}
+                        onClick={() => {
+                          playToggleClick(muted);
+                          setIsMirrored((m) => !m);
+                        }}
                         disabled={isCapturing}
                         aria-label={`Mirror camera (${isMirrored ? 'on' : 'off'})`}
                         className={`inline-flex h-9 w-9 items-center justify-center rounded-full border transition-colors cursor-pointer disabled:opacity-40 ${
@@ -845,7 +852,10 @@ export function CaptureBooth({
                     })}
                     <button
                       type="button"
-                      onClick={() => setLiveBurstEnabled((v) => !v)}
+                      onClick={() => {
+                        playToggleClick(muted);
+                        setLiveBurstEnabled((v) => !v);
+                      }}
                       disabled={isCapturing}
                       className={`ml-auto inline-flex min-h-[34px] flex-shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium cursor-pointer ${
                         liveBurstEnabled
@@ -853,11 +863,7 @@ export function CaptureBooth({
                           : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#57534C]'
                       }`}
                     >
-                      <span
-                        className={`h-2 w-2 rounded-full ${
-                          liveBurstEnabled ? 'bg-[#D9381E]' : 'bg-[#57534C]/40'
-                        }`}
-                      />
+                      <Film className="h-3.5 w-3.5" />
                       <span>Live 1.5s</span>
                     </button>
                   </>
@@ -937,17 +943,20 @@ export function CaptureBooth({
           {/* DESKTOP: Streamlined Shutter Bar (lg+) */}
           <div className="hidden flex-shrink-0 flex-col border-t border-[#D6D0C4] bg-[#EAE5DA] px-6 py-3.5 lg:flex">
             <div className="flex items-center justify-between gap-4">
-              {/* Film Stock Quick Picker */}
-              <div className="flex items-center gap-1.5">
+              {/* Film Stock Quick Picker (Horizontal Scroll for all 10 stocks) */}
+              <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto pb-0.5 koma-scroll">
                 {FILTER_ORDER.map((id) => {
                   const f = FILM_FILTERS[id];
                   const active = id === filterId;
                   return (
-                    <HoverTip key={id} text={f.description}>
+                    <HoverTip key={id} text={f.description} className="inline-flex flex-shrink-0">
                       <button
                         type="button"
-                        onClick={() => onFilterChange(id)}
-                        className={`min-h-[34px] rounded-full border px-3.5 text-xs font-medium transition-colors cursor-pointer ${
+                        onClick={() => {
+                          playToggleClick(muted);
+                          onFilterChange(id);
+                        }}
+                        className={`min-h-[34px] flex-shrink-0 rounded-full border px-3.5 text-xs font-medium transition-colors cursor-pointer ${
                           active
                             ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
                             : 'border-[#D6D0C4] bg-[#F4F1EA] text-[#181715] hover:border-[#181715]'
@@ -961,7 +970,7 @@ export function CaptureBooth({
               </div>
 
               {/* Timer + Live Burst */}
-              <div className="flex items-center gap-2">
+              <div className="flex flex-shrink-0 items-center gap-2">
                 <div className="inline-flex items-center rounded-full border border-[#D6D0C4] bg-[#F4F1EA] p-0.5">
                   {TIMER_OPTIONS.map((opt) => {
                     const active = timerMode === opt.value;
@@ -969,7 +978,10 @@ export function CaptureBooth({
                       <HoverTip key={opt.label} text={opt.tip}>
                         <button
                           type="button"
-                          onClick={() => setTimerMode(opt.value)}
+                          onClick={() => {
+                            playToggleClick(muted);
+                            setTimerMode(opt.value);
+                          }}
                           disabled={isCapturing}
                           className={`min-h-[30px] rounded-full px-3 text-xs font-medium transition-colors cursor-pointer disabled:opacity-45 ${
                             active
@@ -987,19 +999,18 @@ export function CaptureBooth({
                 <HoverTip text="Records a 1.5-second motion burst right before each snap for Animated GIF & Story exports">
                   <button
                     type="button"
-                    onClick={() => setLiveBurstEnabled((v) => !v)}
+                    onClick={() => {
+                      playToggleClick(muted);
+                      setLiveBurstEnabled((v) => !v);
+                    }}
                     disabled={isCapturing}
-                    className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors cursor-pointer disabled:opacity-45 ${
+                    className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium transition-colors cursor-pointer disabled:opacity-45 ${
                       liveBurstEnabled
                         ? 'border-[#181715] bg-[#F4F1EA] text-[#181715]'
                         : 'border-[#D6D0C4] bg-transparent text-[#57534C]'
                     }`}
                   >
-                    <span
-                      className={`h-2 w-2 rounded-full ${
-                        liveBurstEnabled ? 'bg-[#D9381E]' : 'bg-[#57534C]/40'
-                      }`}
-                    />
+                    <Film className="h-3.5 w-3.5" />
                     <span>Live 1.5s</span>
                   </button>
                 </HoverTip>

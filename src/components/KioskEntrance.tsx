@@ -115,9 +115,6 @@ export function KioskEntrance({
 
         <div className="flex flex-shrink-0 flex-col items-center">
           <SampleStrip />
-          <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.14em] text-[#57534C]">
-            Tap strip to preview seasonal &amp; studio paper
-          </p>
         </div>
       </section>
 
@@ -224,7 +221,6 @@ export function KioskEntrance({
             <div className="flex flex-col items-start justify-between gap-6 lg:col-span-5">
               <div>
                 <div className="inline-flex items-center gap-2 rounded-full border border-[#F4F1EA]/15 bg-[#F4F1EA]/5 px-3 py-1 font-mono text-[11px] uppercase tracking-[0.14em] text-[#C4BEB4]">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#D9381E] animate-rec-pulse" />
                   <span>Local Darkroom Ready</span>
                 </div>
                 <p className="mt-4 max-w-sm text-[15px] leading-relaxed text-[#C4BEB4]">
@@ -329,7 +325,6 @@ export function KioskEntrance({
                 style={{ fontSize: 'clamp(3.75rem, 13.2vw, 9.75rem)' }}
               >
                 KOMA <span className="italic">Booth</span>
-                <span className="ml-1 inline-block h-[0.12em] w-[0.12em] rounded-full bg-[#D9381E] align-baseline" />
               </p>
             </div>
           </div>

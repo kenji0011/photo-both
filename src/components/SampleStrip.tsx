@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { PAPER_FINISHES } from '../lib/finishes';
+import { playToggleClick } from '../lib/sound';
 import type { PaperFinishId } from '../types/booth';
+import { SeasonalDepthOverlay } from './SeasonalDepthOverlay';
 
 const SAMPLE_FINISHES: PaperFinishId[] = [
   'seoul-white',
@@ -12,78 +14,29 @@ const SAMPLE_FINISHES: PaperFinishId[] = [
   'obsidian',
 ];
 
-interface SampleFrameData {
-  code: string;
-  poseOffset: number;
-  headTilt: number;
-  handRaised: boolean;
-  handWave: boolean;
-  toneBg: string;
-  toneFg: string;
-}
-
-const SAMPLE_FRAMES: SampleFrameData[] = [
-  {
-    code: '01A',
-    poseOffset: 0,
-    headTilt: -3,
-    handRaised: false,
-    handWave: false,
-    toneBg: '#D8D2C5',
-    toneFg: '#282521',
-  },
-  {
-    code: '02A',
-    poseOffset: -4,
-    headTilt: 5,
-    handRaised: true,
-    handWave: false,
-    toneBg: '#CFC8BA',
-    toneFg: '#24211E',
-  },
-  {
-    code: '03A',
-    poseOffset: 3,
-    headTilt: -6,
-    handRaised: false,
-    handWave: true,
-    toneBg: '#D6CFC1',
-    toneFg: '#26231F',
-  },
-  {
-    code: '04A',
-    poseOffset: -1,
-    headTilt: 2,
-    handRaised: true,
-    handWave: true,
-    toneBg: '#CBC4B5',
-    toneFg: '#1F1D1A',
-  },
+const SAMPLE_PHOTOS = [
+  { code: '01A', src: '/sample/pose-1.jpg', alt: 'Warm analog photobooth smile' },
+  { code: '02A', src: '/sample/pose-2.jpg', alt: 'Playful peace sign pose' },
+  { code: '03A', src: '/sample/pose-3.jpg', alt: 'Candid laughing frame' },
+  { code: '04A', src: '/sample/pose-4.jpg', alt: 'Celebratory pose frame' },
 ];
 
 /**
- * Tactile, slightly tilted archival 4-cut sample strip pinned with translucent matte tape.
- * Clicking quietly cycles paper finishes to give an immediate feel for the print materials.
+ * Interactive tilted archival 4-cut sample strip pinned with translucent matte tape,
+ * displaying real analog photobooth portraits and an animated hand-drawn doodle tap hint.
  */
 export function SampleStrip() {
   const [finishIdx, setFinishIdx] = useState(0);
-  const [livePhase, setLivePhase] = useState(0);
+  const [hasInteracted, setHasInteracted] = useState(false);
 
   const finishId = SAMPLE_FINISHES[finishIdx];
   const finish = PAPER_FINISHES[finishId];
 
-  useEffect(() => {
-    const id = window.setInterval(() => {
-      setLivePhase((p) => (p + 1) % 6);
-    }, 340);
-    return () => window.clearInterval(id);
-  }, []);
-
   const cycleFinish = () => {
+    playToggleClick(false, true);
+    setHasInteracted(true);
     setFinishIdx((i) => (i + 1) % SAMPLE_FINISHES.length);
   };
-
-  const motionDelta = livePhase === 5 ? 0 : Math.sin((livePhase / 5) * Math.PI * 2);
 
   return (
     <div className="relative flex flex-col items-center select-none">
@@ -97,14 +50,14 @@ export function SampleStrip() {
       <button
         type="button"
         onClick={cycleFinish}
-        aria-label={`Preview paper finish (currently ${finish.label})`}
-        title="Click to preview paper finishes"
-        className="group relative z-10 w-[178px] sm:w-[218px] lg:w-[236px] -rotate-2 rounded-[2px] p-2.5 pb-3.5 sm:p-3 sm:pb-4 text-left transition-transform duration-300 ease-out hover:-rotate-1 hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#181715] strip-paper-lift cursor-pointer"
+        aria-label={`Tap to preview photocard finish (currently ${finish.label})`}
+        className="group relative z-10 w-[184px] sm:w-[222px] lg:w-[240px] -rotate-2 rounded-[2px] p-2.5 pb-3.5 sm:p-3 sm:pb-4 text-left transition-transform duration-300 ease-out hover:-rotate-1 hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#181715] strip-paper-lift cursor-pointer"
         style={{
           backgroundColor: finish.paperHex,
           color: finish.inkHex,
         }}
       >
+        {/* Olive Contact Sheet sprocket strip */}
         {finish.hasSprockets && (
           <div
             aria-hidden="true"
@@ -129,107 +82,57 @@ export function SampleStrip() {
           </div>
         )}
 
-        <div className={finish.hasSprockets ? 'space-y-1.5 px-2 sm:space-y-2' : 'space-y-1.5 sm:space-y-2'}>
-          {SAMPLE_FRAMES.map((frame, index) => {
-            const tilt = frame.headTilt + motionDelta * (index % 2 === 0 ? 1.8 : -1.8);
-            const shiftX = frame.poseOffset + motionDelta * 1.4;
-            return (
-              <div key={frame.code} className="relative">
-                <div
-                  className="relative aspect-[4/3] w-full overflow-hidden border"
-                  style={{
-                    backgroundColor: frame.toneBg,
-                    borderColor: finish.photoBorderHex,
-                  }}
-                >
-                  <svg
-                    viewBox="0 0 160 120"
-                    className="h-full w-full"
-                    aria-hidden="true"
-                  >
-                    <rect width="160" height="120" fill={frame.toneBg} />
-                    <circle
-                      cx="80"
-                      cy="48"
-                      r="56"
-                      fill="#F4F1EA"
-                      fillOpacity="0.34"
-                    />
-                    <g
-                      transform={`translate(${shiftX.toFixed(1)}, 0)`}
-                      fill={frame.toneFg}
-                      fillOpacity="0.88"
-                    >
-                      <path d="M36 122 C38 88, 56 76, 80 76 C104 76, 122 88, 124 122 Z" />
-                      <g transform={`rotate(${tilt.toFixed(1)} 80 54)`}>
-                        <ellipse cx="80" cy="50" rx="18" ry="21" />
-                        <path d="M61 48 C61 30, 74 26, 82 27 C95 28, 100 37, 99 50 C95 40, 88 37, 79 37 C70 37, 64 41, 61 48 Z" />
-                      </g>
-                      {frame.handRaised && (
-                        <g
-                          transform={`translate(0, ${(motionDelta * -1.8).toFixed(1)})`}
-                        >
-                          <path
-                            d="M107 95 L118 68"
-                            stroke={frame.toneFg}
-                            strokeWidth="8"
-                            strokeLinecap="round"
-                          />
-                          <circle cx="120" cy="63" r="5.5" />
-                        </g>
-                      )}
-                      {frame.handWave && (
-                        <g
-                          transform={`translate(0, ${(motionDelta * 1.6).toFixed(1)})`}
-                        >
-                          <path
-                            d="M52 96 L40 70"
-                            stroke={frame.toneFg}
-                            strokeWidth="8"
-                            strokeLinecap="round"
-                          />
-                          <circle cx="38" cy="65" r="5.5" />
-                        </g>
-                      )}
-                    </g>
-                    <rect
-                      x="0.5"
-                      y="0.5"
-                      width="159"
-                      height="119"
-                      fill="none"
-                      stroke="#181715"
-                      strokeOpacity="0.12"
-                    />
-                  </svg>
+        {/* 3D Foreground Seasonal Depth Overlay overlapping the photo corners */}
+        {finish.seasonalMotif && (
+          <SeasonalDepthOverlay motif={finish.seasonalMotif} />
+        )}
 
-                  {index === 3 && (
-                    <span
-                      className="pointer-events-none absolute right-1.5 bottom-1 font-mono text-[8px] font-semibold tracking-wider tabular-nums sm:text-[9px]"
-                      style={{
-                        color: finish.quartzDateHex,
-                        textShadow: '0 1px 2px rgba(20,10,4,0.65)',
-                      }}
-                    >
-                      &apos;26 12 04
-                    </span>
-                  )}
-                </div>
-                <div className="mt-0.5 flex justify-end">
+        <div
+          className={
+            finish.hasSprockets
+              ? 'relative z-10 space-y-1.5 px-2 sm:space-y-2'
+              : 'relative z-10 space-y-1.5 sm:space-y-2'
+          }
+        >
+          {SAMPLE_PHOTOS.map((frame, index) => (
+            <div key={frame.code} className="relative">
+              <div
+                className="relative aspect-[4/3] w-full overflow-hidden border bg-[#D8D1C4]"
+                style={{ borderColor: finish.photoBorderHex }}
+              >
+                <img
+                  src={frame.src}
+                  alt={frame.alt}
+                  loading="eager"
+                  className="h-full w-full object-cover"
+                />
+
+                {index === 3 && (
                   <span
-                    className="font-mono text-[7.5px] tracking-widest tabular-nums sm:text-[8px]"
-                    style={{ color: finish.mutedInkHex }}
+                    className="pointer-events-none absolute right-1.5 bottom-1 font-mono text-[8px] font-semibold tracking-wider tabular-nums sm:text-[9px]"
+                    style={{
+                      color: finish.quartzDateHex,
+                      textShadow: '0 1px 2px rgba(20,10,4,0.65)',
+                    }}
                   >
-                    {frame.code}
+                    &apos;26 12 04
                   </span>
-                </div>
+                )}
               </div>
-            );
-          })}
+              <div className="mt-0.5 flex justify-end">
+                <span
+                  className="font-mono text-[7.5px] tracking-widest tabular-nums sm:text-[8px]"
+                  style={{ color: finish.mutedInkHex }}
+                >
+                  {frame.code}
+                </span>
+              </div>
+            </div>
+          ))}
         </div>
 
         <div
-          className="mt-2 border-t pt-2 text-center"
+          className="relative z-10 mt-2 border-t pt-2 text-center"
           style={{
             borderColor: finish.isDark
               ? 'rgba(244,241,234,0.16)'
@@ -239,8 +142,64 @@ export function SampleStrip() {
           <p className="font-editorial text-base italic leading-none sm:text-lg">
             Koma Booth
           </p>
+          {finish.editionStamp && (
+            <p
+              className="mt-0.5 font-mono text-[7.5px] uppercase tracking-[0.14em]"
+              style={{ color: finish.mutedInkHex }}
+            >
+              {finish.editionStamp}
+            </p>
+          )}
         </div>
       </button>
+
+      {/* Hand-drawn doodle clicking hand hint (replaces text beneath the photocard) */}
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none absolute -right-7 bottom-9 z-30 transition-opacity duration-500 sm:-right-9 sm:bottom-11 ${
+          hasInteracted ? 'opacity-45' : 'opacity-100'
+        }`}
+      >
+        <div className="relative h-14 w-14 sm:h-16 sm:w-16">
+          {/* Comic click-burst rays pulsing on tap */}
+          <svg
+            viewBox="0 0 64 64"
+            className="animate-doodle-spark absolute -top-2 -left-2 h-8 w-8"
+          >
+            <g
+              stroke="#181715"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              fill="none"
+            >
+              <path d="M18 14 L10 6" />
+              <path d="M27 10 L27 2" />
+              <path d="M12 24 L3 24" />
+            </g>
+          </svg>
+
+          {/* Sketchy ink-doodle pointing hand */}
+          <svg
+            viewBox="0 0 72 72"
+            className="animate-doodle-tap h-full w-full drop-shadow-[0_2px_0_rgba(24,23,21,0.14)]"
+          >
+            <g
+              fill="#FAF8F2"
+              stroke="#181715"
+              strokeWidth="2.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              {/* Pointing index finger + rounded sketchy palm */}
+              <path d="M24 14 C24 9, 32 9, 32 14 L32 30 C35 28, 41 29, 41 34 C44 32, 49 34, 49 39 C52 38, 56 41, 56 46 L55 54 C54 62, 46 66, 36 66 C26 66, 20 60, 18 52 L14 41 C12 36, 17 32, 21 35 L24 38 Z" />
+              {/* Knuckle sketch creases */}
+              <path d="M32 30 L32 40" fill="none" strokeWidth="2.1" />
+              <path d="M41 34 L41 42" fill="none" strokeWidth="2.1" />
+              <path d="M49 39 L48 45" fill="none" strokeWidth="2.1" />
+            </g>
+          </svg>
+        </div>
+      </div>
     </div>
   );
 }

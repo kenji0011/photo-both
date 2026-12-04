@@ -4,15 +4,22 @@ import {
   Film,
   Flower2,
   Leaf,
+  Minus,
   Pause,
   Play,
+  Plus,
+  Printer,
   RotateCcw,
+  RotateCw,
   Share2,
   Snowflake,
   Sun,
+  Trash2,
   Video,
+  X,
 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { computeFittedSize, useMeasuredSize } from '../hooks/useMeasuredSize';
 import {
   canNativeShareFiles,
@@ -38,15 +45,23 @@ import {
   type SeasonalMotif,
 } from '../lib/finishes';
 import { LAYOUTS } from '../lib/layouts';
-import { playDispenserFeed } from '../lib/sound';
+import {
+  playDispenserFeed,
+  playStickerPop,
+  playToggleClick,
+} from '../lib/sound';
+import { STICKERS, STICKER_ORDER } from '../lib/stickers';
 import { renderStripToCanvas, type StripFrameInput } from '../lib/stripRenderer';
 import type {
   CapturedShot,
   CustomizationOptions,
   LayoutId,
+  PlacedSticker,
   StampId,
+  StickerId,
 } from '../types/booth';
 import { HoverTip } from './HoverTip';
+import { StickerSvg } from './StickerSvg';
 import { StudioHeader } from './StudioHeader';
 
 interface PrintDispenserProps {
@@ -61,7 +76,7 @@ interface PrintDispenserProps {
   onStartNewSession: () => void;
 }
 
-type MobileDeskTab = 'card' | 'film' | 'detail' | 'save';
+type MobileDeskTab = 'stickers' | 'card' | 'film' | 'detail' | 'save';
 
 const STAMP_ITEMS: { id: StampId; label: string; tip: string }[] = [
   { id: 'tape', label: 'Tape', tip: 'Translucent matte masking tape pinned along the top edge' },
@@ -77,11 +92,32 @@ interface DecodedPreviewStore {
   maxSteps: number;
 }
 
+interface LibraryDragState {
+  stickerId: StickerId;
+  startX: number;
+  startY: number;
+  clientX: number;
+  clientY: number;
+  hasMoved: boolean;
+}
+
+interface PlacedStickerDragState {
+  id: string;
+  startClientX: number;
+  startClientY: number;
+  origX: number;
+  origY: number;
+}
+
 function SeasonalIcon({ motif }: { motif: SeasonalMotif }) {
   if (motif === 'christmas') return <Snowflake className="h-3 w-3" />;
   if (motif === 'autumn') return <Leaf className="h-3 w-3" />;
   if (motif === 'spring') return <Flower2 className="h-3 w-3" />;
   return <Sun className="h-3 w-3" />;
+}
+
+function clamp(v: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, v));
 }
 
 export function PrintDispenser({
@@ -102,6 +138,7 @@ export function PrintDispenser({
 
   const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const printTrayRef = useRef<HTMLDivElement | null>(null);
+  const cardSurfaceRef = useRef<HTMLDivElement | null>(null);
   const decodedRef = useRef<DecodedPreviewStore | null>(null);
 
   const traySize = useMeasuredSize(printTrayRef, { width: 320, height: 320 });
@@ -110,10 +147,45 @@ export function PrintDispenser({
     traySize.height,
     layout.canvasWidth,
     layout.canvasHeight,
-    12,
+    14,
   );
 
-  const [mobileTab, setMobileTab] = useState<MobileDeskTab>('card');
+  // Dispensing animation state
+  const [dispenseKey, setDispenseKey] = useState(1);
+  const [isDispensing, setIsDispensing] = useState(true);
+
+  // Interactive Zoom & Pan state (works on mobile pinch/drag + desktop wheel/drag)
+  const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [isPanning, setIsPanning] = useState(false);
+
+  const activePointersRef = useRef<Map<number, { x: number; y: number }>>(
+    new Map(),
+  );
+  const panGestureRef = useRef<{
+    startX: number;
+    startY: number;
+    origPanX: number;
+    origPanY: number;
+  } | null>(null);
+  const pinchGestureRef = useRef<{
+    startDist: number;
+    startZoom: number;
+    startMidX: number;
+    startMidY: number;
+    origPanX: number;
+    origPanY: number;
+  } | null>(null);
+  const lastTapRef = useRef<number>(0);
+
+  // Interactive Drag-and-Drop Stickers state
+  const [selectedStickerId, setSelectedStickerId] = useState<string | null>(
+    null,
+  );
+  const [libraryDrag, setLibraryDrag] = useState<LibraryDragState | null>(null);
+  const placedDragRef = useRef<PlacedStickerDragState | null>(null);
+
+  const [mobileTab, setMobileTab] = useState<MobileDeskTab>('stickers');
   const [isReadyToRender, setIsReadyToRender] = useState(false);
   const [fontsLoadedTick, setFontsLoadedTick] = useState(0);
   const [playLive, setPlayLive] = useState(liveAvailable);
@@ -126,10 +198,33 @@ export function PrintDispenser({
   const [exportNotice, setExportNotice] = useState<string | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
 
+  // Keep options ref fresh for global pointer listeners during drag-and-drop
+  const optionsRef = useRef(options);
+  optionsRef.current = options;
+  const mutedRef = useRef(muted);
+  mutedRef.current = muted;
+  const zoomRef = useRef(zoom);
+  zoomRef.current = zoom;
+  const panRef = useRef(pan);
+  panRef.current = pan;
+
+  // Trigger stepped thermal-printer sound & realistic dispensing phase on mount or replay
   useEffect(() => {
-    playDispenserFeed(muted);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    setIsDispensing(true);
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+    playDispenserFeed(mutedRef.current);
+
+    const timer = window.setTimeout(() => {
+      setIsDispensing(false);
+    }, 2120);
+    return () => window.clearTimeout(timer);
+  }, [dispenseKey]);
+
+  const handleReplayDispense = () => {
+    setSelectedStickerId(null);
+    setDispenseKey((k) => k + 1);
+  };
 
   useEffect(() => {
     if (typeof document === 'undefined' || !('fonts' in document)) return;
@@ -229,6 +324,8 @@ export function PrintDispenser({
     return () => window.clearTimeout(timerId);
   }, [isReadyToRender, liveAvailable, playLive, playbackStep]);
 
+  // Render preview canvas (higher pixel density when zoomed in; interactive DOM handles stickers at 60fps!)
+  const highResPreview = zoom > 1.25;
   useEffect(() => {
     const canvas = previewCanvasRef.current;
     const store = decodedRef.current;
@@ -270,7 +367,14 @@ export function PrintDispenser({
       }
     }
 
-    const previewScale = layout.canvasWidth >= 900 ? 0.56 : 0.72;
+    const previewScale = highResPreview
+      ? 1
+      : layout.canvasWidth >= 900
+        ? 0.56
+        : 0.72;
+
+    // Pass includePlacedStickers = false on live preview canvas because placed stickers
+    // render as crisp interactive 60fps SVG overlays right above this canvas!
     renderStripToCanvas(
       canvas,
       layoutId,
@@ -278,9 +382,11 @@ export function PrintDispenser({
       options,
       previewScale,
       effectiveStep,
+      false,
     );
   }, [
     fontsLoadedTick,
+    highResPreview,
     isReadyToRender,
     layout.canvasWidth,
     layout.slotCount,
@@ -292,7 +398,280 @@ export function PrintDispenser({
     shots,
   ]);
 
+  /* ---------------- STICKER PLACEMENT & DRAG-AND-DROP ENGINE ---------------- */
+
+  const addStickerAt = useCallback(
+    (stickerId: StickerId, x: number, y: number) => {
+      const id = `stk-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      const nextSticker: PlacedSticker = {
+        id,
+        stickerId,
+        x: clamp(x, 0.06, 0.94),
+        y: clamp(y, 0.04, 0.96),
+        scale: 1,
+        rotation: Math.round((Math.random() - 0.5) * 14),
+      };
+      onChangeOptions({
+        stickers: [...optionsRef.current.stickers, nextSticker],
+      });
+      setSelectedStickerId(id);
+      playStickerPop(mutedRef.current);
+    },
+    [onChangeOptions],
+  );
+
+  const updateSticker = useCallback(
+    (id: string, patch: Partial<PlacedSticker>) => {
+      onChangeOptions({
+        stickers: optionsRef.current.stickers.map((s) =>
+          s.id === id ? { ...s, ...patch } : s,
+        ),
+      });
+    },
+    [onChangeOptions],
+  );
+
+  const removeSticker = useCallback(
+    (id: string) => {
+      playToggleClick(mutedRef.current);
+      onChangeOptions({
+        stickers: optionsRef.current.stickers.filter((s) => s.id !== id),
+      });
+      setSelectedStickerId((curr) => (curr === id ? null : curr));
+    },
+    [onChangeOptions],
+  );
+
+  // Global drag tracking when dragging a sticker straight out of the pill library bar
+  useEffect(() => {
+    if (!libraryDrag) return;
+
+    const onMove = (e: PointerEvent) => {
+      const dx = e.clientX - libraryDrag.startX;
+      const dy = e.clientY - libraryDrag.startY;
+      const moved = libraryDrag.hasMoved || Math.hypot(dx, dy) > 8;
+      setLibraryDrag((prev) =>
+        prev
+          ? {
+              ...prev,
+              clientX: e.clientX,
+              clientY: e.clientY,
+              hasMoved: moved,
+            }
+          : null,
+      );
+    };
+
+    const onUp = (e: PointerEvent) => {
+      const current = libraryDrag;
+      setLibraryDrag(null);
+
+      const cardEl = cardSurfaceRef.current;
+      if (current.hasMoved && cardEl) {
+        const rect = cardEl.getBoundingClientRect();
+        const nx = (e.clientX - rect.left) / rect.width;
+        const ny = (e.clientY - rect.top) / rect.height;
+        if (nx >= -0.05 && nx <= 1.05 && ny >= -0.05 && ny <= 1.05) {
+          addStickerAt(current.stickerId, nx, ny);
+          return;
+        }
+      }
+
+      // Quick click/tap on pill library item -> smart staggered placement on card
+      if (!current.hasMoved) {
+        const count = optionsRef.current.stickers.length;
+        const defaultX = 0.25 + ((count * 23) % 52) / 100;
+        const defaultY = 0.16 + ((count * 17) % 62) / 100;
+        addStickerAt(current.stickerId, defaultX, defaultY);
+      }
+    };
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+    };
+  }, [addStickerAt, libraryDrag]);
+
+  const handleLibraryStickerPointerDown = (
+    e: React.PointerEvent,
+    stickerId: StickerId,
+  ) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    setLibraryDrag({
+      stickerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      clientX: e.clientX,
+      clientY: e.clientY,
+      hasMoved: false,
+    });
+  };
+
+  const handlePlacedStickerPointerDown = (
+    e: React.PointerEvent,
+    placed: PlacedSticker,
+  ) => {
+    e.stopPropagation();
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    setSelectedStickerId(placed.id);
+    placedDragRef.current = {
+      id: placed.id,
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      origX: placed.x,
+      origY: placed.y,
+    };
+  };
+
+  const handlePlacedStickerPointerMove = (e: React.PointerEvent) => {
+    const drag = placedDragRef.current;
+    const cardEl = cardSurfaceRef.current;
+    if (!drag || !cardEl) return;
+    e.stopPropagation();
+    const rect = cardEl.getBoundingClientRect();
+    const dx = (e.clientX - drag.startClientX) / rect.width;
+    const dy = (e.clientY - drag.startClientY) / rect.height;
+    updateSticker(drag.id, {
+      x: clamp(drag.origX + dx, 0.04, 0.96),
+      y: clamp(drag.origY + dy, 0.03, 0.97),
+    });
+  };
+
+  const handlePlacedStickerPointerUp = (e: React.PointerEvent) => {
+    if (!placedDragRef.current) return;
+    e.stopPropagation();
+    placedDragRef.current = null;
+  };
+
+  /* ---------------- ZOOM & FREE-PAN STAGE ENGINE (DESKTOP + MOBILE) ---------------- */
+
+  const clampPan = useCallback(
+    (nextX: number, nextY: number, currentZoom: number) => {
+      const maxPanX = Math.max(90, (fittedPrint.width * currentZoom) * 0.65);
+      const maxPanY = Math.max(90, (fittedPrint.height * currentZoom) * 0.65);
+      return {
+        x: clamp(nextX, -maxPanX, maxPanX),
+        y: clamp(nextY, -maxPanY, maxPanY),
+      };
+    },
+    [fittedPrint.height, fittedPrint.width],
+  );
+
+  const setZoomSmooth = useCallback(
+    (next: number) => {
+      const clamped = clamp(Number(next.toFixed(2)), 1, 3);
+      setZoom(clamped);
+      if (clamped <= 1.02) {
+        setPan({ x: 0, y: 0 });
+      } else {
+        setPan((prev) => clampPan(prev.x, prev.y, clamped));
+      }
+    },
+    [clampPan],
+  );
+
+  const handleStageWheel = (e: React.WheelEvent) => {
+    if (isDispensing) return;
+    e.preventDefault();
+    const delta = -e.deltaY * 0.0022;
+    setZoomSmooth(zoomRef.current + delta);
+  };
+
+  const handleStagePointerDown = (e: React.PointerEvent) => {
+    if (isDispensing) return;
+    // Clicking empty background deselects active sticker
+    setSelectedStickerId(null);
+
+    const target = e.currentTarget as HTMLElement;
+    target.setPointerCapture(e.pointerId);
+    activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    // Double-tap / double-click toggles between 1× and 2× zoom
+    if (activePointersRef.current.size === 1) {
+      const now = Date.now();
+      if (now - lastTapRef.current < 280) {
+        lastTapRef.current = 0;
+        playToggleClick(muted);
+        if (zoomRef.current > 1.15) {
+          setZoom(1);
+          setPan({ x: 0, y: 0 });
+        } else {
+          setZoom(2);
+        }
+        return;
+      }
+      lastTapRef.current = now;
+
+      setIsPanning(true);
+      panGestureRef.current = {
+        startX: e.clientX,
+        startY: e.clientY,
+        origPanX: panRef.current.x,
+        origPanY: panRef.current.y,
+      };
+      pinchGestureRef.current = null;
+    } else if (activePointersRef.current.size === 2) {
+      const pts = Array.from(activePointersRef.current.values());
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      const midX = (pts[0].x + pts[1].x) / 2;
+      const midY = (pts[0].y + pts[1].y) / 2;
+      panGestureRef.current = null;
+      pinchGestureRef.current = {
+        startDist: Math.max(20, dist),
+        startZoom: zoomRef.current,
+        startMidX: midX,
+        startMidY: midY,
+        origPanX: panRef.current.x,
+        origPanY: panRef.current.y,
+      };
+    }
+  };
+
+  const handleStagePointerMove = (e: React.PointerEvent) => {
+    if (!activePointersRef.current.has(e.pointerId)) return;
+    activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (activePointersRef.current.size === 2 && pinchGestureRef.current) {
+      const pts = Array.from(activePointersRef.current.values());
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      const midX = (pts[0].x + pts[1].x) / 2;
+      const midY = (pts[0].y + pts[1].y) / 2;
+      const g = pinchGestureRef.current;
+
+      const nextZoom = clamp(g.startZoom * (dist / g.startDist), 1, 3);
+      setZoom(nextZoom);
+      setPan(
+        clampPan(
+          g.origPanX + (midX - g.startMidX),
+          g.origPanY + (midY - g.startMidY),
+          nextZoom,
+        ),
+      );
+    } else if (activePointersRef.current.size === 1 && panGestureRef.current) {
+      const g = panGestureRef.current;
+      const nextX = g.origPanX + (e.clientX - g.startX);
+      const nextY = g.origPanY + (e.clientY - g.startY);
+      setPan(clampPan(nextX, nextY, zoomRef.current));
+    }
+  };
+
+  const handleStagePointerUp = (e: React.PointerEvent) => {
+    activePointersRef.current.delete(e.pointerId);
+    if (activePointersRef.current.size < 2) {
+      pinchGestureRef.current = null;
+    }
+    if (activePointersRef.current.size === 0) {
+      panGestureRef.current = null;
+      setIsPanning(false);
+    }
+  };
+
   const toggleStamp = (stampId: StampId) => {
+    playToggleClick(muted);
     const exists = options.stamps.includes(stampId);
     const next = exists
       ? options.stamps.filter((s) => s !== stampId)
@@ -311,6 +690,7 @@ export function PrintDispenser({
 
   const handleDownloadPng = async () => {
     if (activeExport) return;
+    playToggleClick(muted, true);
     setActiveExport('png');
     setExportError(null);
     setExportNotice(null);
@@ -332,6 +712,7 @@ export function PrintDispenser({
 
   const handleSharePng = async () => {
     if (activeExport) return;
+    playToggleClick(muted, true);
     setActiveExport('png');
     setExportError(null);
     setExportNotice(null);
@@ -361,6 +742,7 @@ export function PrintDispenser({
 
   const handleDownloadGif = async () => {
     if (activeExport || !liveAvailable) return;
+    playToggleClick(muted, true);
     setActiveExport('gif');
     setExportError(null);
     setExportNotice(null);
@@ -387,6 +769,7 @@ export function PrintDispenser({
 
   const handleDownloadStoryVideo = async () => {
     if (activeExport || !liveAvailable || !videoCodec) return;
+    playToggleClick(muted, true);
     setActiveExport('video');
     setExportError(null);
     setExportNotice(null);
@@ -416,6 +799,144 @@ export function PrintDispenser({
     }
   };
 
+  const selectedSticker = useMemo(
+    () => options.stickers.find((s) => s.id === selectedStickerId) ?? null,
+    [options.stickers, selectedStickerId],
+  );
+
+  /* ---------------- REUSABLE STUDIO DESK SECTIONS ---------------- */
+
+  const renderStickerLibraryPillBar = () => (
+    <div className="space-y-2.5">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs text-[#57534C]">
+          Drag onto the photocard or tap to place
+        </span>
+        {options.stickers.length > 0 && (
+          <button
+            type="button"
+            onClick={() => {
+              playToggleClick(muted);
+              onChangeOptions({ stickers: [] });
+              setSelectedStickerId(null);
+            }}
+            className="inline-flex items-center gap-1 rounded-full border border-[#D6D0C4] bg-[#EAE5DA] px-2.5 py-0.5 text-[11px] font-medium text-[#57534C] hover:border-[#181715] hover:text-[#181715] cursor-pointer"
+          >
+            <Trash2 className="h-3 w-3" />
+            <span>Clear ({options.stickers.length})</span>
+          </button>
+        )}
+      </div>
+
+      {/* Pill-Shaped Sticker Library Bar */}
+      <div className="rounded-full border border-[#D6D0C4] bg-[#EAE5DA] p-1.5 shadow-[inset_0_1px_2px_rgba(24,23,21,0.06)]">
+        <div className="flex items-center gap-1.5 overflow-x-auto px-1 py-0.5 koma-scroll">
+          {STICKER_ORDER.map((id) => {
+            const preset = STICKERS[id];
+            return (
+              <HoverTip
+                key={id}
+                text={`${preset.label} — ${preset.description}`}
+                className="inline-flex flex-shrink-0"
+              >
+                <button
+                  type="button"
+                  onPointerDown={(e) => handleLibraryStickerPointerDown(e, id)}
+                  aria-label={`Add ${preset.label} sticker`}
+                  className="flex h-11 w-11 flex-shrink-0 select-none items-center justify-center rounded-full border border-[#D6D0C4] bg-[#F4F1EA] transition-transform hover:scale-105 hover:border-[#181715] active:scale-95 cursor-grab active:cursor-grabbing"
+                  style={{ touchAction: 'none' }}
+                >
+                  <StickerSvg stickerId={id} className="h-7 w-7" />
+                </button>
+              </HoverTip>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Selected Sticker Quick-Edit Pill Bar (Resize / Rotate / Delete) */}
+      {selectedSticker && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-full border border-[#181715] bg-[#EAE5DA] px-3 py-1.5">
+          <span className="text-xs font-medium text-[#181715]">
+            {STICKERS[selectedSticker.stickerId].label}
+          </span>
+          <div className="flex items-center gap-1">
+            <HoverTip text="Shrink sticker">
+              <button
+                type="button"
+                onClick={() => {
+                  playToggleClick(muted);
+                  updateSticker(selectedSticker.id, {
+                    scale: clamp(selectedSticker.scale - 0.2, 0.45, 2.4),
+                  });
+                }}
+                aria-label="Shrink sticker"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[#D6D0C4] bg-[#F4F1EA] text-[#181715] hover:border-[#181715] cursor-pointer"
+              >
+                <Minus className="h-3.5 w-3.5" />
+              </button>
+            </HoverTip>
+            <HoverTip text="Enlarge sticker">
+              <button
+                type="button"
+                onClick={() => {
+                  playToggleClick(muted);
+                  updateSticker(selectedSticker.id, {
+                    scale: clamp(selectedSticker.scale + 0.2, 0.45, 2.4),
+                  });
+                }}
+                aria-label="Enlarge sticker"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[#D6D0C4] bg-[#F4F1EA] text-[#181715] hover:border-[#181715] cursor-pointer"
+              >
+                <Plus className="h-3.5 w-3.5" />
+              </button>
+            </HoverTip>
+            <HoverTip text="Rotate left">
+              <button
+                type="button"
+                onClick={() => {
+                  playToggleClick(muted);
+                  updateSticker(selectedSticker.id, {
+                    rotation: selectedSticker.rotation - 15,
+                  });
+                }}
+                aria-label="Rotate sticker left"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[#D6D0C4] bg-[#F4F1EA] text-[#181715] hover:border-[#181715] cursor-pointer"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+              </button>
+            </HoverTip>
+            <HoverTip text="Rotate right">
+              <button
+                type="button"
+                onClick={() => {
+                  playToggleClick(muted);
+                  updateSticker(selectedSticker.id, {
+                    rotation: selectedSticker.rotation + 15,
+                  });
+                }}
+                aria-label="Rotate sticker right"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[#D6D0C4] bg-[#F4F1EA] text-[#181715] hover:border-[#181715] cursor-pointer"
+              >
+                <RotateCw className="h-3.5 w-3.5" />
+              </button>
+            </HoverTip>
+            <HoverTip text="Remove sticker">
+              <button
+                type="button"
+                onClick={() => removeSticker(selectedSticker.id)}
+                aria-label="Remove sticker"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[#D9381E]/40 bg-[#F4F1EA] text-[#D9381E] hover:bg-[#D9381E] hover:text-[#FAF9F6] cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </HoverTip>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+
   const renderPaperSwatches = () => (
     <div className="space-y-3">
       <div>
@@ -434,7 +955,10 @@ export function PrintDispenser({
               >
                 <button
                   type="button"
-                  onClick={() => onChangeOptions({ finish: id })}
+                  onClick={() => {
+                    playToggleClick(muted, true);
+                    onChangeOptions({ finish: id });
+                  }}
                   className={`flex min-h-[40px] w-full items-center gap-2 rounded-full border px-3 py-1.5 text-left transition-colors cursor-pointer ${
                     active
                       ? 'border-[#181715] bg-[#EAE5DA] shadow-[0_1.5px_0_#181715]'
@@ -478,7 +1002,10 @@ export function PrintDispenser({
               >
                 <button
                   type="button"
-                  onClick={() => onChangeOptions({ finish: id })}
+                  onClick={() => {
+                    playToggleClick(muted, true);
+                    onChangeOptions({ finish: id });
+                  }}
                   className={`flex min-h-[40px] w-full items-center gap-2 rounded-full border px-3 py-1.5 text-left transition-colors cursor-pointer ${
                     active
                       ? 'border-[#181715] bg-[#EAE5DA] shadow-[0_1.5px_0_#181715]'
@@ -515,8 +1042,11 @@ export function PrintDispenser({
             <HoverTip key={id} text={preset.description}>
               <button
                 type="button"
-                onClick={() => onChangeOptions({ filter: id })}
-                className={`min-h-[36px] rounded-full border px-4 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                onClick={() => {
+                  playToggleClick(muted);
+                  onChangeOptions({ filter: id });
+                }}
+                className={`min-h-[36px] rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                   active
                     ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
                     : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#181715] hover:border-[#181715]'
@@ -533,7 +1063,10 @@ export function PrintDispenser({
         <HoverTip text="Adds fine 35mm analog grain across every photo frame">
           <button
             type="button"
-            onClick={() => onChangeOptions({ filmGrain: !options.filmGrain })}
+            onClick={() => {
+              playToggleClick(muted);
+              onChangeOptions({ filmGrain: !options.filmGrain });
+            }}
             className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium cursor-pointer ${
               options.filmGrain
                 ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
@@ -548,7 +1081,10 @@ export function PrintDispenser({
         <HoverTip text="Adds subtle scanned negative specks and hairline dust">
           <button
             type="button"
-            onClick={() => onChangeOptions({ lightDust: !options.lightDust })}
+            onClick={() => {
+              playToggleClick(muted);
+              onChangeOptions({ lightDust: !options.lightDust });
+            }}
             className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium cursor-pointer ${
               options.lightDust
                 ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
@@ -580,9 +1116,10 @@ export function PrintDispenser({
         <HoverTip text="Include today's analog date stamp on your photocard">
           <button
             type="button"
-            onClick={() =>
-              onChangeOptions({ showDateStamp: !options.showDateStamp })
-            }
+            onClick={() => {
+              playToggleClick(muted);
+              onChangeOptions({ showDateStamp: !options.showDateStamp });
+            }}
             className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium cursor-pointer ${
               options.showDateStamp
                 ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
@@ -599,7 +1136,10 @@ export function PrintDispenser({
             <HoverTip text="Classic 90s quartz orange-red date burned onto the last photo">
               <button
                 type="button"
-                onClick={() => onChangeOptions({ dateStyle: 'quartz' })}
+                onClick={() => {
+                  playToggleClick(muted);
+                  onChangeOptions({ dateStyle: 'quartz' });
+                }}
                 className={`min-h-[30px] rounded-full px-3 text-xs font-medium cursor-pointer ${
                   options.dateStyle === 'quartz'
                     ? 'bg-[#D9381E] text-[#FAF9F6]'
@@ -612,7 +1152,10 @@ export function PrintDispenser({
             <HoverTip text="Clean muted monospace date printed in the card footer">
               <button
                 type="button"
-                onClick={() => onChangeOptions({ dateStyle: 'mono' })}
+                onClick={() => {
+                  playToggleClick(muted);
+                  onChangeOptions({ dateStyle: 'mono' });
+                }}
                 className={`min-h-[30px] rounded-full px-3 text-xs font-medium cursor-pointer ${
                   options.dateStyle === 'mono'
                     ? 'bg-[#181715] text-[#F4F1EA]'
@@ -628,9 +1171,10 @@ export function PrintDispenser({
         <HoverTip text="Print film-roll frame codes (01A–04A) below each shot">
           <button
             type="button"
-            onClick={() =>
-              onChangeOptions({ showFrameNumbers: !options.showFrameNumbers })
-            }
+            onClick={() => {
+              playToggleClick(muted);
+              onChangeOptions({ showFrameNumbers: !options.showFrameNumbers });
+            }}
             className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium cursor-pointer ${
               options.showFrameNumbers
                 ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
@@ -747,7 +1291,7 @@ export function PrintDispenser({
             <span>{exportProgress.phase}</span>
             <span>{exportProgress.percent}%</span>
           </div>
-          <div className="h-1.5 w-full overflow-hidden rounded-[1px] bg-[#D6D0C4]">
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#D6D0C4]">
             <div
               className="h-full bg-[#D9381E] transition-all duration-150"
               style={{ width: `${exportProgress.percent}%` }}
@@ -783,69 +1327,242 @@ export function PrintDispenser({
         }}
       />
 
-      {/* Main Split: Guaranteed-Visible Pinned Preview + Clean Customization Desk */}
+      {/* Main Split: Zoomable / Draggable Dispenser Stage + Customization Desk */}
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        {/* PINNED PREVIEW STAGE (ResizeObserver-fitted so mobile preview is ALWAYS visible) */}
-        <section className="relative flex min-h-[250px] flex-1 flex-col items-center bg-[#EAE5DA]/80 px-4 pt-3 pb-3 sm:pt-5 sm:pb-5 lg:w-[50%] lg:px-10 lg:pt-7 lg:pb-7">
-          {/* Sleek Hardware Photo Dispenser Slot */}
-          <div className="w-full max-w-[260px] flex-shrink-0 sm:max-w-[320px]">
-            <div className="rounded-[3px] border border-[#181715] bg-[#161513] px-3.5 pt-2 pb-2.5 shadow-[0_2px_0_#0A0908]">
-              <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-[#C4BEB4]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#D9381E]" />
+        {/* PINNED INTERACTIVE PREVIEW STAGE */}
+        <section className="relative flex min-h-[250px] flex-1 flex-col items-center overflow-hidden bg-[#EAE5DA]/80 px-3 pt-3 pb-3 sm:pt-5 sm:pb-5 lg:w-[50%] lg:px-8 lg:pt-6 lg:pb-6">
+          {/* Sleek Mechanical Photo Dispenser Housing (Zero red dots!) */}
+          <div className="relative z-20 w-full max-w-[270px] flex-shrink-0 sm:max-w-[330px]">
+            <div className="rounded-[6px] border border-[#181715] bg-[#161513] px-4 pt-2 pb-2.5 shadow-[0_4px_12px_rgba(22,21,19,0.28)]">
+              <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.16em] text-[#C4BEB4]">
                 <span>Photo Dispenser</span>
+                <span className="text-[#8E8980]">
+                  {isDispensing ? 'Printing…' : 'Ready'}
+                </span>
               </div>
-              <div className="mt-1.5 h-2 w-full rounded-[1px] bg-[#080706]" />
+              {/* Realistic recessed darkroom metal ejection mouth */}
+              <div className="mt-1.5 h-2.5 w-full rounded-full border border-[#F4F1EA]/10 bg-[#070605] shadow-[inset_0_2px_4px_rgba(0,0,0,0.9)]" />
             </div>
+            {/* Soft shadow cast downward from dispenser lip while printing */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none mx-3 h-3 bg-gradient-to-b from-[#161513]/25 to-transparent"
+            />
           </div>
 
-          {/* Explicit Pixel-Sized Print Canvas Tray */}
+          {/* Interactive Pan & Zoom Photocard Canvas Stage */}
           <div
             ref={printTrayRef}
-            className="relative -mt-1 flex min-h-[200px] w-full flex-1 items-center justify-center overflow-hidden px-3 pt-2 pb-2"
+            onWheel={handleStageWheel}
+            onPointerDown={handleStagePointerDown}
+            onPointerMove={handleStagePointerMove}
+            onPointerUp={handleStagePointerUp}
+            onPointerCancel={handleStagePointerUp}
+            className={`relative -mt-3 flex min-h-[200px] w-full flex-1 select-none items-center justify-center overflow-hidden ${
+              isDispensing
+                ? 'cursor-default'
+                : isPanning
+                  ? 'cursor-grabbing'
+                  : 'cursor-grab'
+            }`}
+            style={{ touchAction: 'none' }}
           >
-            <div className="animate-dispense-strip flex items-center justify-center">
-              <canvas
-                ref={previewCanvasRef}
-                className="strip-paper-lift block rounded-[2px] bg-[#FAF9F6]"
-                style={{
-                  width: `${fittedPrint.width}px`,
-                  height: `${fittedPrint.height}px`,
-                }}
-              />
+            {/* Outer Zoom/Pan Transform Layer */}
+            <div
+              className="flex items-center justify-center will-change-transform"
+              style={{
+                transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
+                transition: isPanning || isDispensing ? 'none' : 'transform 160ms ease-out',
+              }}
+            >
+              {/* Stepped Mechanical Ejection Animation Wrapper */}
+              <div
+                key={dispenseKey}
+                className="animate-dispense-strip relative flex items-center justify-center"
+              >
+                {/* Physical Card Surface (Canvas + Interactive 60fps Sticker Layer) */}
+                <div
+                  ref={cardSurfaceRef}
+                  className="strip-paper-lift relative rounded-[2px] bg-[#FAF9F6]"
+                  style={{
+                    width: `${fittedPrint.width}px`,
+                    height: `${fittedPrint.height}px`,
+                  }}
+                >
+                  <canvas
+                    ref={previewCanvasRef}
+                    className="block h-full w-full rounded-[2px]"
+                  />
+
+                  {/* Interactive Placed Stickers Overlay */}
+                  {options.stickers.map((placed) => {
+                    const def = STICKERS[placed.stickerId];
+                    if (!def) return null;
+                    const sizePx =
+                      (def.baseSize * placed.scale / layout.canvasWidth) *
+                      fittedPrint.width;
+                    const isSelected = selectedStickerId === placed.id;
+
+                    return (
+                      <div
+                        key={placed.id}
+                        onPointerDown={(e) =>
+                          handlePlacedStickerPointerDown(e, placed)
+                        }
+                        onPointerMove={handlePlacedStickerPointerMove}
+                        onPointerUp={handlePlacedStickerPointerUp}
+                        onPointerCancel={handlePlacedStickerPointerUp}
+                        className={`group absolute -translate-x-1/2 -translate-y-1/2 select-none cursor-grab active:cursor-grabbing ${
+                          isSelected
+                            ? 'z-30 rounded-full ring-2 ring-[#181715] ring-offset-1 ring-offset-[#F4F1EA]/80'
+                            : 'z-20'
+                        }`}
+                        style={{
+                          left: `${placed.x * 100}%`,
+                          top: `${placed.y * 100}%`,
+                          width: `${sizePx}px`,
+                          height: `${sizePx}px`,
+                          touchAction: 'none',
+                        }}
+                      >
+                        <div
+                          className="h-full w-full drop-shadow-[0_2px_3px_rgba(20,17,14,0.22)]"
+                          style={{
+                            transform: `rotate(${placed.rotation}deg)`,
+                          }}
+                        >
+                          <StickerSvg
+                            stickerId={placed.stickerId}
+                            className="h-full w-full"
+                          />
+                        </div>
+
+                        {isSelected && (
+                          <button
+                            type="button"
+                            onPointerDown={(e) => e.stopPropagation()}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              removeSticker(placed.id);
+                            }}
+                            aria-label="Remove sticker"
+                            className="absolute -top-2.5 -right-2.5 flex h-5 w-5 items-center justify-center rounded-full border border-[#F4F1EA] bg-[#181715] text-[#F4F1EA] shadow cursor-pointer"
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
           </div>
 
+          {/* Bottom-Left Pill Zoom & Replay Toolbar */}
+          <div className="absolute bottom-3 left-3 z-20 flex items-center gap-1.5 sm:bottom-5 sm:left-5">
+            <div className="inline-flex items-center rounded-full border border-[#D6D0C4] bg-[#F4F1EA]/95 p-0.5 shadow-sm">
+              <HoverTip text="Zoom out">
+                <button
+                  type="button"
+                  onClick={() => {
+                    playToggleClick(muted);
+                    setZoomSmooth(zoom - 0.35);
+                  }}
+                  disabled={zoom <= 1}
+                  aria-label="Zoom out"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#181715] transition-colors hover:bg-[#EAE5DA] cursor-pointer disabled:opacity-35"
+                >
+                  <Minus className="h-3.5 w-3.5" />
+                </button>
+              </HoverTip>
+
+              <HoverTip text="Reset zoom & center photocard">
+                <button
+                  type="button"
+                  onClick={() => {
+                    playToggleClick(muted);
+                    setZoom(1);
+                    setPan({ x: 0, y: 0 });
+                  }}
+                  className="min-w-[44px] px-1.5 font-mono text-[11px] font-medium text-[#181715] tabular-nums cursor-pointer"
+                >
+                  {Math.round(zoom * 100)}%
+                </button>
+              </HoverTip>
+
+              <HoverTip text="Zoom in to inspect details (or pinch / scroll)">
+                <button
+                  type="button"
+                  onClick={() => {
+                    playToggleClick(muted);
+                    setZoomSmooth(zoom + 0.35);
+                  }}
+                  disabled={zoom >= 3}
+                  aria-label="Zoom in"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#181715] transition-colors hover:bg-[#EAE5DA] cursor-pointer disabled:opacity-35"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                </button>
+              </HoverTip>
+            </div>
+
+            <HoverTip text="Replay realistic photo dispensing animation">
+              <button
+                type="button"
+                onClick={handleReplayDispense}
+                aria-label="Replay print dispensing"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#D6D0C4] bg-[#F4F1EA]/95 text-[#181715] shadow-sm transition-colors hover:border-[#181715] cursor-pointer"
+              >
+                <Printer className="h-4 w-4" />
+              </button>
+            </HoverTip>
+          </div>
+
+          {/* Bottom-Right Live Motion Toggle Pill (Zero red/blinking dot!) */}
           {liveAvailable && (
-            <button
-              type="button"
-              onClick={() => setPlayLive((p) => !p)}
-              className={`absolute right-3 bottom-3 inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors cursor-pointer sm:right-5 sm:bottom-5 ${
+            <HoverTip
+              text={
                 playLive
-                  ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
-                  : 'border-[#D6D0C4] bg-[#F4F1EA] text-[#181715]'
-              }`}
+                  ? 'Pause live 1.5s motion preview'
+                  : 'Play 1.5s live motion loop inside the photocard'
+              }
+              className="absolute right-3 bottom-3 z-20 sm:right-5 sm:bottom-5"
             >
-              {playLive ? (
-                <>
-                  <span className="h-2 w-2 rounded-full bg-[#D9381E] animate-rec-pulse" />
-                  <Pause className="h-3.5 w-3.5" />
-                  <span>Live</span>
-                </>
-              ) : (
-                <>
-                  <Play className="h-3.5 w-3.5" />
-                  <span>Still</span>
-                </>
-              )}
-            </button>
+              <button
+                type="button"
+                onClick={() => {
+                  playToggleClick(muted);
+                  setPlayLive((p) => !p);
+                }}
+                className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium shadow-sm transition-colors cursor-pointer ${
+                  playLive
+                    ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
+                    : 'border-[#D6D0C4] bg-[#F4F1EA]/95 text-[#181715]'
+                }`}
+              >
+                {playLive ? (
+                  <>
+                    <Pause className="h-3.5 w-3.5" />
+                    <span>Live</span>
+                  </>
+                ) : (
+                  <>
+                    <Play className="h-3.5 w-3.5" />
+                    <span>Still</span>
+                  </>
+                )}
+              </button>
+            </HoverTip>
           )}
         </section>
 
-        {/* MOBILE: Compact Readable 4-Tab Customization & Export Tray (< lg) */}
+        {/* MOBILE: Compact Readable 5-Tab Customization & Sticker Tray (< lg) */}
         <section className="flex flex-shrink-0 flex-col border-t border-[#D6D0C4] bg-[#F4F1EA] lg:hidden">
-          <div className="grid grid-cols-4 border-b border-[#D6D0C4]">
+          <div className="grid grid-cols-5 border-b border-[#D6D0C4]">
             {(
               [
+                { id: 'stickers', label: 'Stickers' },
                 { id: 'card', label: 'Card' },
                 { id: 'film', label: 'Film' },
                 { id: 'detail', label: 'Details' },
@@ -857,7 +1574,10 @@ export function PrintDispenser({
                 <button
                   key={tab.id}
                   type="button"
-                  onClick={() => setMobileTab(tab.id)}
+                  onClick={() => {
+                    playToggleClick(muted);
+                    setMobileTab(tab.id);
+                  }}
                   className={`min-h-[44px] text-xs font-medium transition-colors cursor-pointer ${
                     active
                       ? 'border-b-2 border-[#181715] text-[#181715]'
@@ -871,6 +1591,7 @@ export function PrintDispenser({
           </div>
 
           <div className="h-[192px] overflow-y-auto px-4 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] koma-scroll">
+            {mobileTab === 'stickers' && renderStickerLibraryPillBar()}
             {mobileTab === 'card' && renderPaperSwatches()}
             {mobileTab === 'film' && renderFilmAndTexture()}
             {mobileTab === 'detail' && renderDetailsAndStamps()}
@@ -880,7 +1601,10 @@ export function PrintDispenser({
                 <div className="flex justify-center pt-1">
                   <button
                     type="button"
-                    onClick={onStartNewSession}
+                    onClick={() => {
+                      playToggleClick(muted);
+                      onStartNewSession();
+                    }}
                     disabled={activeExport !== null}
                     className="inline-flex items-center gap-1.5 text-xs font-medium text-[#57534C] underline hover:text-[#181715] cursor-pointer disabled:opacity-40"
                   >
@@ -896,6 +1620,13 @@ export function PrintDispenser({
         {/* DESKTOP: Spacious Readable Print Customization Desk (lg+) */}
         <aside className="hidden w-[50%] flex-col border-l border-[#D6D0C4] bg-[#F4F1EA] lg:flex lg:min-h-0">
           <div className="flex-1 space-y-6 overflow-y-auto px-8 py-6 koma-scroll">
+            <div>
+              <h2 className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#57534C]">
+                Stickers Library
+              </h2>
+              {renderStickerLibraryPillBar()}
+            </div>
+
             <div>
               <h2 className="mb-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#57534C]">
                 Photocard Design
@@ -924,7 +1655,10 @@ export function PrintDispenser({
             <div className="mt-3 flex items-center justify-end">
               <button
                 type="button"
-                onClick={onStartNewSession}
+                onClick={() => {
+                  playToggleClick(muted);
+                  onStartNewSession();
+                }}
                 disabled={activeExport !== null}
                 className="inline-flex items-center gap-1.5 text-xs font-medium text-[#57534C] transition-colors hover:text-[#181715] cursor-pointer disabled:opacity-40"
               >
@@ -935,6 +1669,23 @@ export function PrintDispenser({
           </div>
         </aside>
       </div>
+
+      {/* Floating Portal Drag Ghost when dragging a sticker out of the pill library bar */}
+      {libraryDrag?.hasMoved &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            aria-hidden="true"
+            className="pointer-events-none fixed z-[80] -translate-x-1/2 -translate-y-1/2 drop-shadow-[0_8px_16px_rgba(22,21,19,0.3)]"
+            style={{
+              left: `${libraryDrag.clientX}px`,
+              top: `${libraryDrag.clientY}px`,
+            }}
+          >
+            <StickerSvg stickerId={libraryDrag.stickerId} className="h-14 w-14" />
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

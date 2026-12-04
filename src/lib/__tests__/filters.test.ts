@@ -11,6 +11,7 @@ import {
   SEASONAL_FINISH_ORDER,
   STUDIO_FINISH_ORDER,
 } from '../finishes';
+import { STICKERS, STICKER_ORDER } from '../stickers';
 
 function createMockContext(pixels: number[]) {
   const data = new Uint8ClampedArray(pixels);
@@ -28,13 +29,15 @@ function createMockContext(pixels: number[]) {
 }
 
 describe('FILM_FILTERS, PAPER_FINISHES, and container fitting', () => {
-  it('registers all 5 film stocks, 6 studio classics, and 4 seasonal editions', () => {
-    expect(FILTER_ORDER).toHaveLength(5);
-    expect(Object.keys(FILM_FILTERS)).toHaveLength(5);
+  it('registers all 10 film stocks, 6 studio classics, 4 seasonal editions, and 14 stickers', () => {
+    expect(FILTER_ORDER).toHaveLength(10);
+    expect(Object.keys(FILM_FILTERS)).toHaveLength(10);
     expect(STUDIO_FINISH_ORDER).toHaveLength(6);
     expect(SEASONAL_FINISH_ORDER).toHaveLength(4);
     expect(FINISH_ORDER).toHaveLength(10);
     expect(Object.keys(PAPER_FINISHES)).toHaveLength(10);
+    expect(STICKER_ORDER).toHaveLength(14);
+    expect(Object.keys(STICKERS)).toHaveLength(14);
     expect(PAPER_FINISHES['olive-contact'].hasSprockets).toBe(true);
     expect(PAPER_FINISHES['season-christmas'].seasonalMotif).toBe('christmas');
     expect(PAPER_FINISHES['season-autumn'].seasonalMotif).toBe('autumn');

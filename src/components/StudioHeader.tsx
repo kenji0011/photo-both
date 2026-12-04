@@ -1,4 +1,5 @@
 import { Volume2, VolumeX } from 'lucide-react';
+import { playToggleClick } from '../lib/sound';
 import { HoverTip } from './HoverTip';
 
 export type StudioStep = 'select-card' | 'capture' | 'dispenser';
@@ -80,7 +81,10 @@ export function StudioHeader({
               <button
                 type="button"
                 onClick={() => {
-                  if (!isLocked) onSelectStep(step.id);
+                  if (!isLocked) {
+                    playToggleClick(muted);
+                    onSelectStep(step.id);
+                  }
                 }}
                 disabled={disabled || isLocked}
                 aria-current={isActive ? 'step' : undefined}
@@ -112,7 +116,10 @@ export function StudioHeader({
       >
         <button
           type="button"
-          onClick={onToggleMute}
+          onClick={() => {
+            if (muted) playToggleClick(false, true);
+            onToggleMute();
+          }}
           aria-label={muted ? 'Unmute shutter sound' : 'Mute shutter sound'}
           className="inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-[#D6D0C4] bg-[#EAE5DA] text-[#181715] transition-colors hover:border-[#181715] cursor-pointer"
         >
