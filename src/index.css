@@ -88,6 +88,167 @@
   transform: scale(0.98);
 }
 
+/* 3D Semi-Realistic Mechanical Camera Shutter Release Button */
+.shutter-3d {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  padding: 5px;
+  background: linear-gradient(155deg, #F2EEE5 0%, #D9D2C4 34%, #B5AEA1 72%, #8F887D 100%);
+  border: 1px solid #6E685F;
+  box-shadow:
+    0 5px 12px -3px rgba(22, 21, 19, 0.34),
+    0 2px 4px -1px rgba(22, 21, 19, 0.24),
+    0 1px 0 rgba(250, 249, 246, 0.85),
+    inset 0 1.5px 1.5px rgba(255, 253, 248, 0.9),
+    inset 0 -2px 3px rgba(32, 29, 25, 0.38);
+  transition: opacity 150ms ease;
+}
+
+.shutter-3d-well {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 9999px;
+  padding: 3.5px;
+  background: linear-gradient(160deg, #11100E 0%, #24221E 65%, #34302B 100%);
+  box-shadow:
+    inset 0 3px 6px rgba(0, 0, 0, 0.82),
+    inset 0 -1.5px 2px rgba(255, 252, 246, 0.16),
+    0 0.5px 0 rgba(255, 252, 246, 0.55);
+}
+
+.shutter-3d-plunger {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle at 36% 26%,
+    #FA7456 0%,
+    #E54528 28%,
+    #CE3117 64%,
+    #971D0B 94%,
+    #7C1507 100%
+  );
+  box-shadow:
+    inset 0 2px 3px rgba(255, 224, 212, 0.52),
+    inset 0 -4px 7px rgba(84, 14, 4, 0.62),
+    0 3.5px 5px rgba(8, 7, 6, 0.66),
+    0 1.5px 0 #7E1708;
+  transform: translateY(-0.5px);
+  transition:
+    transform 85ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 85ms ease,
+    filter 140ms ease;
+}
+
+/* Soft studio specular highlight on upper dome */
+.shutter-3d-plunger::before {
+  content: "";
+  position: absolute;
+  top: 9%;
+  left: 19%;
+  width: 44%;
+  height: 22%;
+  border-radius: 9999px;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(255, 242, 236, 0.44) 0%,
+    rgba(255, 242, 236, 0) 74%
+  );
+  transform: rotate(-18deg);
+  pointer-events: none;
+}
+
+/* Machined concave soft-release thumb rest ring */
+.shutter-3d-plunger::after {
+  content: "";
+  position: absolute;
+  inset: 17%;
+  border-radius: 9999px;
+  background: linear-gradient(
+    145deg,
+    rgba(84, 12, 4, 0.22) 0%,
+    rgba(217, 56, 30, 0.03) 48%,
+    rgba(255, 224, 212, 0.24) 100%
+  );
+  border: 1px solid rgba(255, 230, 220, 0.16);
+  pointer-events: none;
+}
+
+.shutter-3d-plunger.is-capturing {
+  background: radial-gradient(
+    circle at 36% 26%,
+    #4C4842 0%,
+    #2C2925 36%,
+    #1B1917 74%,
+    #100F0D 100%
+  );
+  box-shadow:
+    inset 0 2px 2.5px rgba(250, 246, 238, 0.2),
+    inset 0 -4px 6px rgba(0, 0, 0, 0.72),
+    0 3px 5px rgba(8, 7, 6, 0.66),
+    0 1.5px 0 #0B0A09;
+}
+
+.shutter-3d-plunger.is-capturing::before {
+  background: radial-gradient(
+    ellipse at center,
+    rgba(250, 246, 238, 0.2) 0%,
+    rgba(250, 246, 238, 0) 74%
+  );
+}
+
+.shutter-3d-plunger.is-capturing::after {
+  background: linear-gradient(
+    145deg,
+    rgba(0, 0, 0, 0.34) 0%,
+    rgba(24, 23, 21, 0.04) 50%,
+    rgba(250, 246, 238, 0.1) 100%
+  );
+  border-color: rgba(250, 246, 238, 0.09);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .shutter-3d:hover:not(:disabled) .shutter-3d-plunger {
+    filter: brightness(1.05);
+    transform: translateY(-1px);
+  }
+}
+
+.shutter-3d:active:not(:disabled) .shutter-3d-plunger,
+.shutter-3d[data-pressed="true"]:not(:disabled) .shutter-3d-plunger {
+  transform: translateY(2px) scale(0.955);
+  box-shadow:
+    inset 0 2px 5px rgba(60, 10, 3, 0.58),
+    inset 0 -1.5px 3px rgba(255, 210, 195, 0.18),
+    0 0.5px 1.5px rgba(8, 7, 6, 0.8),
+    0 0 0 #7E1708;
+}
+
+.shutter-3d:active:not(:disabled) .shutter-3d-plunger.is-capturing,
+.shutter-3d[data-pressed="true"]:not(:disabled) .shutter-3d-plunger.is-capturing {
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.72),
+    inset 0 -1.5px 3px rgba(250, 246, 238, 0.1),
+    0 0.5px 1.5px rgba(8, 7, 6, 0.85),
+    0 0 0 #0B0A09;
+}
+
+.shutter-3d:focus-visible {
+  outline: 2px solid #181715;
+  outline-offset: 3px;
+}
+
 .strip-paper-lift {
   box-shadow:
     0 18px 34px -14px rgba(24, 23, 21, 0.28),
@@ -470,7 +631,8 @@
 
   .sliding-indicator-active,
   .drawer-collapse,
-  .reveal-block {
+  .reveal-block,
+  .shutter-3d-plunger {
     transition-duration: 1ms !important;
     transition-delay: 0ms !important;
   }
