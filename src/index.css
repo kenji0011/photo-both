@@ -583,6 +583,15 @@
   border-radius: 2px;
 }
 
+.koma-no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.koma-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-dispense-strip-4,
   .animate-dispense-strip-3,

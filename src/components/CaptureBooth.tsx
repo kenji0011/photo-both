@@ -770,7 +770,7 @@ export function CaptureBooth({
                 {/* Expandable Face AR Filter Pill Strip */}
                 {faceTrayOpen && !isCapturing && (
                   <div className="animate-panel-swap mx-auto w-full max-w-xl">
-                    <div className="flex items-center gap-1.5 overflow-x-auto rounded-full border border-[#F4F1EA]/18 bg-[#201E1B] p-1 koma-scroll">
+                    <div className="flex items-center gap-1.5 overflow-x-auto rounded-full border border-[#F4F1EA]/18 bg-[#201E1B] p-1 koma-no-scrollbar">
                       {FACE_FILTER_ORDER.map((id) => {
                         const preset = FACE_FILTERS[id];
                         const active = faceFilterId === id;
@@ -1029,7 +1029,7 @@ export function CaptureBooth({
                   Film
                 </span>
                 <div className="relative min-w-0 flex-1">
-                  <div className="flex items-center overflow-x-auto pr-5 koma-scroll">
+                  <div className="flex items-center overflow-x-auto pr-5 koma-no-scrollbar">
                     <div
                       ref={mobileFilmRef}
                       className="relative inline-flex flex-shrink-0 items-center rounded-full border border-[#D6D0C4] bg-[#EAE5DA] p-0.5"
