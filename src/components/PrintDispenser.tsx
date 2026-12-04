@@ -1,5 +1,6 @@
 import {
   Check,
+  ChevronDown,
   Download,
   Film,
   Flower2,
@@ -78,7 +79,7 @@ interface PrintDispenserProps {
   onStartNewSession: () => void;
 }
 
-type MobileDeskTab = 'stickers' | 'card' | 'film' | 'detail' | 'save';
+type MobileDeskTab = 'stickers' | 'detail' | 'swap' | 'save';
 
 const STAMP_ITEMS: { id: StampId; label: string; tip: string }[] = [
   { id: 'tape', label: 'Tape', tip: 'Translucent matte masking tape pinned along the top edge' },
@@ -191,6 +192,10 @@ export function PrintDispenser({
   const placedDragRef = useRef<PlacedStickerDragState | null>(null);
 
   const [mobileTab, setMobileTab] = useState<MobileDeskTab>('stickers');
+  const [openSwapDrawer, setOpenSwapDrawer] = useState<'none' | 'card' | 'film'>(
+    'none',
+  );
+  const [mobileSwapKind, setMobileSwapKind] = useState<'card' | 'film'>('card');
   const [isReadyToRender, setIsReadyToRender] = useState(false);
   const [fontsLoadedTick, setFontsLoadedTick] = useState(0);
   const [playLive, setPlayLive] = useState(liveAvailable);
@@ -1037,70 +1042,30 @@ export function PrintDispenser({
     </div>
   );
 
-  const renderFilmAndTexture = () => (
-    <div className="space-y-3">
-      <div className="flex flex-wrap gap-1.5">
-        {FILTER_ORDER.map((id) => {
-          const preset = FILM_FILTERS[id];
-          const active = options.filter === id;
-          return (
-            <HoverTip key={id} text={preset.description}>
-              <button
-                type="button"
-                onClick={() => {
-                  playToggleClick(muted);
-                  onChangeOptions({ filter: id });
-                }}
-                className={`min-h-[36px] rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                  active
-                    ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
-                    : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#181715] hover:border-[#181715]'
-                }`}
-              >
-                {preset.label}
-              </button>
-            </HoverTip>
-          );
-        })}
-      </div>
-
-      <div className="flex flex-wrap gap-2">
-        <HoverTip text="Adds fine 35mm analog grain across every photo frame">
-          <button
-            type="button"
-            onClick={() => {
-              playToggleClick(muted);
-              onChangeOptions({ filmGrain: !options.filmGrain });
-            }}
-            className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium cursor-pointer ${
-              options.filmGrain
-                ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
-                : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#57534C]'
-            }`}
-          >
-            {options.filmGrain && <Check className="h-3.5 w-3.5" />}
-            <span>Film Grain</span>
-          </button>
-        </HoverTip>
-
-        <HoverTip text="Adds subtle scanned negative specks and hairline dust">
-          <button
-            type="button"
-            onClick={() => {
-              playToggleClick(muted);
-              onChangeOptions({ lightDust: !options.lightDust });
-            }}
-            className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium cursor-pointer ${
-              options.lightDust
-                ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
-                : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#57534C]'
-            }`}
-          >
-            {options.lightDust && <Check className="h-3.5 w-3.5" />}
-            <span>Light Dust</span>
-          </button>
-        </HoverTip>
-      </div>
+  const renderFilmPicker = () => (
+    <div className="flex flex-wrap gap-1.5">
+      {FILTER_ORDER.map((id) => {
+        const preset = FILM_FILTERS[id];
+        const active = options.filter === id;
+        return (
+          <HoverTip key={id} text={preset.description}>
+            <button
+              type="button"
+              onClick={() => {
+                playToggleClick(muted);
+                onChangeOptions({ filter: id });
+              }}
+              className={`min-h-[36px] rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                active
+                  ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
+                  : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#181715] hover:border-[#181715]'
+              }`}
+            >
+              {preset.label}
+            </button>
+          </HoverTip>
+        );
+      })}
     </div>
   );
 
@@ -1187,7 +1152,43 @@ export function PrintDispenser({
             }`}
           >
             {options.showFrameNumbers && <Check className="h-3.5 w-3.5" />}
-            <span>Frame Numbers</span>
+            <span>Numbers</span>
+          </button>
+        </HoverTip>
+
+        <HoverTip text="Adds fine 35mm analog grain across every photo frame">
+          <button
+            type="button"
+            onClick={() => {
+              playToggleClick(muted);
+              onChangeOptions({ filmGrain: !options.filmGrain });
+            }}
+            className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium cursor-pointer ${
+              options.filmGrain
+                ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
+                : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#57534C]'
+            }`}
+          >
+            {options.filmGrain && <Check className="h-3.5 w-3.5" />}
+            <span>Grain</span>
+          </button>
+        </HoverTip>
+
+        <HoverTip text="Adds subtle scanned negative specks and hairline dust">
+          <button
+            type="button"
+            onClick={() => {
+              playToggleClick(muted);
+              onChangeOptions({ lightDust: !options.lightDust });
+            }}
+            className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium cursor-pointer ${
+              options.lightDust
+                ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
+                : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#57534C]'
+            }`}
+          >
+            {options.lightDust && <Check className="h-3.5 w-3.5" />}
+            <span>Dust</span>
           </button>
         </HoverTip>
       </div>
@@ -1562,15 +1563,14 @@ export function PrintDispenser({
           )}
         </section>
 
-        {/* MOBILE: Compact Readable 5-Tab Customization & Sticker Tray (< lg) */}
+        {/* MOBILE: Compact Readable 4-Tab Print Desk (< lg) */}
         <section className="flex flex-shrink-0 flex-col border-t border-[#D6D0C4] bg-[#F4F1EA] lg:hidden">
-          <div className="grid grid-cols-5 border-b border-[#D6D0C4]">
+          <div className="grid grid-cols-4 border-b border-[#D6D0C4]">
             {(
               [
                 { id: 'stickers', label: 'Stickers' },
-                { id: 'card', label: 'Card' },
-                { id: 'film', label: 'Film' },
                 { id: 'detail', label: 'Details' },
+                { id: 'swap', label: 'Swap' },
                 { id: 'save', label: 'Save' },
               ] as const
             ).map((tab) => {
@@ -1595,11 +1595,46 @@ export function PrintDispenser({
             })}
           </div>
 
-          <div className="h-[192px] overflow-y-auto px-4 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] koma-scroll">
+          <div className="h-[196px] overflow-y-auto px-4 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] koma-scroll">
             {mobileTab === 'stickers' && renderStickerLibraryPillBar()}
-            {mobileTab === 'card' && renderPaperSwatches()}
-            {mobileTab === 'film' && renderFilmAndTexture()}
             {mobileTab === 'detail' && renderDetailsAndStamps()}
+            {mobileTab === 'swap' && (
+              <div className="space-y-3">
+                <div className="inline-flex items-center rounded-full border border-[#D6D0C4] bg-[#EAE5DA] p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playToggleClick(muted);
+                      setMobileSwapKind('card');
+                    }}
+                    className={`min-h-[30px] rounded-full px-3.5 text-xs font-medium cursor-pointer ${
+                      mobileSwapKind === 'card'
+                        ? 'bg-[#181715] text-[#F4F1EA]'
+                        : 'text-[#57534C]'
+                    }`}
+                  >
+                    Card · {PAPER_FINISHES[options.finish].shortLabel}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playToggleClick(muted);
+                      setMobileSwapKind('film');
+                    }}
+                    className={`min-h-[30px] rounded-full px-3.5 text-xs font-medium cursor-pointer ${
+                      mobileSwapKind === 'film'
+                        ? 'bg-[#181715] text-[#F4F1EA]'
+                        : 'text-[#57534C]'
+                    }`}
+                  >
+                    Film · {FILM_FILTERS[options.filter].label}
+                  </button>
+                </div>
+                {mobileSwapKind === 'card'
+                  ? renderPaperSwatches()
+                  : renderFilmPicker()}
+              </div>
+            )}
             {mobileTab === 'save' && (
               <div className="space-y-3">
                 {renderExportActions()}
@@ -1622,9 +1657,80 @@ export function PrintDispenser({
           </div>
         </section>
 
-        {/* DESKTOP: Spacious Readable Print Customization Desk (lg+) */}
+        {/* DESKTOP: Focused Finishing Desk with Collapsible Card & Film Swappers (lg+) */}
         <aside className="hidden w-[50%] flex-col border-l border-[#D6D0C4] bg-[#F4F1EA] lg:flex lg:min-h-0">
           <div className="flex-1 space-y-6 overflow-y-auto px-8 py-6 koma-scroll">
+            {/* Compact 1-Click Collapsible Swap Bar (Zero Step-1 Wall Repetition!) */}
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <HoverTip text="Switch your photocard theme or download another styled version">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playToggleClick(muted);
+                      setOpenSwapDrawer((curr) =>
+                        curr === 'card' ? 'none' : 'card',
+                      );
+                    }}
+                    className={`inline-flex min-h-[38px] items-center gap-2 rounded-full border px-3.5 text-xs font-medium transition-colors cursor-pointer ${
+                      openSwapDrawer === 'card'
+                        ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
+                        : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#181715] hover:border-[#181715]'
+                    }`}
+                  >
+                    <span
+                      className="h-3.5 w-3.5 rounded-full border border-current/30"
+                      style={{
+                        backgroundColor: PAPER_FINISHES[options.finish].paperHex,
+                      }}
+                    />
+                    <span>Card: {PAPER_FINISHES[options.finish].shortLabel}</span>
+                    <ChevronDown
+                      className={`h-3.5 w-3.5 transition-transform ${
+                        openSwapDrawer === 'card' ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
+                </HoverTip>
+
+                <HoverTip text="Swap film stock filter non-destructively before exporting">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playToggleClick(muted);
+                      setOpenSwapDrawer((curr) =>
+                        curr === 'film' ? 'none' : 'film',
+                      );
+                    }}
+                    className={`inline-flex min-h-[38px] items-center gap-2 rounded-full border px-3.5 text-xs font-medium transition-colors cursor-pointer ${
+                      openSwapDrawer === 'film'
+                        ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
+                        : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#181715] hover:border-[#181715]'
+                    }`}
+                  >
+                    <span>Film: {FILM_FILTERS[options.filter].label}</span>
+                    <ChevronDown
+                      className={`h-3.5 w-3.5 transition-transform ${
+                        openSwapDrawer === 'film' ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
+                </HoverTip>
+              </div>
+
+              {openSwapDrawer === 'card' && (
+                <div className="rounded-2xl border border-[#D6D0C4] bg-[#EAE5DA]/55 p-4">
+                  {renderPaperSwatches()}
+                </div>
+              )}
+
+              {openSwapDrawer === 'film' && (
+                <div className="rounded-2xl border border-[#D6D0C4] bg-[#EAE5DA]/55 p-4">
+                  {renderFilmPicker()}
+                </div>
+              )}
+            </div>
+
             <div>
               <h2 className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#57534C]">
                 Stickers Library
@@ -1634,21 +1740,7 @@ export function PrintDispenser({
 
             <div>
               <h2 className="mb-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#57534C]">
-                Photocard Design
-              </h2>
-              {renderPaperSwatches()}
-            </div>
-
-            <div>
-              <h2 className="mb-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#57534C]">
-                Film Stock &amp; Texture
-              </h2>
-              {renderFilmAndTexture()}
-            </div>
-
-            <div>
-              <h2 className="mb-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#57534C]">
-                Caption, Date &amp; Stamps
+                Caption, Date &amp; Finishing
               </h2>
               {renderDetailsAndStamps()}
             </div>

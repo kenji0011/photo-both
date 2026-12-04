@@ -131,7 +131,6 @@ export function App() {
           finishId={options.finish}
           onFinishChange={handleFinishChange}
           filterId={options.filter}
-          onFilterChange={handleFilterChange}
           canAccessPrint={canAccessPrint}
           muted={muted}
           onToggleMute={() => setMuted((m) => !m)}

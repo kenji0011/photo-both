@@ -18,7 +18,7 @@ const STEPS: { id: StudioStep; label: string; tip: string }[] = [
   {
     id: 'select-card',
     label: 'Card',
-    tip: 'Pick your photocard design, format, and live film stock',
+    tip: 'Pick your photocard theme and layout format',
   },
   {
     id: 'capture',

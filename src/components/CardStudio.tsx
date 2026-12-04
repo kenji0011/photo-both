@@ -14,7 +14,7 @@ import {
 import { useRef, useState } from 'react';
 import { useCamera } from '../hooks/useCamera';
 import { computeFittedSize, useMeasuredSize } from '../hooks/useMeasuredSize';
-import { FILM_FILTERS, FILTER_ORDER } from '../lib/filters';
+import { FILM_FILTERS } from '../lib/filters';
 import {
   PAPER_FINISHES,
   SEASONAL_FINISH_ORDER,
@@ -39,7 +39,6 @@ interface CardStudioProps {
   finishId: PaperFinishId;
   onFinishChange: (finishId: PaperFinishId) => void;
   filterId: FilterId;
-  onFilterChange: (filterId: FilterId) => void;
   canAccessPrint: boolean;
   muted: boolean;
   onToggleMute: () => void;
@@ -48,7 +47,7 @@ interface CardStudioProps {
   onGoToPrint: () => void;
 }
 
-type MobileTab = 'seasonal' | 'studio' | 'layout' | 'film';
+type MobileTab = 'seasonal' | 'studio' | 'layout';
 
 function LayoutMiniIcon({ layoutId }: { layoutId: LayoutId }) {
   if (layoutId === 'strip-4') {
@@ -123,7 +122,6 @@ export function CardStudio({
   finishId,
   onFinishChange,
   filterId,
-  onFilterChange,
   canAccessPrint,
   muted,
   onToggleMute,
@@ -176,11 +174,6 @@ export function CardStudio({
   const handlePickLayout = (id: LayoutId) => {
     playToggleClick(muted, true);
     onLayoutChange(id);
-  };
-
-  const handlePickFilter = (id: FilterId) => {
-    playToggleClick(muted);
-    onFilterChange(id);
   };
 
   const renderSeasonalButtons = () => (
@@ -298,30 +291,6 @@ export function CardStudio({
                   {def.slotCount} {def.slotCount === 1 ? 'shot' : 'shots'}
                 </div>
               </div>
-            </button>
-          </HoverTip>
-        );
-      })}
-    </div>
-  );
-
-  const renderFilterButtons = () => (
-    <div className="flex flex-wrap gap-2">
-      {FILTER_ORDER.map((id) => {
-        const preset = FILM_FILTERS[id];
-        const active = filterId === id;
-        return (
-          <HoverTip key={id} text={preset.description}>
-            <button
-              type="button"
-              onClick={() => handlePickFilter(id)}
-              className={`min-h-[38px] rounded-full border px-4 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                active
-                  ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
-                  : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#181715] hover:border-[#181715]'
-              }`}
-            >
-              {preset.label}
             </button>
           </HoverTip>
         );
@@ -632,15 +601,14 @@ export function CardStudio({
           </div>
         </section>
 
-        {/* MOBILE: Clean Tabbed Card Selector + Persistent Start Shooting CTA (< lg) */}
+        {/* MOBILE: Clean 3-Tab Card Selector + Persistent Start Shooting CTA (< lg) */}
         <section className="flex flex-shrink-0 flex-col border-t border-[#D6D0C4] bg-[#F4F1EA] lg:hidden">
-          <div className="grid grid-cols-4 border-b border-[#D6D0C4]">
+          <div className="grid grid-cols-3 border-b border-[#D6D0C4]">
             {(
               [
                 { id: 'seasonal', label: 'Themes' },
                 { id: 'studio', label: 'Classic' },
                 { id: 'layout', label: 'Layout' },
-                { id: 'film', label: 'Film' },
               ] as const
             ).map((tab) => {
               const active = mobileTab === tab.id;
@@ -648,7 +616,10 @@ export function CardStudio({
                 <button
                   key={tab.id}
                   type="button"
-                  onClick={() => setMobileTab(tab.id)}
+                  onClick={() => {
+                    playToggleClick(muted);
+                    setMobileTab(tab.id);
+                  }}
                   className={`min-h-[42px] text-xs font-medium transition-colors cursor-pointer ${
                     active
                       ? 'border-b-2 border-[#181715] text-[#181715]'
@@ -665,7 +636,6 @@ export function CardStudio({
             {mobileTab === 'seasonal' && renderSeasonalButtons()}
             {mobileTab === 'studio' && renderStudioButtons()}
             {mobileTab === 'layout' && renderLayoutButtons()}
-            {mobileTab === 'film' && renderFilterButtons()}
           </div>
 
           <div className="border-t border-[#D6D0C4] bg-[#EAE5DA] px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
@@ -713,13 +683,6 @@ export function CardStudio({
               </h2>
               {renderLayoutButtons()}
             </div>
-
-            <div>
-              <h2 className="mb-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#57534C]">
-                Film Stock
-              </h2>
-              {renderFilterButtons()}
-            </div>
           </div>
 
           <div className="flex items-center justify-between gap-4 border-t border-[#D6D0C4] bg-[#EAE5DA] px-8 py-4">
@@ -728,7 +691,8 @@ export function CardStudio({
                 {finish.label} · {layout.shortLabel}
               </div>
               <div className="truncate text-xs text-[#57534C]">
-                {filterPreset.label} film stock selected
+                {layout.slotCount} {layout.slotCount === 1 ? 'shot' : 'shots'} ·{' '}
+                {layout.aspectLabel} framing
               </div>
             </div>
             <button
