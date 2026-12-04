@@ -1,9 +1,12 @@
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, ArrowUp } from 'lucide-react';
+import { PAPER_FINISHES, SEASONAL_FINISH_ORDER } from '../lib/finishes';
+import type { PaperFinishId } from '../types/booth';
 import { HoverTip } from './HoverTip';
 import { SampleStrip } from './SampleStrip';
 
 interface KioskEntranceProps {
   onEnter: () => void;
+  onEnterWithFinish?: (finish: PaperFinishId) => void;
 }
 
 const RITUAL_STEPS = [
@@ -47,7 +50,21 @@ const HERITAGE_NOTES = [
  * State 1: Editorial Kiosk Landing Page featuring the interactive sample strip,
  * the analog heritage behind KOMA Booth, and a calm readable guide to the 3-step ritual.
  */
-export function KioskEntrance({ onEnter }: KioskEntranceProps) {
+export function KioskEntrance({
+  onEnter,
+  onEnterWithFinish,
+}: KioskEntranceProps) {
+  const scrollToTop = () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenFinish = (finishId: PaperFinishId) => {
+    if (onEnterWithFinish) {
+      onEnterWithFinish(finishId);
+    } else {
+      onEnter();
+    }
+  };
   return (
     <div className="relative flex min-h-[100dvh] w-full flex-col bg-[#F4F1EA] text-[#181715]">
       {/* Minimal Brand Header */}
@@ -151,7 +168,10 @@ export function KioskEntrance({ onEnter }: KioskEntranceProps) {
       </section>
 
       {/* The 3-Step Studio Ritual */}
-      <section className="border-t border-[#D6D0C4] bg-[#F4F1EA] py-14 sm:py-20">
+      <section
+        id="ritual"
+        className="border-t border-[#D6D0C4] bg-[#F4F1EA] py-14 sm:py-20"
+      >
         <div className="mx-auto w-full max-w-5xl px-6 lg:px-8">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
@@ -195,11 +215,140 @@ export function KioskEntrance({ onEnter }: KioskEntranceProps) {
         </div>
       </section>
 
-      {/* Quiet Footer Stamp */}
-      <footer className="border-t border-[#D6D0C4] bg-[#EAE5DA]/50 px-5 py-5 text-center">
-        <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#57534C]">
-          KOMA BOOTH · Browser-native · Zero cloud uploads · Desktop &amp; Mobile
-        </p>
+      {/* Modern Editorial Darkroom Footer (footer.design-inspired) */}
+      <footer className="overflow-hidden border-t border-[#181715] bg-[#161513] text-[#F4F1EA]">
+        <div className="mx-auto w-full max-w-5xl px-6 pt-14 pb-8 sm:pt-16 lg:px-8">
+          {/* Upper Asymmetrical Editorial Grid */}
+          <div className="grid grid-cols-1 gap-10 pb-12 lg:grid-cols-12 lg:gap-12 lg:pb-14">
+            {/* Left Statement & Direct Entry */}
+            <div className="flex flex-col items-start justify-between gap-6 lg:col-span-5">
+              <div>
+                <div className="inline-flex items-center gap-2 rounded-full border border-[#F4F1EA]/15 bg-[#F4F1EA]/5 px-3 py-1 font-mono text-[11px] uppercase tracking-[0.14em] text-[#C4BEB4]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#D9381E] animate-rec-pulse" />
+                  <span>Local Darkroom Ready</span>
+                </div>
+                <p className="mt-4 max-w-sm text-[15px] leading-relaxed text-[#C4BEB4]">
+                  Step behind the curtain—no apps, no sign-ins, and zero cloud
+                  uploads. Every portrait and 1.5s live strip stays private on
+                  your device.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={onEnter}
+                className="inline-flex min-h-[44px] items-center gap-2.5 rounded-full border border-[#F4F1EA] bg-[#F4F1EA] px-6 text-sm font-medium text-[#181715] transition-colors hover:bg-[#EAE5DA] cursor-pointer"
+              >
+                <span>Enter the Booth</span>
+                <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
+              </button>
+            </div>
+
+            {/* Right Structured Navigation & Specs */}
+            <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:col-span-7">
+              <div>
+                <h3 className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#8E8980]">
+                  Explore
+                </h3>
+                <ul className="mt-3.5 space-y-2.5 text-sm text-[#D6D0C4]">
+                  <li>
+                    <button
+                      type="button"
+                      onClick={onEnter}
+                      className="transition-colors hover:text-[#F4F1EA] cursor-pointer"
+                    >
+                      Choose Photocard
+                    </button>
+                  </li>
+                  <li>
+                    <a
+                      href="#story"
+                      className="transition-colors hover:text-[#F4F1EA]"
+                    >
+                      Origin &amp; History
+                    </a>
+                  </li>
+                  <li>
+                    <a
+                      href="#ritual"
+                      className="transition-colors hover:text-[#F4F1EA]"
+                    >
+                      How It Works
+                    </a>
+                  </li>
+                </ul>
+              </div>
+
+              <div>
+                <h3 className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#8E8980]">
+                  Seasonal Cards
+                </h3>
+                <ul className="mt-3.5 space-y-2.5 text-sm text-[#D6D0C4]">
+                  {SEASONAL_FINISH_ORDER.map((id) => {
+                    const preset = PAPER_FINISHES[id];
+                    return (
+                      <li key={id}>
+                        <button
+                          type="button"
+                          onClick={() => handleOpenFinish(id)}
+                          className="inline-flex items-center gap-2 transition-colors hover:text-[#F4F1EA] cursor-pointer"
+                        >
+                          <span
+                            aria-hidden="true"
+                            className="h-2 w-2 rounded-full"
+                            style={{ backgroundColor: preset.accentHex }}
+                          />
+                          <span>{preset.label}</span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+
+              <div className="col-span-2 sm:col-span-1">
+                <h3 className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#8E8980]">
+                  Craft &amp; Privacy
+                </h3>
+                <ul className="mt-3.5 space-y-2.5 text-sm text-[#A6A096]">
+                  <li>100% Client-Side Canvas</li>
+                  <li>Zero Server Uploads</li>
+                  <li>Webcam &amp; Mobile Ready</li>
+                  <li>PNG · Live GIF · 9:16 Story</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          {/* Monolithic Oversized Editorial Wordmark */}
+          <div className="border-t border-[#F4F1EA]/12 pt-8 pb-6 sm:pt-10 sm:pb-8">
+            <div className="flex items-baseline justify-between gap-2 select-none">
+              <p
+                aria-hidden="true"
+                className="font-editorial w-full text-center font-normal leading-[0.86] tracking-[-0.03em] text-[#F4F1EA]"
+                style={{ fontSize: 'clamp(3.75rem, 13.2vw, 9.75rem)' }}
+              >
+                KOMA <span className="italic">Booth</span>
+                <span className="ml-1 inline-block h-[0.12em] w-[0.12em] rounded-full bg-[#D9381E] align-baseline" />
+              </p>
+            </div>
+          </div>
+
+          {/* Sub-Footer Colophon Row */}
+          <div className="flex flex-col items-center justify-between gap-3 border-t border-[#F4F1EA]/12 pt-5 text-xs text-[#8E8980] sm:flex-row">
+            <p className="font-mono text-[11px] tracking-[0.1em]">
+              © {new Date().getFullYear()} KOMA BOOTH · PROCESSED LOCALLY ON YOUR DEVICE
+            </p>
+            <button
+              type="button"
+              onClick={scrollToTop}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#F4F1EA]/15 px-3.5 py-1.5 font-mono text-[11px] uppercase tracking-[0.12em] text-[#D6D0C4] transition-colors hover:border-[#F4F1EA]/45 hover:text-[#F4F1EA] cursor-pointer"
+            >
+              <span>Back to Top</span>
+              <ArrowUp className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
       </footer>
     </div>
   );
