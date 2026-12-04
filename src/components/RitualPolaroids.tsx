@@ -1,5 +1,6 @@
 import { Camera, Pause, Play } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useSlidingIndicator } from '../hooks/useSlidingIndicator';
 import { FILM_FILTERS } from '../lib/filters';
 import { PAPER_FINISHES } from '../lib/finishes';
 import {
@@ -8,6 +9,8 @@ import {
   playToggleClick,
 } from '../lib/sound';
 import type { FilterId, PaperFinishId, StickerId } from '../types/booth';
+import { Reveal } from './Reveal';
+import { SlidingPill } from './SlidingIndicator';
 import { StickerSvg } from './StickerSvg';
 
 const DEMO_THEMES: PaperFinishId[] = [
@@ -56,6 +59,8 @@ export function RitualPolaroids() {
   const [poseIdx, setPoseIdx] = useState(1);
   const [miniFlashKey, setMiniFlashKey] = useState(0);
   const demoFilter = FILM_FILTERS[demoFilterId];
+  const filterPillRef = useRef<HTMLDivElement | null>(null);
+  const filterPillRect = useSlidingIndicator(filterPillRef, demoFilterId);
 
   // Polaroid 03 state: interactive sticker toggles + live motion flipbook
   const [activeStickers, setActiveStickers] = useState<StickerId[]>([
@@ -93,6 +98,7 @@ export function RitualPolaroids() {
   return (
     <div className="mt-10 grid grid-cols-1 gap-8 md:grid-cols-3 md:gap-6 lg:gap-8">
       {/* POLAROID 01 — PICK YOUR PHOTOCARD */}
+      <Reveal delayMs={0} className="flex">
       <article className="group relative mx-auto flex w-full max-w-[320px] flex-col items-center md:max-w-none">
         <div
           aria-hidden="true"
@@ -120,7 +126,8 @@ export function RitualPolaroids() {
             {/* Subtle thematic accent corner tag when testing a theme */}
             {cardFinish.editionStamp && (
               <span
-                className="pointer-events-none absolute top-2 left-2 rounded-full px-2.5 py-0.5 font-mono text-[9px] font-medium uppercase tracking-[0.12em]"
+                key={cardThemeId}
+                className="animate-panel-swap pointer-events-none absolute top-2 left-2 rounded-full px-2.5 py-0.5 font-mono text-[9px] font-medium uppercase tracking-[0.12em]"
                 style={{
                   backgroundColor: cardFinish.paperHex,
                   color: cardFinish.inkHex,
@@ -188,8 +195,10 @@ export function RitualPolaroids() {
           </div>
         </div>
       </article>
+      </Reveal>
 
       {/* POLAROID 02 — POSE & CAPTURE */}
+      <Reveal delayMs={90} className="flex">
       <article className="group relative mx-auto flex w-full max-w-[320px] flex-col items-center md:max-w-none">
         <div
           aria-hidden="true"
@@ -234,29 +243,33 @@ export function RitualPolaroids() {
               />
             )}
 
-            {/* Calm Floating Film + Mini Shutter Bar */}
+            {/* Calm Floating Film + Mini Shutter Bar with Sliding Filter Highlight */}
             <div className="absolute inset-x-0 bottom-2.5 flex justify-center">
               <div className="inline-flex items-center gap-1 rounded-full border border-[#F4F1EA]/25 bg-[#161513]/80 p-1">
-                {DEMO_FILTERS.map((f) => {
-                  const active = demoFilterId === f.id;
-                  return (
-                    <button
-                      key={f.id}
-                      type="button"
-                      onClick={() => {
-                        playToggleClick(false);
-                        setDemoFilterId(f.id);
-                      }}
-                      className={`rounded-full px-2.5 py-1 font-mono text-[10px] font-medium transition-colors cursor-pointer ${
-                        active
-                          ? 'bg-[#F4F1EA] text-[#181715]'
-                          : 'text-[#F4F1EA]/80 hover:text-[#F4F1EA]'
-                      }`}
-                    >
-                      {f.label}
-                    </button>
-                  );
-                })}
+                <div ref={filterPillRef} className="relative inline-flex items-center">
+                  <SlidingPill rect={filterPillRect} className="bg-[#F4F1EA]" />
+                  {DEMO_FILTERS.map((f) => {
+                    const active = demoFilterId === f.id;
+                    return (
+                      <button
+                        key={f.id}
+                        type="button"
+                        data-pill-key={f.id}
+                        onClick={() => {
+                          playToggleClick(false);
+                          setDemoFilterId(f.id);
+                        }}
+                        className={`relative z-10 rounded-full px-2.5 py-1 font-mono text-[10px] font-medium transition-colors duration-200 cursor-pointer ${
+                          active
+                            ? 'text-[#181715]'
+                            : 'text-[#F4F1EA]/80 hover:text-[#F4F1EA]'
+                        }`}
+                      >
+                        {f.label}
+                      </button>
+                    );
+                  })}
+                </div>
                 <button
                   type="button"
                   onClick={handleMiniSnap}
@@ -289,8 +302,10 @@ export function RitualPolaroids() {
           </div>
         </div>
       </article>
+      </Reveal>
 
       {/* POLAROID 03 — PRINT & SHARE */}
+      <Reveal delayMs={180} className="flex">
       <article className="group relative mx-auto flex w-full max-w-[320px] flex-col items-center md:max-w-none">
         <div
           aria-hidden="true"
@@ -313,14 +328,16 @@ export function RitualPolaroids() {
                 <div
                   key={s.id}
                   aria-hidden="true"
-                  className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 drop-shadow-[0_2px_4px_rgba(20,17,14,0.25)] transition-transform duration-200"
+                  className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 drop-shadow-[0_2px_4px_rgba(20,17,14,0.25)]"
                   style={{
                     left: s.left,
                     top: s.top,
                     transform: `translate(-50%, -50%) rotate(${s.rot}deg)`,
                   }}
                 >
-                  <StickerSvg stickerId={s.id} className="h-10 w-10" />
+                  <div className="animate-sticker-pop">
+                    <StickerSvg stickerId={s.id} className="h-10 w-10" />
+                  </div>
                 </div>
               );
             })}
@@ -398,6 +415,7 @@ export function RitualPolaroids() {
           </div>
         </div>
       </article>
+      </Reveal>
     </div>
   );
 }

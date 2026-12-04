@@ -12,6 +12,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useCamera } from '../hooks/useCamera';
 import { computeFittedSize, useMeasuredSize } from '../hooks/useMeasuredSize';
+import { useSlidingIndicator } from '../hooks/useSlidingIndicator';
 import {
   BURST_FRAME_COUNT,
   BURST_INTERVAL_MS,
@@ -37,7 +38,7 @@ import type {
   TimerMode,
 } from '../types/booth';
 import { HoverTip } from './HoverTip';
-import { StudioHeader } from './StudioHeader';
+import { SlidingPill, SlidingTabUnderline } from './SlidingIndicator';
 
 interface CaptureBoothProps {
   layoutId: LayoutId;
@@ -48,9 +49,7 @@ interface CaptureBoothProps {
   onSetSlotShot: (index: number, shot: CapturedShot | null) => void;
   onClearAllShots: () => void;
   muted: boolean;
-  onToggleMute: () => void;
-  onGoHome: () => void;
-  onBackToCard: () => void;
+  onBusyChange: (busy: boolean) => void;
   onProceedToDispenser: () => void;
 }
 
@@ -82,9 +81,7 @@ export function CaptureBooth({
   onSetSlotShot,
   onClearAllShots,
   muted,
-  onToggleMute,
-  onGoHome,
-  onBackToCard,
+  onBusyChange,
   onProceedToDispenser,
 }: CaptureBoothProps) {
   const layout = LAYOUTS[layoutId];
@@ -109,7 +106,34 @@ export function CaptureBooth({
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const viewfinderBayRef = useRef<HTMLDivElement | null>(null);
+  const desktopFilmRef = useRef<HTMLDivElement | null>(null);
+  const desktopTimerRef = useRef<HTMLDivElement | null>(null);
+  const mobileModeTabsRef = useRef<HTMLDivElement | null>(null);
+  const mobileFilmRef = useRef<HTMLDivElement | null>(null);
+  const mobileTimerRef = useRef<HTMLDivElement | null>(null);
+
+  const desktopFilmRect = useSlidingIndicator(desktopFilmRef, filterId);
+  const desktopTimerRect = useSlidingIndicator(desktopTimerRef, timerMode);
+  const mobileModeTabRect = useSlidingIndicator(
+    mobileModeTabsRef,
+    mobileControlMode,
+  );
+  const mobileFilmRect = useSlidingIndicator(
+    mobileFilmRef,
+    filterId,
+    mobileControlMode,
+  );
+  const mobileTimerRect = useSlidingIndicator(
+    mobileTimerRef,
+    timerMode,
+    mobileControlMode,
+  );
+
   const baySize = useMeasuredSize(viewfinderBayRef, { width: 340, height: 280 });
+
+  useEffect(() => {
+    onBusyChange(isCapturing);
+  }, [isCapturing, onBusyChange]);
 
   const abortSessionRef = useRef(0);
   const burstBufferRef = useRef<RingBuffer<Blob>>(new RingBuffer(BURST_FRAME_COUNT));
@@ -468,7 +492,7 @@ export function CaptureBooth({
     activeSlotIdx ?? targetedRetakeIdx ?? nextEmptyIndex ?? null;
 
   return (
-    <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden bg-[#F4F1EA] text-[#181715]">
+    <>
       <input
         ref={fileInputRef}
         type="file"
@@ -486,28 +510,6 @@ export function CaptureBooth({
         />
       )}
 
-      {/* Unified 3-Step Studio Navigation */}
-      <StudioHeader
-        activeStep="capture"
-        canAccessPrint={isComplete && !isCapturing}
-        disabled={isCapturing}
-        muted={muted}
-        onToggleMute={onToggleMute}
-        onGoHome={() => {
-          stopCaptureSequence();
-          onGoHome();
-        }}
-        onSelectStep={(step) => {
-          if (step === 'select-card') {
-            stopCaptureSequence();
-            onBackToCard();
-          } else if (step === 'dispenser' && isComplete) {
-            stopCaptureSequence();
-            onProceedToDispenser();
-          }
-        }}
-      />
-
       {/* Main Studio Body */}
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         {/* LEFT COLUMN: Darkroom Viewfinder + Streamlined Shutter Controls */}
@@ -523,7 +525,7 @@ export function CaptureBooth({
             }}
           >
             <div
-              className="relative overflow-hidden border border-[#F4F1EA]/15 bg-[#0E0D0C]"
+              className="relative overflow-hidden border border-[#F4F1EA]/15 bg-[#0E0D0C] transition-[width,height] duration-300 ease-out"
               style={{
                 width: `${fittedViewfinder.width}px`,
                 height: `${fittedViewfinder.height}px`,
@@ -766,12 +768,17 @@ export function CaptureBooth({
                   >
                     {shot ? (
                       <>
-                        <img
-                          src={shot.stillUrl}
-                          alt={`Shot ${slot.index + 1}`}
-                          className="h-full w-full object-cover"
-                          style={{ filter: filterPreset.cssFilter }}
-                        />
+                        <div
+                          key={shot.id}
+                          className="animate-shot-develop h-full w-full"
+                        >
+                          <img
+                            src={shot.stillUrl}
+                            alt={`Shot ${slot.index + 1}`}
+                            className="h-full w-full object-cover"
+                            style={{ filter: filterPreset.cssFilter }}
+                          />
+                        </div>
                         {isTargeted && (
                           <span className="absolute inset-0 flex items-center justify-center bg-[#161513]/75 text-[10px] font-medium text-[#F4F1EA]">
                             Retake
@@ -791,15 +798,23 @@ export function CaptureBooth({
               })}
             </div>
 
-            {/* Clean 2-Tab Strip: Film vs Timer */}
+            {/* Clean 2-Tab Strip with Sliding Underline: Film vs Timer */}
             <div className="bg-[#F4F1EA]">
-              <div className="grid grid-cols-2 border-b border-[#D6D0C4]/80">
+              <div
+                ref={mobileModeTabsRef}
+                className="relative grid grid-cols-2 border-b border-[#D6D0C4]/80"
+              >
+                <SlidingTabUnderline rect={mobileModeTabRect} />
                 <button
                   type="button"
-                  onClick={() => setMobileControlMode('film')}
-                  className={`py-2 text-xs font-medium cursor-pointer ${
+                  data-pill-key="film"
+                  onClick={() => {
+                    playToggleClick(muted);
+                    setMobileControlMode('film');
+                  }}
+                  className={`py-2 text-xs font-medium transition-colors duration-200 cursor-pointer ${
                     mobileControlMode === 'film'
-                      ? 'border-b-2 border-[#181715] text-[#181715]'
+                      ? 'text-[#181715]'
                       : 'text-[#57534C]'
                   }`}
                 >
@@ -807,10 +822,14 @@ export function CaptureBooth({
                 </button>
                 <button
                   type="button"
-                  onClick={() => setMobileControlMode('timer')}
-                  className={`py-2 text-xs font-medium cursor-pointer ${
+                  data-pill-key="timer"
+                  onClick={() => {
+                    playToggleClick(muted);
+                    setMobileControlMode('timer');
+                  }}
+                  className={`py-2 text-xs font-medium transition-colors duration-200 cursor-pointer ${
                     mobileControlMode === 'timer'
-                      ? 'border-b-2 border-[#181715] text-[#181715]'
+                      ? 'text-[#181715]'
                       : 'text-[#57534C]'
                   }`}
                 >
@@ -818,46 +837,69 @@ export function CaptureBooth({
                 </button>
               </div>
 
-              <div className="flex h-12 items-center gap-1.5 overflow-x-auto px-3 koma-scroll">
+              <div className="flex h-12 items-center gap-2 overflow-x-auto px-3 koma-scroll">
                 {mobileControlMode === 'film' ? (
-                  FILTER_ORDER.map((id) => {
-                    const f = FILM_FILTERS[id];
-                    const active = id === filterId;
-                    return (
-                      <button
-                        key={id}
-                        type="button"
-                        onClick={() => onFilterChange(id)}
-                        className={`min-h-[34px] flex-shrink-0 rounded-full border px-3.5 text-xs font-medium cursor-pointer ${
-                          active
-                            ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
-                            : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#181715]'
-                        }`}
-                      >
-                        {f.label}
-                      </button>
-                    );
-                  })
-                ) : (
-                  <>
-                    {TIMER_OPTIONS.map((opt) => {
-                      const active = timerMode === opt.value;
+                  <div
+                    ref={mobileFilmRef}
+                    className="animate-panel-swap relative inline-flex flex-shrink-0 items-center rounded-full border border-[#D6D0C4] bg-[#EAE5DA] p-0.5"
+                  >
+                    <SlidingPill rect={mobileFilmRect} className="bg-[#181715]" />
+                    {FILTER_ORDER.map((id) => {
+                      const f = FILM_FILTERS[id];
+                      const active = id === filterId;
                       return (
                         <button
-                          key={opt.label}
+                          key={id}
                           type="button"
-                          onClick={() => setTimerMode(opt.value)}
-                          disabled={isCapturing}
-                          className={`min-h-[34px] flex-shrink-0 rounded-full border px-4 text-xs font-medium cursor-pointer disabled:opacity-45 ${
+                          data-pill-key={id}
+                          onClick={() => {
+                            playToggleClick(muted);
+                            onFilterChange(id);
+                          }}
+                          className={`relative z-10 min-h-[30px] flex-shrink-0 rounded-full px-3 text-xs font-medium transition-colors duration-200 cursor-pointer ${
                             active
-                              ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
-                              : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#181715]'
+                              ? 'text-[#F4F1EA]'
+                              : 'text-[#57534C] hover:text-[#181715]'
                           }`}
                         >
-                          {opt.label}
+                          {f.label}
                         </button>
                       );
                     })}
+                  </div>
+                ) : (
+                  <div className="animate-panel-swap flex w-full items-center gap-2">
+                    <div
+                      ref={mobileTimerRef}
+                      className="relative inline-flex items-center rounded-full border border-[#D6D0C4] bg-[#EAE5DA] p-0.5"
+                    >
+                      <SlidingPill
+                        rect={mobileTimerRect}
+                        className="bg-[#181715]"
+                      />
+                      {TIMER_OPTIONS.map((opt) => {
+                        const active = timerMode === opt.value;
+                        return (
+                          <button
+                            key={opt.label}
+                            type="button"
+                            data-pill-key={opt.value}
+                            onClick={() => {
+                              playToggleClick(muted);
+                              setTimerMode(opt.value);
+                            }}
+                            disabled={isCapturing}
+                            className={`relative z-10 min-h-[30px] flex-shrink-0 rounded-full px-3.5 text-xs font-medium transition-colors duration-200 cursor-pointer disabled:opacity-45 ${
+                              active
+                                ? 'text-[#F4F1EA]'
+                                : 'text-[#57534C] hover:text-[#181715]'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        );
+                      })}
+                    </div>
                     <button
                       type="button"
                       onClick={() => {
@@ -865,7 +907,7 @@ export function CaptureBooth({
                         setLiveBurstEnabled((v) => !v);
                       }}
                       disabled={isCapturing}
-                      className={`ml-auto inline-flex min-h-[34px] flex-shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium cursor-pointer ${
+                      className={`ml-auto inline-flex min-h-[34px] flex-shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium transition-colors cursor-pointer ${
                         liveBurstEnabled
                           ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
                           : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#57534C]'
@@ -874,7 +916,7 @@ export function CaptureBooth({
                       <Film className="h-3.5 w-3.5" />
                       <span>Live 1.5s</span>
                     </button>
-                  </>
+                  </div>
                 )}
               </div>
             </div>
@@ -951,49 +993,71 @@ export function CaptureBooth({
           {/* DESKTOP: Streamlined Shutter Bar (lg+) */}
           <div className="hidden flex-shrink-0 flex-col border-t border-[#D6D0C4] bg-[#EAE5DA] px-6 py-3.5 lg:flex">
             <div className="flex items-center justify-between gap-4">
-              {/* Film Stock Quick Picker (Horizontal Scroll for all 10 stocks) */}
-              <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto pb-0.5 koma-scroll">
-                {FILTER_ORDER.map((id) => {
-                  const f = FILM_FILTERS[id];
-                  const active = id === filterId;
-                  return (
-                    <HoverTip key={id} text={f.description} className="inline-flex flex-shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          playToggleClick(muted);
-                          onFilterChange(id);
-                        }}
-                        className={`min-h-[34px] flex-shrink-0 rounded-full border px-3.5 text-xs font-medium transition-colors cursor-pointer ${
-                          active
-                            ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
-                            : 'border-[#D6D0C4] bg-[#F4F1EA] text-[#181715] hover:border-[#181715]'
-                        }`}
+              {/* Film Stock Quick Picker with Sliding Active Pill */}
+              <div className="min-w-0 flex-1 overflow-x-auto pb-0.5 koma-scroll">
+                <div
+                  ref={desktopFilmRef}
+                  className="relative inline-flex items-center rounded-full border border-[#D6D0C4] bg-[#F4F1EA] p-0.5"
+                >
+                  <SlidingPill
+                    rect={desktopFilmRect}
+                    className="bg-[#181715]"
+                  />
+                  {FILTER_ORDER.map((id) => {
+                    const f = FILM_FILTERS[id];
+                    const active = id === filterId;
+                    return (
+                      <HoverTip
+                        key={id}
+                        text={f.description}
+                        className="inline-flex flex-shrink-0"
                       >
-                        {f.label}
-                      </button>
-                    </HoverTip>
-                  );
-                })}
+                        <button
+                          type="button"
+                          data-pill-key={id}
+                          onClick={() => {
+                            playToggleClick(muted);
+                            onFilterChange(id);
+                          }}
+                          className={`relative z-10 min-h-[30px] flex-shrink-0 rounded-full px-3 text-xs font-medium transition-colors duration-200 cursor-pointer ${
+                            active
+                              ? 'text-[#F4F1EA]'
+                              : 'text-[#57534C] hover:text-[#181715]'
+                          }`}
+                        >
+                          {f.label}
+                        </button>
+                      </HoverTip>
+                    );
+                  })}
+                </div>
               </div>
 
-              {/* Timer + Live Burst */}
+              {/* Timer Sliding Pill + Live Burst */}
               <div className="flex flex-shrink-0 items-center gap-2">
-                <div className="inline-flex items-center rounded-full border border-[#D6D0C4] bg-[#F4F1EA] p-0.5">
+                <div
+                  ref={desktopTimerRef}
+                  className="relative inline-flex items-center rounded-full border border-[#D6D0C4] bg-[#F4F1EA] p-0.5"
+                >
+                  <SlidingPill
+                    rect={desktopTimerRect}
+                    className="bg-[#181715]"
+                  />
                   {TIMER_OPTIONS.map((opt) => {
                     const active = timerMode === opt.value;
                     return (
                       <HoverTip key={opt.label} text={opt.tip}>
                         <button
                           type="button"
+                          data-pill-key={opt.value}
                           onClick={() => {
                             playToggleClick(muted);
                             setTimerMode(opt.value);
                           }}
                           disabled={isCapturing}
-                          className={`min-h-[30px] rounded-full px-3 text-xs font-medium transition-colors cursor-pointer disabled:opacity-45 ${
+                          className={`relative z-10 min-h-[30px] rounded-full px-3 text-xs font-medium transition-colors duration-200 cursor-pointer disabled:opacity-45 ${
                             active
-                              ? 'bg-[#181715] text-[#F4F1EA]'
+                              ? 'text-[#F4F1EA]'
                               : 'text-[#57534C] hover:text-[#181715]'
                           }`}
                         >
@@ -1116,12 +1180,17 @@ export function CaptureBooth({
                     >
                       {shot ? (
                         <>
-                          <img
-                            src={shot.stillUrl}
-                            alt={`Shot ${slot.index + 1}`}
-                            className="h-full w-full object-cover"
-                            style={{ filter: filterPreset.cssFilter }}
-                          />
+                          <div
+                            key={shot.id}
+                            className="animate-shot-develop h-full w-full"
+                          >
+                            <img
+                              src={shot.stillUrl}
+                              alt={`Shot ${slot.index + 1}`}
+                              className="h-full w-full object-cover"
+                              style={{ filter: filterPreset.cssFilter }}
+                            />
+                          </div>
                           <button
                             type="button"
                             onClick={() => handleSelectRetakeSlot(slot.index)}
@@ -1192,14 +1261,14 @@ export function CaptureBooth({
                 onProceedToDispenser();
               }}
               disabled={!isComplete || isCapturing}
-              className="tactile-btn flex h-11 flex-1 items-center justify-center gap-2 rounded-full border border-[#181715] bg-[#181715] px-5 text-sm font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer disabled:cursor-not-allowed disabled:opacity-35"
+              className="group tactile-btn flex h-11 flex-1 items-center justify-center gap-2 rounded-full border border-[#181715] bg-[#181715] px-5 text-sm font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer disabled:cursor-not-allowed disabled:opacity-35"
             >
               <span>Continue to Print</span>
-              <ArrowRight className="h-4 w-4" />
+              <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
             </button>
           </div>
         </aside>
       </div>
-    </div>
+    </>
   );
 }

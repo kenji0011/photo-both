@@ -3,6 +3,7 @@ import { CaptureBooth } from './components/CaptureBooth';
 import { CardStudio } from './components/CardStudio';
 import { KioskEntrance } from './components/KioskEntrance';
 import { PrintDispenser } from './components/PrintDispenser';
+import { StudioHeader } from './components/StudioHeader';
 import { LAYOUTS } from './lib/layouts';
 import type {
   AppState,
@@ -44,9 +45,14 @@ export function App() {
     DEFAULT_CUSTOMIZATION,
   );
   const [muted, setMuted] = useState(false);
+  const [studioBusy, setStudioBusy] = useState(false);
 
   const shotsRef = useRef(shots);
   shotsRef.current = shots;
+
+  useEffect(() => {
+    setStudioBusy(false);
+  }, [appState]);
 
   useEffect(() => {
     return () => {
@@ -120,55 +126,73 @@ export function App() {
     <>
       <div aria-hidden="true" className="paper-grain-overlay" />
 
-      {appState === 'entrance' && (
-        <KioskEntrance onEnter={() => setAppState('select-card')} />
-      )}
+      {appState === 'entrance' ? (
+        <div key="entrance" className="animate-view-enter">
+          <KioskEntrance onEnter={() => setAppState('select-card')} />
+        </div>
+      ) : (
+        <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden bg-[#F4F1EA] text-[#181715]">
+          <StudioHeader
+            activeStep={appState}
+            canAccessPrint={canAccessPrint && !studioBusy}
+            disabled={studioBusy}
+            muted={muted}
+            onToggleMute={() => setMuted((m) => !m)}
+            onGoHome={
+              appState === 'dispenser'
+                ? handleStartNewSession
+                : () => setAppState('entrance')
+            }
+            onSelectStep={(step) => {
+              if (step === 'dispenser' && !canAccessPrint) return;
+              setAppState(step);
+            }}
+          />
 
-      {appState === 'select-card' && (
-        <CardStudio
-          layoutId={layoutId}
-          onLayoutChange={handleLayoutChange}
-          finishId={options.finish}
-          onFinishChange={handleFinishChange}
-          filterId={options.filter}
-          canAccessPrint={canAccessPrint}
-          muted={muted}
-          onToggleMute={() => setMuted((m) => !m)}
-          onGoHome={() => setAppState('entrance')}
-          onStartShooting={() => setAppState('capture')}
-          onGoToPrint={() => setAppState('dispenser')}
-        />
-      )}
+          <div
+            key={appState}
+            className="animate-view-enter flex min-h-0 flex-1 flex-col"
+          >
+            {appState === 'select-card' && (
+              <CardStudio
+                layoutId={layoutId}
+                onLayoutChange={handleLayoutChange}
+                finishId={options.finish}
+                onFinishChange={handleFinishChange}
+                filterId={options.filter}
+                muted={muted}
+                onStartShooting={() => setAppState('capture')}
+              />
+            )}
 
-      {appState === 'capture' && (
-        <CaptureBooth
-          layoutId={layoutId}
-          finishId={options.finish}
-          filterId={options.filter}
-          onFilterChange={handleFilterChange}
-          shots={shots}
-          onSetSlotShot={handleSetSlotShot}
-          onClearAllShots={handleClearAllShots}
-          muted={muted}
-          onToggleMute={() => setMuted((m) => !m)}
-          onGoHome={() => setAppState('entrance')}
-          onBackToCard={() => setAppState('select-card')}
-          onProceedToDispenser={() => setAppState('dispenser')}
-        />
-      )}
+            {appState === 'capture' && (
+              <CaptureBooth
+                layoutId={layoutId}
+                finishId={options.finish}
+                filterId={options.filter}
+                onFilterChange={handleFilterChange}
+                shots={shots}
+                onSetSlotShot={handleSetSlotShot}
+                onClearAllShots={handleClearAllShots}
+                muted={muted}
+                onBusyChange={setStudioBusy}
+                onProceedToDispenser={() => setAppState('dispenser')}
+              />
+            )}
 
-      {appState === 'dispenser' && (
-        <PrintDispenser
-          layoutId={layoutId}
-          shots={shots}
-          options={options}
-          onChangeOptions={handleChangeOptions}
-          muted={muted}
-          onToggleMute={() => setMuted((m) => !m)}
-          onBackToCard={() => setAppState('select-card')}
-          onBackToBooth={() => setAppState('capture')}
-          onStartNewSession={handleStartNewSession}
-        />
+            {appState === 'dispenser' && (
+              <PrintDispenser
+                layoutId={layoutId}
+                shots={shots}
+                options={options}
+                onChangeOptions={handleChangeOptions}
+                muted={muted}
+                onBusyChange={setStudioBusy}
+                onStartNewSession={handleStartNewSession}
+              />
+            )}
+          </div>
+        </div>
       )}
     </>
   );

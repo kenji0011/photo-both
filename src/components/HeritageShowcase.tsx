@@ -1,6 +1,8 @@
 import { ArrowLeft, ArrowRight } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { useSlidingIndicator } from '../hooks/useSlidingIndicator';
 import { playToggleClick } from '../lib/sound';
+import { SlidingPill } from './SlidingIndicator';
 
 interface HeritageEra {
   id: string;
@@ -72,6 +74,8 @@ const HERITAGE_ERAS: HeritageEra[] = [
 export function HeritageShowcase() {
   const [activeIdx, setActiveIdx] = useState(3);
   const current = HERITAGE_ERAS[activeIdx];
+  const eraTrackRef = useRef<HTMLDivElement | null>(null);
+  const eraPillRect = useSlidingIndicator(eraTrackRef, current.id);
 
   const handleSelect = (idx: number) => {
     playToggleClick(false);
@@ -176,21 +180,26 @@ export function HeritageShowcase() {
         </div>
       </div>
 
-      {/* Focused Editorial Era Card with Unified Pill Switcher & Prev/Next Controls */}
+      {/* Focused Editorial Era Card with Unified Sliding Pill Switcher & Prev/Next Controls */}
       <div className="mt-5 rounded-2xl border border-[#D6D0C4] bg-[#F4F1EA] p-5 shadow-[0_2px_0_rgba(24,23,21,0.06)] sm:p-6">
-        {/* Top Row: Era Pill Switcher + Quiet Location/Frame Pill */}
+        {/* Top Row: Era Sliding Pill Switcher + Quiet Location/Frame Pill */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#D6D0C4]/80 pb-4">
-          <div className="inline-flex items-center rounded-full border border-[#D6D0C4] bg-[#EAE5DA] p-1">
+          <div
+            ref={eraTrackRef}
+            className="relative inline-flex items-center rounded-full border border-[#D6D0C4] bg-[#EAE5DA] p-1"
+          >
+            <SlidingPill rect={eraPillRect} className="bg-[#181715]" />
             {HERITAGE_ERAS.map((era, idx) => {
               const active = idx === activeIdx;
               return (
                 <button
                   key={era.id}
                   type="button"
+                  data-pill-key={era.id}
                   onClick={() => handleSelect(idx)}
-                  className={`min-h-[30px] rounded-full px-3 text-xs font-medium transition-colors cursor-pointer sm:px-3.5 ${
+                  className={`relative z-10 min-h-[30px] rounded-full px-3 text-xs font-medium transition-colors duration-200 cursor-pointer sm:px-3.5 ${
                     active
-                      ? 'bg-[#181715] text-[#F4F1EA]'
+                      ? 'text-[#F4F1EA]'
                       : 'text-[#57534C] hover:text-[#181715]'
                   }`}
                 >
@@ -200,7 +209,10 @@ export function HeritageShowcase() {
             })}
           </div>
 
-          <div className="inline-flex items-center gap-2">
+          <div
+            key={`meta-${current.id}`}
+            className="animate-panel-swap inline-flex items-center gap-2"
+          >
             <span className="inline-flex items-center rounded-full border border-[#D6D0C4] bg-[#EAE5DA]/80 px-3 py-1 text-xs font-medium text-[#181715]">
               {current.city}
             </span>
@@ -212,7 +224,7 @@ export function HeritageShowcase() {
 
         {/* Bottom Editorial Copy + Prev/Next Round Pills */}
         <div className="mt-4 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-          <div className="max-w-xl">
+          <div key={current.id} className="animate-panel-swap max-w-xl">
             <h3 className="font-editorial text-[30px] leading-tight text-[#181715] sm:text-[34px]">
               {current.headline}
             </h3>
@@ -230,7 +242,7 @@ export function HeritageShowcase() {
                 )
               }
               aria-label="Previous era"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#D6D0C4] bg-[#EAE5DA] text-[#181715] transition-colors hover:border-[#181715] cursor-pointer"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#D6D0C4] bg-[#EAE5DA] text-[#181715] transition-all duration-150 hover:border-[#181715] active:scale-95 cursor-pointer"
             >
               <ArrowLeft className="h-4 w-4" />
             </button>
@@ -240,7 +252,7 @@ export function HeritageShowcase() {
                 handleSelect((activeIdx + 1) % HERITAGE_ERAS.length)
               }
               aria-label="Next era"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#181715] bg-[#181715] text-[#F4F1EA] transition-colors hover:bg-[#262421] cursor-pointer"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#181715] bg-[#181715] text-[#F4F1EA] transition-all duration-150 hover:bg-[#262421] active:scale-95 cursor-pointer"
             >
               <ArrowRight className="h-4 w-4" />
             </button>

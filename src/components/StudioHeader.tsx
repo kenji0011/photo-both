@@ -1,6 +1,9 @@
 import { Volume2, VolumeX } from 'lucide-react';
+import { useRef } from 'react';
+import { useSlidingIndicator } from '../hooks/useSlidingIndicator';
 import { playToggleClick } from '../lib/sound';
 import { HoverTip } from './HoverTip';
+import { SlidingPill } from './SlidingIndicator';
 
 export type StudioStep = 'select-card' | 'capture' | 'dispenser';
 
@@ -44,6 +47,9 @@ export function StudioHeader({
   onGoHome,
   onSelectStep,
 }: StudioHeaderProps) {
+  const navRef = useRef<HTMLElement | null>(null);
+  const pillRect = useSlidingIndicator(navRef, activeStep);
+
   return (
     <header className="flex h-13 flex-shrink-0 items-center justify-between gap-2 border-b border-[#D6D0C4] bg-[#F4F1EA] px-3 sm:h-14 sm:px-6">
       {/* Left: Brand Home Link */}
@@ -58,11 +64,14 @@ export function StudioHeader({
         </button>
       </HoverTip>
 
-      {/* Center: Clean Pill-Shaped 3-Step Interactive Stepper */}
+      {/* Center: Clean Pill-Shaped 3-Step Interactive Stepper with Sliding Active Highlight */}
       <nav
+        ref={navRef}
         aria-label="Photobooth steps"
-        className="inline-flex items-center rounded-full border border-[#D6D0C4] bg-[#EAE5DA] p-1"
+        className="relative inline-flex items-center rounded-full border border-[#D6D0C4] bg-[#EAE5DA] p-1"
       >
+        <SlidingPill rect={pillRect} className="bg-[#181715]" />
+
         {STEPS.map((step) => {
           const isActive = activeStep === step.id;
           const isLocked = step.id === 'dispenser' && !canAccessPrint;
@@ -77,6 +86,7 @@ export function StudioHeader({
             >
               <button
                 type="button"
+                data-pill-key={step.id}
                 onClick={() => {
                   if (!isLocked) {
                     playToggleClick(muted);
@@ -85,9 +95,9 @@ export function StudioHeader({
                 }}
                 disabled={disabled || isLocked}
                 aria-current={isActive ? 'step' : undefined}
-                className={`inline-flex min-h-[32px] items-center rounded-full px-3.5 text-xs font-medium transition-colors sm:px-4 sm:text-[13px] ${
+                className={`relative z-10 inline-flex min-h-[32px] items-center rounded-full px-3.5 text-xs font-medium transition-colors duration-200 sm:px-4 sm:text-[13px] ${
                   isActive
-                    ? 'bg-[#181715] text-[#F4F1EA] cursor-pointer'
+                    ? 'text-[#F4F1EA] cursor-pointer'
                     : isLocked
                       ? 'text-[#57534C]/45 cursor-not-allowed'
                       : 'text-[#57534C] hover:text-[#181715] cursor-pointer'
@@ -115,7 +125,7 @@ export function StudioHeader({
             onToggleMute();
           }}
           aria-label={muted ? 'Unmute shutter sound' : 'Mute shutter sound'}
-          className="inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-[#D6D0C4] bg-[#EAE5DA] text-[#181715] transition-colors hover:border-[#181715] cursor-pointer"
+          className="inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-[#D6D0C4] bg-[#EAE5DA] text-[#181715] transition-all duration-150 hover:border-[#181715] active:scale-95 cursor-pointer"
         >
           {muted ? (
             <VolumeX className="h-4 w-4 text-[#57534C]" strokeWidth={1.75} />

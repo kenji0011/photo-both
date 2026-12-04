@@ -24,6 +24,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { computeFittedSize, useMeasuredSize } from '../hooks/useMeasuredSize';
+import { useSlidingIndicator } from '../hooks/useSlidingIndicator';
 import {
   canNativeShareFiles,
   exportAnimatedGif,
@@ -64,8 +65,8 @@ import type {
   StickerId,
 } from '../types/booth';
 import { HoverTip } from './HoverTip';
+import { SlidingPill, SlidingTabUnderline } from './SlidingIndicator';
 import { StickerSvg } from './StickerSvg';
-import { StudioHeader } from './StudioHeader';
 
 interface PrintDispenserProps {
   layoutId: LayoutId;
@@ -73,9 +74,7 @@ interface PrintDispenserProps {
   options: CustomizationOptions;
   onChangeOptions: (patch: Partial<CustomizationOptions>) => void;
   muted: boolean;
-  onToggleMute: () => void;
-  onBackToCard: () => void;
-  onBackToBooth: () => void;
+  onBusyChange: (busy: boolean) => void;
   onStartNewSession: () => void;
 }
 
@@ -125,15 +124,72 @@ function clamp(v: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, v));
 }
 
+function DateStylePillSwitch({
+  value,
+  muted,
+  onChange,
+}: {
+  value: 'quartz' | 'mono';
+  muted: boolean;
+  onChange: (next: 'quartz' | 'mono') => void;
+}) {
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const pillRect = useSlidingIndicator(trackRef, value);
+
+  return (
+    <div
+      ref={trackRef}
+      className="animate-panel-swap relative inline-flex items-center rounded-full border border-[#D6D0C4] bg-[#EAE5DA] p-0.5"
+    >
+      <SlidingPill
+        rect={pillRect}
+        className={value === 'quartz' ? 'bg-[#D9381E]' : 'bg-[#181715]'}
+      />
+      <HoverTip text="Classic 90s quartz orange-red date burned onto the last photo">
+        <button
+          type="button"
+          data-pill-key="quartz"
+          onClick={() => {
+            playToggleClick(muted);
+            onChange('quartz');
+          }}
+          className={`relative z-10 min-h-[30px] rounded-full px-3 text-xs font-medium transition-colors duration-200 cursor-pointer ${
+            value === 'quartz'
+              ? 'text-[#FAF9F6]'
+              : 'text-[#57534C] hover:text-[#181715]'
+          }`}
+        >
+          Orange
+        </button>
+      </HoverTip>
+      <HoverTip text="Clean muted monospace date printed in the card footer">
+        <button
+          type="button"
+          data-pill-key="mono"
+          onClick={() => {
+            playToggleClick(muted);
+            onChange('mono');
+          }}
+          className={`relative z-10 min-h-[30px] rounded-full px-3 text-xs font-medium transition-colors duration-200 cursor-pointer ${
+            value === 'mono'
+              ? 'text-[#F4F1EA]'
+              : 'text-[#57534C] hover:text-[#181715]'
+          }`}
+        >
+          Mono
+        </button>
+      </HoverTip>
+    </div>
+  );
+}
+
 export function PrintDispenser({
   layoutId,
   shots,
   options,
   onChangeOptions,
   muted,
-  onToggleMute,
-  onBackToCard,
-  onBackToBooth,
+  onBusyChange,
   onStartNewSession,
 }: PrintDispenserProps) {
   const layout = LAYOUTS[layoutId];
@@ -196,6 +252,15 @@ export function PrintDispenser({
     'none',
   );
   const [mobileSwapKind, setMobileSwapKind] = useState<'card' | 'film'>('card');
+
+  const mobileTabBarRef = useRef<HTMLDivElement | null>(null);
+  const mobileSwapTrackRef = useRef<HTMLDivElement | null>(null);
+  const mobileTabRect = useSlidingIndicator(mobileTabBarRef, mobileTab);
+  const mobileSwapRect = useSlidingIndicator(
+    mobileSwapTrackRef,
+    mobileSwapKind,
+    `${mobileTab}-${options.finish}-${options.filter}`,
+  );
   const [isReadyToRender, setIsReadyToRender] = useState(false);
   const [fontsLoadedTick, setFontsLoadedTick] = useState(0);
   const [playLive, setPlayLive] = useState(liveAvailable);
@@ -207,6 +272,10 @@ export function PrintDispenser({
   const [exportProgress, setExportProgress] = useState<ExportProgress | null>(null);
   const [exportNotice, setExportNotice] = useState<string | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
+
+  useEffect(() => {
+    onBusyChange(activeExport !== null);
+  }, [activeExport, onBusyChange]);
 
   // Keep options ref fresh for global pointer listeners during drag-and-drop
   const optionsRef = useRef(options);
@@ -866,7 +935,10 @@ export function PrintDispenser({
 
       {/* Selected Sticker Quick-Edit Pill Bar (Resize / Rotate / Delete) */}
       {selectedSticker && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-full border border-[#181715] bg-[#EAE5DA] px-3 py-1.5">
+        <div
+          key={selectedSticker.id}
+          className="animate-panel-swap flex flex-wrap items-center justify-between gap-2 rounded-full border border-[#181715] bg-[#EAE5DA] px-3 py-1.5"
+        >
           <span className="text-xs font-medium text-[#181715]">
             {STICKERS[selectedSticker.stickerId].label}
           </span>
@@ -1102,40 +1174,11 @@ export function PrintDispenser({
         </HoverTip>
 
         {options.showDateStamp && (
-          <div className="inline-flex items-center rounded-full border border-[#D6D0C4] bg-[#EAE5DA] p-0.5">
-            <HoverTip text="Classic 90s quartz orange-red date burned onto the last photo">
-              <button
-                type="button"
-                onClick={() => {
-                  playToggleClick(muted);
-                  onChangeOptions({ dateStyle: 'quartz' });
-                }}
-                className={`min-h-[30px] rounded-full px-3 text-xs font-medium cursor-pointer ${
-                  options.dateStyle === 'quartz'
-                    ? 'bg-[#D9381E] text-[#FAF9F6]'
-                    : 'text-[#57534C]'
-                }`}
-              >
-                Orange
-              </button>
-            </HoverTip>
-            <HoverTip text="Clean muted monospace date printed in the card footer">
-              <button
-                type="button"
-                onClick={() => {
-                  playToggleClick(muted);
-                  onChangeOptions({ dateStyle: 'mono' });
-                }}
-                className={`min-h-[30px] rounded-full px-3 text-xs font-medium cursor-pointer ${
-                  options.dateStyle === 'mono'
-                    ? 'bg-[#181715] text-[#F4F1EA]'
-                    : 'text-[#57534C]'
-                }`}
-              >
-                Mono
-              </button>
-            </HoverTip>
-          </div>
+          <DateStylePillSwitch
+            value={options.dateStyle}
+            muted={muted}
+            onChange={(dateStyle) => onChangeOptions({ dateStyle })}
+          />
         )}
 
         <HoverTip text="Print film-roll frame codes (01A–04A) below each shot">
@@ -1319,20 +1362,7 @@ export function PrintDispenser({
   );
 
   return (
-    <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden bg-[#F4F1EA] text-[#181715]">
-      <StudioHeader
-        activeStep="dispenser"
-        canAccessPrint
-        disabled={activeExport !== null}
-        muted={muted}
-        onToggleMute={onToggleMute}
-        onGoHome={onStartNewSession}
-        onSelectStep={(step) => {
-          if (step === 'select-card') onBackToCard();
-          if (step === 'capture') onBackToBooth();
-        }}
-      />
-
+    <>
       {/* Main Split: Zoomable / Draggable Dispenser Stage + Customization Desk */}
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         {/* PINNED INTERACTIVE PREVIEW STAGE */}
@@ -1389,7 +1419,7 @@ export function PrintDispenser({
                 {/* Physical Card Surface (Canvas + Interactive 60fps Sticker Layer) */}
                 <div
                   ref={cardSurfaceRef}
-                  className="strip-paper-lift relative rounded-[2px] bg-[#FAF9F6]"
+                  className="strip-paper-lift relative rounded-[2px] bg-[#FAF9F6] transition-[width,height] duration-300 ease-out"
                   style={{
                     width: `${fittedPrint.width}px`,
                     height: `${fittedPrint.height}px`,
@@ -1437,10 +1467,12 @@ export function PrintDispenser({
                             transform: `rotate(${placed.rotation}deg)`,
                           }}
                         >
-                          <StickerSvg
-                            stickerId={placed.stickerId}
-                            className="h-full w-full"
-                          />
+                          <div className="animate-sticker-pop h-full w-full">
+                            <StickerSvg
+                              stickerId={placed.stickerId}
+                              className="h-full w-full"
+                            />
+                          </div>
                         </div>
 
                         {isSelected && (
@@ -1563,9 +1595,13 @@ export function PrintDispenser({
           )}
         </section>
 
-        {/* MOBILE: Compact Readable 4-Tab Print Desk (< lg) */}
+        {/* MOBILE: Compact Readable 4-Tab Print Desk with Sliding Underline (< lg) */}
         <section className="flex flex-shrink-0 flex-col border-t border-[#D6D0C4] bg-[#F4F1EA] lg:hidden">
-          <div className="grid grid-cols-4 border-b border-[#D6D0C4]">
+          <div
+            ref={mobileTabBarRef}
+            className="relative grid grid-cols-4 border-b border-[#D6D0C4]"
+          >
+            <SlidingTabUnderline rect={mobileTabRect} />
             {(
               [
                 { id: 'stickers', label: 'Stickers' },
@@ -1579,14 +1615,13 @@ export function PrintDispenser({
                 <button
                   key={tab.id}
                   type="button"
+                  data-pill-key={tab.id}
                   onClick={() => {
                     playToggleClick(muted);
                     setMobileTab(tab.id);
                   }}
-                  className={`min-h-[44px] text-xs font-medium transition-colors cursor-pointer ${
-                    active
-                      ? 'border-b-2 border-[#181715] text-[#181715]'
-                      : 'text-[#57534C]'
+                  className={`min-h-[44px] text-xs font-medium transition-colors duration-200 cursor-pointer ${
+                    active ? 'text-[#181715]' : 'text-[#57534C]'
                   }`}
                 >
                   {tab.label}
@@ -1596,72 +1631,85 @@ export function PrintDispenser({
           </div>
 
           <div className="h-[196px] overflow-y-auto px-4 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] koma-scroll">
-            {mobileTab === 'stickers' && renderStickerLibraryPillBar()}
-            {mobileTab === 'detail' && renderDetailsAndStamps()}
-            {mobileTab === 'swap' && (
-              <div className="space-y-3">
-                <div className="inline-flex items-center rounded-full border border-[#D6D0C4] bg-[#EAE5DA] p-0.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      playToggleClick(muted);
-                      setMobileSwapKind('card');
-                    }}
-                    className={`min-h-[30px] rounded-full px-3.5 text-xs font-medium cursor-pointer ${
-                      mobileSwapKind === 'card'
-                        ? 'bg-[#181715] text-[#F4F1EA]'
-                        : 'text-[#57534C]'
-                    }`}
+            <div key={mobileTab} className="animate-panel-swap">
+              {mobileTab === 'stickers' && renderStickerLibraryPillBar()}
+              {mobileTab === 'detail' && renderDetailsAndStamps()}
+              {mobileTab === 'swap' && (
+                <div className="space-y-3">
+                  <div
+                    ref={mobileSwapTrackRef}
+                    className="relative inline-flex items-center rounded-full border border-[#D6D0C4] bg-[#EAE5DA] p-0.5"
                   >
-                    Card · {PAPER_FINISHES[options.finish].shortLabel}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      playToggleClick(muted);
-                      setMobileSwapKind('film');
-                    }}
-                    className={`min-h-[30px] rounded-full px-3.5 text-xs font-medium cursor-pointer ${
-                      mobileSwapKind === 'film'
-                        ? 'bg-[#181715] text-[#F4F1EA]'
-                        : 'text-[#57534C]'
-                    }`}
-                  >
-                    Film · {FILM_FILTERS[options.filter].label}
-                  </button>
+                    <SlidingPill
+                      rect={mobileSwapRect}
+                      className="bg-[#181715]"
+                    />
+                    <button
+                      type="button"
+                      data-pill-key="card"
+                      onClick={() => {
+                        playToggleClick(muted);
+                        setMobileSwapKind('card');
+                      }}
+                      className={`relative z-10 min-h-[30px] rounded-full px-3.5 text-xs font-medium transition-colors duration-200 cursor-pointer ${
+                        mobileSwapKind === 'card'
+                          ? 'text-[#F4F1EA]'
+                          : 'text-[#57534C] hover:text-[#181715]'
+                      }`}
+                    >
+                      Card · {PAPER_FINISHES[options.finish].shortLabel}
+                    </button>
+                    <button
+                      type="button"
+                      data-pill-key="film"
+                      onClick={() => {
+                        playToggleClick(muted);
+                        setMobileSwapKind('film');
+                      }}
+                      className={`relative z-10 min-h-[30px] rounded-full px-3.5 text-xs font-medium transition-colors duration-200 cursor-pointer ${
+                        mobileSwapKind === 'film'
+                          ? 'text-[#F4F1EA]'
+                          : 'text-[#57534C] hover:text-[#181715]'
+                      }`}
+                    >
+                      Film · {FILM_FILTERS[options.filter].label}
+                    </button>
+                  </div>
+                  <div key={mobileSwapKind} className="animate-panel-swap">
+                    {mobileSwapKind === 'card'
+                      ? renderPaperSwatches()
+                      : renderFilmPicker()}
+                  </div>
                 </div>
-                {mobileSwapKind === 'card'
-                  ? renderPaperSwatches()
-                  : renderFilmPicker()}
-              </div>
-            )}
-            {mobileTab === 'save' && (
-              <div className="space-y-3">
-                {renderExportActions()}
-                <div className="flex justify-center pt-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      playToggleClick(muted);
-                      onStartNewSession();
-                    }}
-                    disabled={activeExport !== null}
-                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[#57534C] underline hover:text-[#181715] cursor-pointer disabled:opacity-40"
-                  >
-                    <RotateCcw className="h-3.5 w-3.5" />
-                    <span>Start New Session</span>
-                  </button>
+              )}
+              {mobileTab === 'save' && (
+                <div className="space-y-3">
+                  {renderExportActions()}
+                  <div className="flex justify-center pt-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playToggleClick(muted);
+                        onStartNewSession();
+                      }}
+                      disabled={activeExport !== null}
+                      className="inline-flex items-center gap-1.5 text-xs font-medium text-[#57534C] underline hover:text-[#181715] cursor-pointer disabled:opacity-40"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      <span>Start New Session</span>
+                    </button>
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         </section>
 
-        {/* DESKTOP: Focused Finishing Desk with Collapsible Card & Film Swappers (lg+) */}
+        {/* DESKTOP: Focused Finishing Desk with Smooth Collapsible Card & Film Swappers (lg+) */}
         <aside className="hidden w-[50%] flex-col border-l border-[#D6D0C4] bg-[#F4F1EA] lg:flex lg:min-h-0">
           <div className="flex-1 space-y-6 overflow-y-auto px-8 py-6 koma-scroll">
-            {/* Compact 1-Click Collapsible Swap Bar (Zero Step-1 Wall Repetition!) */}
-            <div className="space-y-3">
+            {/* Compact 1-Click Collapsible Swap Bar */}
+            <div>
               <div className="flex flex-wrap items-center gap-2">
                 <HoverTip text="Switch your photocard theme or download another styled version">
                   <button
@@ -1672,7 +1720,7 @@ export function PrintDispenser({
                         curr === 'card' ? 'none' : 'card',
                       );
                     }}
-                    className={`inline-flex min-h-[38px] items-center gap-2 rounded-full border px-3.5 text-xs font-medium transition-colors cursor-pointer ${
+                    className={`inline-flex min-h-[38px] items-center gap-2 rounded-full border px-3.5 text-xs font-medium transition-all duration-150 active:scale-[0.98] cursor-pointer ${
                       openSwapDrawer === 'card'
                         ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
                         : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#181715] hover:border-[#181715]'
@@ -1686,7 +1734,7 @@ export function PrintDispenser({
                     />
                     <span>Card: {PAPER_FINISHES[options.finish].shortLabel}</span>
                     <ChevronDown
-                      className={`h-3.5 w-3.5 transition-transform ${
+                      className={`h-3.5 w-3.5 transition-transform duration-200 ${
                         openSwapDrawer === 'card' ? 'rotate-180' : ''
                       }`}
                     />
@@ -1702,7 +1750,7 @@ export function PrintDispenser({
                         curr === 'film' ? 'none' : 'film',
                       );
                     }}
-                    className={`inline-flex min-h-[38px] items-center gap-2 rounded-full border px-3.5 text-xs font-medium transition-colors cursor-pointer ${
+                    className={`inline-flex min-h-[38px] items-center gap-2 rounded-full border px-3.5 text-xs font-medium transition-all duration-150 active:scale-[0.98] cursor-pointer ${
                       openSwapDrawer === 'film'
                         ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
                         : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#181715] hover:border-[#181715]'
@@ -1710,7 +1758,7 @@ export function PrintDispenser({
                   >
                     <span>Film: {FILM_FILTERS[options.filter].label}</span>
                     <ChevronDown
-                      className={`h-3.5 w-3.5 transition-transform ${
+                      className={`h-3.5 w-3.5 transition-transform duration-200 ${
                         openSwapDrawer === 'film' ? 'rotate-180' : ''
                       }`}
                     />
@@ -1718,17 +1766,27 @@ export function PrintDispenser({
                 </HoverTip>
               </div>
 
-              {openSwapDrawer === 'card' && (
-                <div className="rounded-2xl border border-[#D6D0C4] bg-[#EAE5DA]/55 p-4">
-                  {renderPaperSwatches()}
+              <div
+                aria-hidden={openSwapDrawer !== 'card'}
+                className={`drawer-collapse ${openSwapDrawer === 'card' ? 'is-open' : ''}`}
+              >
+                <div className="drawer-collapse-inner">
+                  <div className="mt-3 rounded-2xl border border-[#D6D0C4] bg-[#EAE5DA]/55 p-4">
+                    {renderPaperSwatches()}
+                  </div>
                 </div>
-              )}
+              </div>
 
-              {openSwapDrawer === 'film' && (
-                <div className="rounded-2xl border border-[#D6D0C4] bg-[#EAE5DA]/55 p-4">
-                  {renderFilmPicker()}
+              <div
+                aria-hidden={openSwapDrawer !== 'film'}
+                className={`drawer-collapse ${openSwapDrawer === 'film' ? 'is-open' : ''}`}
+              >
+                <div className="drawer-collapse-inner">
+                  <div className="mt-3 rounded-2xl border border-[#D6D0C4] bg-[#EAE5DA]/55 p-4">
+                    {renderFilmPicker()}
+                  </div>
                 </div>
-              )}
+              </div>
             </div>
 
             <div>
@@ -1783,6 +1841,6 @@ export function PrintDispenser({
           </div>,
           document.body,
         )}
-    </div>
+    </>
   );
 }

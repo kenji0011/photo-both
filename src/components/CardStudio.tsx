@@ -14,6 +14,7 @@ import {
 import { useRef, useState } from 'react';
 import { useCamera } from '../hooks/useCamera';
 import { computeFittedSize, useMeasuredSize } from '../hooks/useMeasuredSize';
+import { useSlidingIndicator } from '../hooks/useSlidingIndicator';
 import { FILM_FILTERS } from '../lib/filters';
 import {
   PAPER_FINISHES,
@@ -31,7 +32,7 @@ import type {
 } from '../types/booth';
 import { HoverTip } from './HoverTip';
 import { SeasonalDepthOverlay } from './SeasonalDepthOverlay';
-import { StudioHeader } from './StudioHeader';
+import { SlidingTabUnderline } from './SlidingIndicator';
 
 interface CardStudioProps {
   layoutId: LayoutId;
@@ -39,12 +40,8 @@ interface CardStudioProps {
   finishId: PaperFinishId;
   onFinishChange: (finishId: PaperFinishId) => void;
   filterId: FilterId;
-  canAccessPrint: boolean;
   muted: boolean;
-  onToggleMute: () => void;
-  onGoHome: () => void;
   onStartShooting: () => void;
-  onGoToPrint: () => void;
 }
 
 type MobileTab = 'seasonal' | 'studio' | 'layout';
@@ -122,12 +119,8 @@ export function CardStudio({
   finishId,
   onFinishChange,
   filterId,
-  canAccessPrint,
   muted,
-  onToggleMute,
-  onGoHome,
   onStartShooting,
-  onGoToPrint,
 }: CardStudioProps) {
   const layout = LAYOUTS[layoutId];
   const geom = getEffectiveLayout(layoutId, finishId);
@@ -140,6 +133,8 @@ export function CardStudio({
   const [mobileTab, setMobileTab] = useState<MobileTab>('seasonal');
 
   const stageRef = useRef<HTMLDivElement | null>(null);
+  const mobileTabBarRef = useRef<HTMLDivElement | null>(null);
+  const mobileTabRect = useSlidingIndicator(mobileTabBarRef, mobileTab);
   const stageSize = useMeasuredSize(stageRef, { width: 320, height: 320 });
 
   const fittedCard = computeFittedSize(
@@ -190,7 +185,7 @@ export function CardStudio({
             <button
               type="button"
               onClick={() => handlePickFinish(id)}
-              className={`flex min-h-[54px] w-full items-center gap-3 rounded-full border px-3.5 py-2 text-left transition-colors cursor-pointer ${
+              className={`flex min-h-[54px] w-full items-center gap-3 rounded-full border px-3.5 py-2 text-left transition-all duration-150 active:scale-[0.98] cursor-pointer ${
                 active
                   ? 'border-[#181715] bg-[#EAE5DA] shadow-[0_2px_0_#181715]'
                   : 'border-[#D6D0C4] bg-[#F4F1EA] hover:border-[#181715]'
@@ -236,7 +231,7 @@ export function CardStudio({
             <button
               type="button"
               onClick={() => handlePickFinish(id)}
-              className={`flex min-h-[44px] w-full items-center gap-2.5 rounded-full border px-3.5 py-2 text-left transition-colors cursor-pointer ${
+              className={`flex min-h-[44px] w-full items-center gap-2.5 rounded-full border px-3.5 py-2 text-left transition-all duration-150 active:scale-[0.98] cursor-pointer ${
                 active
                   ? 'border-[#181715] bg-[#EAE5DA] shadow-[0_2px_0_#181715]'
                   : 'border-[#D6D0C4] bg-[#F4F1EA] hover:border-[#181715]'
@@ -274,7 +269,7 @@ export function CardStudio({
             <button
               type="button"
               onClick={() => handlePickLayout(id)}
-              className={`flex min-h-[50px] w-full items-center gap-2.5 rounded-full border px-4 py-2 text-left transition-colors cursor-pointer ${
+              className={`flex min-h-[50px] w-full items-center gap-2.5 rounded-full border px-4 py-2 text-left transition-all duration-150 active:scale-[0.98] cursor-pointer ${
                 active
                   ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
                   : 'border-[#D6D0C4] bg-[#F4F1EA] text-[#181715] hover:border-[#181715]'
@@ -299,47 +294,36 @@ export function CardStudio({
   );
 
   return (
-    <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden bg-[#F4F1EA] text-[#181715]">
-      <StudioHeader
-        activeStep="select-card"
-        canAccessPrint={canAccessPrint}
-        muted={muted}
-        onToggleMute={onToggleMute}
-        onGoHome={onGoHome}
-        onSelectStep={(step) => {
-          if (step === 'capture') onStartShooting();
-          if (step === 'dispenser' && canAccessPrint) onGoToPrint();
-        }}
-      />
-
-      <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        {/* LIVE PHOTOCARD PREVIEW STAGE (Guaranteed Visible on Mobile & Desktop) */}
-        <section className="relative flex min-h-[250px] flex-1 flex-col items-center justify-center bg-[#EAE5DA]/80 px-4 py-3 lg:w-[50%] lg:p-8">
+    <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+      {/* LIVE PHOTOCARD PREVIEW STAGE (Guaranteed Visible on Mobile & Desktop) */}
+      <section className="relative flex min-h-[250px] flex-1 flex-col items-center justify-center bg-[#EAE5DA]/80 px-4 py-3 lg:w-[50%] lg:p-8">
+        <div
+          ref={stageRef}
+          className="flex h-full w-full flex-1 items-center justify-center"
+        >
+          {/* Mathematically Fitted Interactive Photocard Preview */}
           <div
-            ref={stageRef}
-            className="flex h-full w-full flex-1 items-center justify-center"
+            className="strip-paper-lift relative overflow-hidden rounded-[2px] transition-[width,height,background-color,color] duration-300 ease-out"
+            style={{
+              width: `${fittedCard.width}px`,
+              height: `${fittedCard.height}px`,
+              backgroundColor: finish.paperHex,
+              color: finish.inkHex,
+            }}
           >
-            {/* Mathematically Fitted Interactive Photocard Preview */}
-            <div
-              className="strip-paper-lift relative overflow-hidden rounded-[2px] transition-colors duration-200"
-              style={{
-                width: `${fittedCard.width}px`,
-                height: `${fittedCard.height}px`,
-                backgroundColor: finish.paperHex,
-                color: finish.inkHex,
-              }}
-            >
-              {/* Seasonal decorative inner frame border & foreground 3D photo-overlapping layer */}
-              {finish.seasonalMotif && (
-                <>
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-[2.2%] border"
-                    style={{ borderColor: finish.photoBorderHex }}
-                  />
+            {/* Seasonal decorative inner frame border & foreground 3D photo-overlapping layer */}
+            {finish.seasonalMotif && (
+              <>
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-[2.2%] border transition-colors duration-300"
+                  style={{ borderColor: finish.photoBorderHex }}
+                />
+                <div key={finish.seasonalMotif} className="animate-panel-swap">
                   <SeasonalDepthOverlay motif={finish.seasonalMotif} />
-                </>
-              )}
+                </div>
+              </>
+            )}
 
               {/* Olive Contact Sheet sprocket strip */}
               {finish.hasSprockets && (
@@ -601,9 +585,13 @@ export function CardStudio({
           </div>
         </section>
 
-        {/* MOBILE: Clean 3-Tab Card Selector + Persistent Start Shooting CTA (< lg) */}
+        {/* MOBILE: Clean 3-Tab Card Selector with Sliding Underline + Persistent CTA (< lg) */}
         <section className="flex flex-shrink-0 flex-col border-t border-[#D6D0C4] bg-[#F4F1EA] lg:hidden">
-          <div className="grid grid-cols-3 border-b border-[#D6D0C4]">
+          <div
+            ref={mobileTabBarRef}
+            className="relative grid grid-cols-3 border-b border-[#D6D0C4]"
+          >
+            <SlidingTabUnderline rect={mobileTabRect} />
             {(
               [
                 { id: 'seasonal', label: 'Themes' },
@@ -616,14 +604,13 @@ export function CardStudio({
                 <button
                   key={tab.id}
                   type="button"
+                  data-pill-key={tab.id}
                   onClick={() => {
                     playToggleClick(muted);
                     setMobileTab(tab.id);
                   }}
-                  className={`min-h-[42px] text-xs font-medium transition-colors cursor-pointer ${
-                    active
-                      ? 'border-b-2 border-[#181715] text-[#181715]'
-                      : 'text-[#57534C]'
+                  className={`min-h-[42px] text-xs font-medium transition-colors duration-200 cursor-pointer ${
+                    active ? 'text-[#181715]' : 'text-[#57534C]'
                   }`}
                 >
                   {tab.label}
@@ -633,19 +620,21 @@ export function CardStudio({
           </div>
 
           <div className="h-[148px] overflow-y-auto px-4 py-3 koma-scroll">
-            {mobileTab === 'seasonal' && renderSeasonalButtons()}
-            {mobileTab === 'studio' && renderStudioButtons()}
-            {mobileTab === 'layout' && renderLayoutButtons()}
+            <div key={mobileTab} className="animate-panel-swap">
+              {mobileTab === 'seasonal' && renderSeasonalButtons()}
+              {mobileTab === 'studio' && renderStudioButtons()}
+              {mobileTab === 'layout' && renderLayoutButtons()}
+            </div>
           </div>
 
           <div className="border-t border-[#D6D0C4] bg-[#EAE5DA] px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
             <button
               type="button"
               onClick={onStartShooting}
-              className="tactile-btn flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full border border-[#181715] bg-[#181715] px-6 text-sm font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer"
+              className="group tactile-btn flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full border border-[#181715] bg-[#181715] px-6 text-sm font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer"
             >
               <span>Start Taking Photos</span>
-              <ArrowRight className="h-4 w-4" />
+              <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
             </button>
           </div>
         </section>
@@ -698,14 +687,13 @@ export function CardStudio({
             <button
               type="button"
               onClick={onStartShooting}
-              className="tactile-btn inline-flex min-h-[48px] flex-shrink-0 items-center gap-2.5 rounded-full border border-[#181715] bg-[#181715] px-7 text-sm font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer"
+              className="group tactile-btn inline-flex min-h-[48px] flex-shrink-0 items-center gap-2.5 rounded-full border border-[#181715] bg-[#181715] px-7 text-sm font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer"
             >
               <span>Start Taking Photos</span>
-              <ArrowRight className="h-4 w-4" />
+              <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
             </button>
           </div>
         </aside>
-      </div>
     </div>
   );
 }

@@ -222,6 +222,184 @@
   animation: countdown-punch 920ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
+/* Sliding pill & tab highlight motion (precision analog detent spring) */
+.sliding-indicator-active {
+  transition:
+    transform 300ms cubic-bezier(0.22, 1.06, 0.36, 1),
+    width 300ms cubic-bezier(0.22, 1.06, 0.36, 1),
+    height 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 220ms ease;
+}
+
+/* View & panel editorial transitions */
+@keyframes view-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-view-enter {
+  animation: view-enter 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes panel-swap {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-panel-swap {
+  animation: panel-swap 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes hero-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-hero-rise {
+  animation: hero-rise 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Tactile paper snap when cycling sample photocard themes (alternating keyframes avoid remounting images) */
+@keyframes card-snap-a {
+  0% {
+    transform: rotate(-2deg) scale(0.985);
+  }
+  45% {
+    transform: rotate(-0.8deg) translateY(-3px) scale(1.012);
+  }
+  100% {
+    transform: rotate(-2deg) scale(1);
+  }
+}
+
+@keyframes card-snap-b {
+  0% {
+    transform: rotate(-2deg) scale(0.985);
+  }
+  45% {
+    transform: rotate(-0.8deg) translateY(-3px) scale(1.012);
+  }
+  100% {
+    transform: rotate(-2deg) scale(1);
+  }
+}
+
+.animate-card-snap-a {
+  animation: card-snap-a 300ms cubic-bezier(0.22, 1.08, 0.36, 1);
+}
+
+.animate-card-snap-b {
+  animation: card-snap-b 300ms cubic-bezier(0.22, 1.08, 0.36, 1);
+}
+
+/* Crisp sticker pop-in */
+@keyframes sticker-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.65);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-sticker-pop {
+  animation: sticker-pop 240ms cubic-bezier(0.22, 1.12, 0.36, 1) both;
+}
+
+/* Subtle photo developing entrance when a fresh shot lands in a slot */
+@keyframes shot-develop {
+  0% {
+    opacity: 0.15;
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-shot-develop {
+  animation: shot-develop 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Hover tooltip subtle pop */
+@keyframes tip-pop {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.animate-tip-pop {
+  animation: tip-pop 140ms ease-out both;
+}
+
+/* Smooth collapsible drawer grid transition */
+.drawer-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 200ms ease;
+}
+
+.drawer-collapse.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.drawer-collapse-inner {
+  overflow: hidden;
+  visibility: hidden;
+  transition: visibility 0ms linear 260ms;
+}
+
+.drawer-collapse.is-open .drawer-collapse-inner {
+  visibility: visible;
+  transition: visibility 0ms linear 0ms;
+}
+
+/* Scroll-triggered editorial reveal */
+.reveal-block {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 540ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 540ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.reveal-block.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
 .koma-scroll::-webkit-scrollbar {
   height: 4px;
   width: 4px;
@@ -241,7 +419,28 @@
   .animate-shutter-flash,
   .animate-doodle-tap,
   .animate-doodle-spark,
-  .animate-countdown-punch {
+  .animate-countdown-punch,
+  .animate-view-enter,
+  .animate-panel-swap,
+  .animate-hero-rise,
+  .animate-card-snap-a,
+  .animate-card-snap-b,
+  .animate-sticker-pop,
+  .animate-shot-develop,
+  .animate-tip-pop {
     animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+  }
+
+  .sliding-indicator-active,
+  .drawer-collapse,
+  .reveal-block {
+    transition-duration: 1ms !important;
+    transition-delay: 0ms !important;
+  }
+
+  .reveal-block {
+    opacity: 1;
+    transform: none;
   }
 }

@@ -30,6 +30,7 @@ const SAMPLE_PHOTOS = [
 export function SampleStrip() {
   const [finishIdx, setFinishIdx] = useState(0);
   const [hasInteracted, setHasInteracted] = useState(false);
+  const [snapTick, setSnapTick] = useState(0);
 
   const finishId = SAMPLE_FINISHES[finishIdx];
   const finish = PAPER_FINISHES[finishId];
@@ -37,6 +38,7 @@ export function SampleStrip() {
   const cycleFinish = () => {
     playToggleClick(false, true);
     setHasInteracted(true);
+    setSnapTick((t) => t + 1);
     setFinishIdx((i) => (i + 1) % SAMPLE_FINISHES.length);
   };
 
@@ -53,7 +55,13 @@ export function SampleStrip() {
         type="button"
         onClick={cycleFinish}
         aria-label={`Tap to preview photocard finish (currently ${finish.label})`}
-        className="group relative z-10 w-[184px] sm:w-[222px] lg:w-[240px] -rotate-2 rounded-[2px] p-2.5 pb-3.5 sm:p-3 sm:pb-4 text-left transition-transform duration-300 ease-out hover:-rotate-1 hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#181715] strip-paper-lift cursor-pointer"
+        className={`group relative z-10 w-[184px] sm:w-[222px] lg:w-[240px] -rotate-2 rounded-[2px] p-2.5 pb-3.5 sm:p-3 sm:pb-4 text-left transition-[transform,background-color,color] duration-300 ease-out hover:-rotate-1 hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#181715] strip-paper-lift cursor-pointer ${
+          snapTick === 0
+            ? ''
+            : snapTick % 2 === 1
+              ? 'animate-card-snap-a'
+              : 'animate-card-snap-b'
+        }`}
         style={{
           backgroundColor: finish.paperHex,
           color: finish.inkHex,
@@ -86,7 +94,9 @@ export function SampleStrip() {
 
         {/* 3D Foreground Seasonal Depth Overlay overlapping the photo corners */}
         {finish.seasonalMotif && (
-          <SeasonalDepthOverlay motif={finish.seasonalMotif} />
+          <div key={finish.seasonalMotif} className="animate-panel-swap">
+            <SeasonalDepthOverlay motif={finish.seasonalMotif} />
+          </div>
         )}
 
         <div className="relative z-10 space-y-1.5 sm:space-y-2">
