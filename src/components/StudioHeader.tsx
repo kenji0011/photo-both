@@ -14,22 +14,19 @@ interface StudioHeaderProps {
   onSelectStep: (step: StudioStep) => void;
 }
 
-const STEPS: { id: StudioStep; num: string; label: string; tip: string }[] = [
+const STEPS: { id: StudioStep; label: string; tip: string }[] = [
   {
     id: 'select-card',
-    num: '1',
     label: 'Card',
     tip: 'Pick your photocard design, format, and live film stock',
   },
   {
     id: 'capture',
-    num: '2',
     label: 'Shoot',
     tip: 'Take your photos or upload images from your device',
   },
   {
     id: 'dispenser',
-    num: '3',
     label: 'Print',
     tip: 'Customize captions, stamps, and export PNG, GIF, or 9:16 Story',
   },
@@ -88,7 +85,7 @@ export function StudioHeader({
                 }}
                 disabled={disabled || isLocked}
                 aria-current={isActive ? 'step' : undefined}
-                className={`inline-flex min-h-[32px] items-center gap-1 rounded-full px-3 text-xs font-medium transition-colors sm:px-4 sm:text-[13px] ${
+                className={`inline-flex min-h-[32px] items-center rounded-full px-3.5 text-xs font-medium transition-colors sm:px-4 sm:text-[13px] ${
                   isActive
                     ? 'bg-[#181715] text-[#F4F1EA] cursor-pointer'
                     : isLocked
@@ -96,9 +93,6 @@ export function StudioHeader({
                       : 'text-[#57534C] hover:text-[#181715] cursor-pointer'
                 }`}
               >
-                <span className="font-mono text-[11px] opacity-70">
-                  {step.num}.
-                </span>
                 <span>{step.label}</span>
               </button>
             </HoverTip>
