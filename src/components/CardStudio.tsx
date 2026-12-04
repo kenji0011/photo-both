@@ -26,6 +26,7 @@ import type {
   LayoutId,
   PaperFinishId,
 } from '../types/booth';
+import { HoverTip } from './HoverTip';
 import { StudioHeader } from './StudioHeader';
 
 interface CardStudioProps {
@@ -152,36 +153,41 @@ export function CardStudio({
         const preset = PAPER_FINISHES[id];
         const active = finishId === id;
         return (
-          <button
+          <HoverTip
             key={id}
-            type="button"
-            onClick={() => onFinishChange(id)}
-            className={`flex min-h-[54px] items-center gap-3 rounded-[3px] border px-3 py-2 text-left transition-colors cursor-pointer ${
-              active
-                ? 'border-[#181715] bg-[#EAE5DA] shadow-[0_2px_0_#181715]'
-                : 'border-[#D6D0C4] bg-[#F4F1EA] hover:border-[#181715]'
-            }`}
+            text={`${preset.label} — ${preset.tagline}`}
+            className="flex w-full"
           >
-            <span
-              className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-[2px] border border-[#181715]/20"
-              style={{
-                backgroundColor: preset.paperHex,
-                color: preset.accentHex,
-              }}
+            <button
+              type="button"
+              onClick={() => onFinishChange(id)}
+              className={`flex min-h-[54px] w-full items-center gap-3 rounded-[3px] border px-3 py-2 text-left transition-colors cursor-pointer ${
+                active
+                  ? 'border-[#181715] bg-[#EAE5DA] shadow-[0_2px_0_#181715]'
+                  : 'border-[#D6D0C4] bg-[#F4F1EA] hover:border-[#181715]'
+              }`}
             >
-              {preset.seasonalMotif && (
-                <SeasonalIcon motif={preset.seasonalMotif} />
-              )}
-            </span>
-            <div className="min-w-0">
-              <div className="truncate text-[13px] font-medium text-[#181715]">
-                {preset.shortLabel}
+              <span
+                className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-[2px] border border-[#181715]/20"
+                style={{
+                  backgroundColor: preset.paperHex,
+                  color: preset.accentHex,
+                }}
+              >
+                {preset.seasonalMotif && (
+                  <SeasonalIcon motif={preset.seasonalMotif} />
+                )}
+              </span>
+              <div className="min-w-0">
+                <div className="truncate text-[13px] font-medium text-[#181715]">
+                  {preset.shortLabel}
+                </div>
+                <div className="truncate text-[11px] text-[#57534C]">
+                  {preset.tagline}
+                </div>
               </div>
-              <div className="truncate text-[11px] text-[#57534C]">
-                {preset.tagline}
-              </div>
-            </div>
-          </button>
+            </button>
+          </HoverTip>
         );
       })}
     </div>
@@ -193,28 +199,33 @@ export function CardStudio({
         const preset = PAPER_FINISHES[id];
         const active = finishId === id;
         return (
-          <button
+          <HoverTip
             key={id}
-            type="button"
-            onClick={() => onFinishChange(id)}
-            className={`flex min-h-[44px] items-center gap-2.5 rounded-[3px] border px-2.5 py-2 text-left transition-colors cursor-pointer ${
-              active
-                ? 'border-[#181715] bg-[#EAE5DA] shadow-[0_2px_0_#181715]'
-                : 'border-[#D6D0C4] bg-[#F4F1EA] hover:border-[#181715]'
-            }`}
+            text={`${preset.label} — ${preset.tagline}`}
+            className="flex w-full"
           >
-            <span
-              className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-[2px] border border-[#181715]/25"
-              style={{ backgroundColor: preset.paperHex }}
+            <button
+              type="button"
+              onClick={() => onFinishChange(id)}
+              className={`flex min-h-[44px] w-full items-center gap-2.5 rounded-[3px] border px-2.5 py-2 text-left transition-colors cursor-pointer ${
+                active
+                  ? 'border-[#181715] bg-[#EAE5DA] shadow-[0_2px_0_#181715]'
+                  : 'border-[#D6D0C4] bg-[#F4F1EA] hover:border-[#181715]'
+              }`}
             >
-              {preset.hasSprockets && (
-                <span className="h-2.5 w-1 bg-[#121410]" />
-              )}
-            </span>
-            <span className="truncate text-xs font-medium text-[#181715]">
-              {preset.shortLabel}
-            </span>
-          </button>
+              <span
+                className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-[2px] border border-[#181715]/25"
+                style={{ backgroundColor: preset.paperHex }}
+              >
+                {preset.hasSprockets && (
+                  <span className="h-2.5 w-1 bg-[#121410]" />
+                )}
+              </span>
+              <span className="truncate text-xs font-medium text-[#181715]">
+                {preset.shortLabel}
+              </span>
+            </button>
+          </HoverTip>
         );
       })}
     </div>
@@ -226,28 +237,33 @@ export function CardStudio({
         const def = LAYOUTS[id];
         const active = layoutId === id;
         return (
-          <button
+          <HoverTip
             key={id}
-            type="button"
-            onClick={() => onLayoutChange(id)}
-            className={`flex min-h-[50px] items-center gap-2.5 rounded-[3px] border px-3 py-2 text-left transition-colors cursor-pointer ${
-              active
-                ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
-                : 'border-[#D6D0C4] bg-[#F4F1EA] text-[#181715] hover:border-[#181715]'
-            }`}
+            text={def.description}
+            className="flex w-full"
           >
-            <LayoutMiniIcon layoutId={id} />
-            <div className="min-w-0">
-              <div className="truncate text-xs font-medium">{def.shortLabel}</div>
-              <div
-                className={`text-[11px] ${
-                  active ? 'text-[#F4F1EA]/70' : 'text-[#57534C]'
-                }`}
-              >
-                {def.slotCount} {def.slotCount === 1 ? 'shot' : 'shots'}
+            <button
+              type="button"
+              onClick={() => onLayoutChange(id)}
+              className={`flex min-h-[50px] w-full items-center gap-2.5 rounded-[3px] border px-3 py-2 text-left transition-colors cursor-pointer ${
+                active
+                  ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
+                  : 'border-[#D6D0C4] bg-[#F4F1EA] text-[#181715] hover:border-[#181715]'
+              }`}
+            >
+              <LayoutMiniIcon layoutId={id} />
+              <div className="min-w-0">
+                <div className="truncate text-xs font-medium">{def.shortLabel}</div>
+                <div
+                  className={`text-[11px] ${
+                    active ? 'text-[#F4F1EA]/70' : 'text-[#57534C]'
+                  }`}
+                >
+                  {def.slotCount} {def.slotCount === 1 ? 'shot' : 'shots'}
+                </div>
               </div>
-            </div>
-          </button>
+            </button>
+          </HoverTip>
         );
       })}
     </div>
@@ -259,18 +275,19 @@ export function CardStudio({
         const preset = FILM_FILTERS[id];
         const active = filterId === id;
         return (
-          <button
-            key={id}
-            type="button"
-            onClick={() => onFilterChange(id)}
-            className={`min-h-[38px] rounded-[3px] border px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-              active
-                ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
-                : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#181715] hover:border-[#181715]'
-            }`}
-          >
-            {preset.label}
-          </button>
+          <HoverTip key={id} text={preset.description}>
+            <button
+              type="button"
+              onClick={() => onFilterChange(id)}
+              className={`min-h-[38px] rounded-[3px] border px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                active
+                  ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
+                  : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#181715] hover:border-[#181715]'
+              }`}
+            >
+              {preset.label}
+            </button>
+          </HoverTip>
         );
       })}
     </div>
@@ -495,49 +512,59 @@ export function CardStudio({
           <div className="absolute right-3 bottom-3 flex items-center gap-1.5 sm:right-5 sm:bottom-5">
             {camPreviewOn && cameraStatus === 'ready' && (
               <>
-                <button
-                  type="button"
-                  onClick={() => setIsMirrored((m) => !m)}
-                  aria-label="Mirror camera preview"
-                  title="Mirror preview"
-                  className={`inline-flex h-9 w-9 items-center justify-center rounded-full border transition-colors cursor-pointer ${
-                    isMirrored
-                      ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
-                      : 'border-[#D6D0C4] bg-[#F4F1EA] text-[#181715]'
-                  }`}
-                >
-                  <FlipHorizontal2 className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={handleToggleFacing}
-                  aria-label="Flip front or rear camera"
-                  title="Flip camera"
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#D6D0C4] bg-[#F4F1EA] text-[#181715] hover:border-[#181715] cursor-pointer"
-                >
-                  <SwitchCamera className="h-4 w-4" />
-                </button>
+                <HoverTip text={isMirrored ? 'Mirror preview is on' : 'Mirror preview is off'}>
+                  <button
+                    type="button"
+                    onClick={() => setIsMirrored((m) => !m)}
+                    aria-label="Mirror camera preview"
+                    className={`inline-flex h-9 w-9 items-center justify-center rounded-full border transition-colors cursor-pointer ${
+                      isMirrored
+                        ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
+                        : 'border-[#D6D0C4] bg-[#F4F1EA] text-[#181715]'
+                    }`}
+                  >
+                    <FlipHorizontal2 className="h-4 w-4" />
+                  </button>
+                </HoverTip>
+                <HoverTip text="Switch between front and rear camera">
+                  <button
+                    type="button"
+                    onClick={handleToggleFacing}
+                    aria-label="Flip front or rear camera"
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#D6D0C4] bg-[#F4F1EA] text-[#181715] hover:border-[#181715] cursor-pointer"
+                  >
+                    <SwitchCamera className="h-4 w-4" />
+                  </button>
+                </HoverTip>
               </>
             )}
 
-            <button
-              type="button"
-              onClick={() => setCamPreviewOn((v) => !v)}
-              aria-label={camPreviewOn ? 'Hide live camera preview' : 'Show live camera preview'}
-              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#D6D0C4] bg-[#F4F1EA] px-3 text-xs font-medium text-[#181715] hover:border-[#181715] cursor-pointer"
+            <HoverTip
+              text={
+                camPreviewOn
+                  ? 'Pause live camera inside the card preview'
+                  : 'Turn on live camera preview inside your photocard'
+              }
             >
-              {camPreviewOn ? (
-                <>
-                  <CameraOff className="h-3.5 w-3.5 text-[#57534C]" />
-                  <span className="hidden sm:inline">Pause Cam</span>
-                </>
-              ) : (
-                <>
-                  <Camera className="h-3.5 w-3.5 text-[#D9381E]" />
-                  <span>Live Preview</span>
-                </>
-              )}
-            </button>
+              <button
+                type="button"
+                onClick={() => setCamPreviewOn((v) => !v)}
+                aria-label={camPreviewOn ? 'Hide live camera preview' : 'Show live camera preview'}
+                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#D6D0C4] bg-[#F4F1EA] px-3 text-xs font-medium text-[#181715] hover:border-[#181715] cursor-pointer"
+              >
+                {camPreviewOn ? (
+                  <>
+                    <CameraOff className="h-3.5 w-3.5 text-[#57534C]" />
+                    <span className="hidden sm:inline">Pause Cam</span>
+                  </>
+                ) : (
+                  <>
+                    <Camera className="h-3.5 w-3.5 text-[#D9381E]" />
+                    <span>Live Preview</span>
+                  </>
+                )}
+              </button>
+            </HoverTip>
           </div>
         </section>
 

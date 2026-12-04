@@ -31,6 +31,7 @@ import type {
   PaperFinishId,
   TimerMode,
 } from '../types/booth';
+import { HoverTip } from './HoverTip';
 import { StudioHeader } from './StudioHeader';
 
 interface CaptureBoothProps {
@@ -48,10 +49,10 @@ interface CaptureBoothProps {
   onProceedToDispenser: () => void;
 }
 
-const TIMER_OPTIONS: { value: TimerMode; label: string }[] = [
-  { value: 3, label: '3s' },
-  { value: 5, label: '5s' },
-  { value: 0, label: 'Manual' },
+const TIMER_OPTIONS: { value: TimerMode; label: string; tip: string }[] = [
+  { value: 3, label: '3s', tip: '3-second countdown before each automatic shot' },
+  { value: 5, label: '5s', tip: '5-second countdown with extra time for group poses' },
+  { value: 0, label: 'Manual', tip: 'Snap one frame each time you click the shutter' },
 ];
 
 const POSE_CUES = [
@@ -565,42 +566,51 @@ export function CaptureBooth({
                   )}
 
                   <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => setIsMirrored((m) => !m)}
-                      disabled={isCapturing}
-                      aria-label={`Mirror camera (${isMirrored ? 'on' : 'off'})`}
-                      title={`Mirror: ${isMirrored ? 'On' : 'Off'}`}
-                      className={`inline-flex h-9 w-9 items-center justify-center rounded-full border transition-colors cursor-pointer disabled:opacity-40 ${
+                    <HoverTip
+                      text={
                         isMirrored
-                          ? 'border-[#F4F1EA]/70 bg-[#161513]/80 text-[#F4F1EA]'
-                          : 'border-[#F4F1EA]/25 bg-[#161513]/65 text-[#F4F1EA]/55 hover:text-[#F4F1EA]'
-                      }`}
+                          ? 'Mirror is on (selfie view applied to preview & print)'
+                          : 'Mirror is off (true un-flipped camera view)'
+                      }
                     >
-                      <FlipHorizontal2 className="h-4 w-4" strokeWidth={1.75} />
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => setIsMirrored((m) => !m)}
+                        disabled={isCapturing}
+                        aria-label={`Mirror camera (${isMirrored ? 'on' : 'off'})`}
+                        className={`inline-flex h-9 w-9 items-center justify-center rounded-full border transition-colors cursor-pointer disabled:opacity-40 ${
+                          isMirrored
+                            ? 'border-[#F4F1EA]/70 bg-[#161513]/80 text-[#F4F1EA]'
+                            : 'border-[#F4F1EA]/25 bg-[#161513]/65 text-[#F4F1EA]/55 hover:text-[#F4F1EA]'
+                        }`}
+                      >
+                        <FlipHorizontal2 className="h-4 w-4" strokeWidth={1.75} />
+                      </button>
+                    </HoverTip>
 
-                    <button
-                      type="button"
-                      onClick={handleToggleFacing}
-                      disabled={isCapturing}
-                      aria-label="Flip front and rear camera"
-                      title="Flip camera"
-                      className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#F4F1EA]/25 bg-[#161513]/75 text-[#F4F1EA] transition-colors hover:border-[#F4F1EA]/70 cursor-pointer disabled:opacity-40"
-                    >
-                      <SwitchCamera className="h-4 w-4" strokeWidth={1.75} />
-                    </button>
+                    <HoverTip text="Switch between front and rear camera">
+                      <button
+                        type="button"
+                        onClick={handleToggleFacing}
+                        disabled={isCapturing}
+                        aria-label="Flip front and rear camera"
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#F4F1EA]/25 bg-[#161513]/75 text-[#F4F1EA] transition-colors hover:border-[#F4F1EA]/70 cursor-pointer disabled:opacity-40"
+                      >
+                        <SwitchCamera className="h-4 w-4" strokeWidth={1.75} />
+                      </button>
+                    </HoverTip>
 
-                    <button
-                      type="button"
-                      onClick={() => fileInputRef.current?.click()}
-                      disabled={isCapturing || isUploading}
-                      aria-label="Upload photos from device"
-                      title="Upload photos"
-                      className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#F4F1EA]/25 bg-[#161513]/75 text-[#F4F1EA] transition-colors hover:border-[#F4F1EA]/70 cursor-pointer disabled:opacity-40"
-                    >
-                      <Upload className="h-4 w-4" strokeWidth={1.75} />
-                    </button>
+                    <HoverTip text="Upload existing photos from your device instead of shooting">
+                      <button
+                        type="button"
+                        onClick={() => fileInputRef.current?.click()}
+                        disabled={isCapturing || isUploading}
+                        aria-label="Upload photos from device"
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#F4F1EA]/25 bg-[#161513]/75 text-[#F4F1EA] transition-colors hover:border-[#F4F1EA]/70 cursor-pointer disabled:opacity-40"
+                      >
+                        <Upload className="h-4 w-4" strokeWidth={1.75} />
+                      </button>
+                    </HoverTip>
                   </div>
                 </div>
               )}
@@ -933,18 +943,19 @@ export function CaptureBooth({
                   const f = FILM_FILTERS[id];
                   const active = id === filterId;
                   return (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => onFilterChange(id)}
-                      className={`min-h-[34px] rounded-[3px] border px-3 text-xs font-medium transition-colors cursor-pointer ${
-                        active
-                          ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
-                          : 'border-[#D6D0C4] bg-[#F4F1EA] text-[#181715] hover:border-[#181715]'
-                      }`}
-                    >
-                      {f.label}
-                    </button>
+                    <HoverTip key={id} text={f.description}>
+                      <button
+                        type="button"
+                        onClick={() => onFilterChange(id)}
+                        className={`min-h-[34px] rounded-[3px] border px-3 text-xs font-medium transition-colors cursor-pointer ${
+                          active
+                            ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
+                            : 'border-[#D6D0C4] bg-[#F4F1EA] text-[#181715] hover:border-[#181715]'
+                        }`}
+                      >
+                        {f.label}
+                      </button>
+                    </HoverTip>
                   );
                 })}
               </div>
@@ -955,41 +966,43 @@ export function CaptureBooth({
                   {TIMER_OPTIONS.map((opt) => {
                     const active = timerMode === opt.value;
                     return (
-                      <button
-                        key={opt.label}
-                        type="button"
-                        onClick={() => setTimerMode(opt.value)}
-                        disabled={isCapturing}
-                        className={`min-h-[34px] px-3 text-xs font-medium transition-colors cursor-pointer disabled:opacity-45 ${
-                          active
-                            ? 'bg-[#181715] text-[#F4F1EA]'
-                            : 'text-[#57534C] hover:text-[#181715]'
-                        }`}
-                      >
-                        {opt.label}
-                      </button>
+                      <HoverTip key={opt.label} text={opt.tip}>
+                        <button
+                          type="button"
+                          onClick={() => setTimerMode(opt.value)}
+                          disabled={isCapturing}
+                          className={`min-h-[34px] px-3 text-xs font-medium transition-colors cursor-pointer disabled:opacity-45 ${
+                            active
+                              ? 'bg-[#181715] text-[#F4F1EA]'
+                              : 'text-[#57534C] hover:text-[#181715]'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      </HoverTip>
                     );
                   })}
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => setLiveBurstEnabled((v) => !v)}
-                  disabled={isCapturing}
-                  title="Record a 1.5s Live Photo burst right before every snap"
-                  className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors cursor-pointer disabled:opacity-45 ${
-                    liveBurstEnabled
-                      ? 'border-[#181715] bg-[#F4F1EA] text-[#181715]'
-                      : 'border-[#D6D0C4] bg-transparent text-[#57534C]'
-                  }`}
-                >
-                  <span
-                    className={`h-2 w-2 rounded-full ${
-                      liveBurstEnabled ? 'bg-[#D9381E]' : 'bg-[#57534C]/40'
+                <HoverTip text="Records a 1.5-second motion burst right before each snap for Animated GIF & Story exports">
+                  <button
+                    type="button"
+                    onClick={() => setLiveBurstEnabled((v) => !v)}
+                    disabled={isCapturing}
+                    className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors cursor-pointer disabled:opacity-45 ${
+                      liveBurstEnabled
+                        ? 'border-[#181715] bg-[#F4F1EA] text-[#181715]'
+                        : 'border-[#D6D0C4] bg-transparent text-[#57534C]'
                     }`}
-                  />
-                  <span>Live 1.5s</span>
-                </button>
+                  >
+                    <span
+                      className={`h-2 w-2 rounded-full ${
+                        liveBurstEnabled ? 'bg-[#D9381E]' : 'bg-[#57534C]/40'
+                      }`}
+                    />
+                    <span>Live 1.5s</span>
+                  </button>
+                </HoverTip>
               </div>
             </div>
 

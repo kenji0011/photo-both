@@ -73,6 +73,7 @@ export interface LayoutDefinition {
   id: LayoutId;
   label: string;
   shortLabel: string;
+  description: string;
   slotCount: number;
   /** Aspect ratio of each individual frame (width / height) */
   slotAspect: number;

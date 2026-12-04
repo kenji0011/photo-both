@@ -1,4 +1,5 @@
 import { ArrowRight } from 'lucide-react';
+import { HoverTip } from './HoverTip';
 import { SampleStrip } from './SampleStrip';
 
 interface KioskEntranceProps {
@@ -49,34 +50,18 @@ const HERITAGE_NOTES = [
 export function KioskEntrance({ onEnter }: KioskEntranceProps) {
   return (
     <div className="relative flex min-h-[100dvh] w-full flex-col bg-[#F4F1EA] text-[#181715]">
-      {/* Minimal Top Bar */}
+      {/* Minimal Brand Header */}
       <header className="border-b border-[#D6D0C4] bg-[#F4F1EA]">
-        <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between px-5 sm:px-8">
+        <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-center px-5 sm:justify-start sm:px-8">
           <span className="font-editorial text-2xl leading-none text-[#181715]">
             KOMA <span className="italic">Booth</span>
           </span>
-          <button
-            type="button"
-            onClick={onEnter}
-            className="tactile-btn inline-flex min-h-[38px] items-center gap-2 rounded-[3px] border border-[#181715] bg-[#181715] px-4 text-xs font-medium tracking-wide text-[#F4F1EA] hover:bg-[#262421] cursor-pointer"
-          >
-            <span>Open Booth</span>
-            <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
-          </button>
         </div>
       </header>
 
       {/* Hero Section */}
-      <section className="mx-auto flex w-full max-w-5xl flex-col items-center justify-between gap-10 px-6 py-12 sm:py-16 lg:flex-row lg:gap-16 lg:px-8 lg:py-20">
+      <section className="mx-auto flex w-full max-w-5xl flex-col items-center justify-between gap-10 px-5 py-10 sm:px-6 sm:py-16 lg:flex-row lg:gap-16 lg:px-8 lg:py-20">
         <div className="flex max-w-lg flex-col items-center text-center lg:items-start lg:text-left">
-          <div className="mb-4 inline-flex items-center gap-2 font-mono text-xs uppercase tracking-[0.16em] text-[#57534C]">
-            <span
-              aria-hidden="true"
-              className="inline-block h-2 w-2 rounded-full bg-[#D9381E]"
-            />
-            <span>Analog Digital Self-Portrait Kiosk</span>
-          </div>
-
           <h1 className="font-editorial text-[62px] leading-[0.92] font-normal tracking-tight text-[#181715] sm:text-[78px] lg:text-[88px]">
             KOMA <span className="italic">Booth</span>
           </h1>
@@ -88,21 +73,26 @@ export function KioskEntrance({ onEnter }: KioskEntranceProps) {
             prints—processed 100% locally on your device.
           </p>
 
-          <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row">
-            <button
-              type="button"
-              onClick={onEnter}
-              className="tactile-btn inline-flex min-h-[50px] items-center justify-center gap-3 rounded-[3px] border border-[#181715] bg-[#181715] px-8 py-3.5 text-sm font-medium tracking-wide text-[#F4F1EA] hover:bg-[#262421] cursor-pointer"
-            >
-              <span>Choose Your Photocard</span>
-              <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
-            </button>
-            <a
-              href="#story"
-              className="inline-flex min-h-[50px] items-center justify-center rounded-[3px] border border-[#D6D0C4] bg-[#EAE5DA] px-6 text-sm font-medium text-[#181715] transition-colors hover:border-[#181715]"
-            >
-              Read Our Story
-            </a>
+          <div className="mt-7 flex w-full flex-row items-center justify-center gap-2.5 sm:mt-8 sm:w-auto sm:gap-3 lg:justify-start">
+            <HoverTip text="Pick your photocard design and test it live with your camera">
+              <button
+                type="button"
+                onClick={onEnter}
+                className="tactile-btn inline-flex min-h-[48px] items-center justify-center gap-2 whitespace-nowrap rounded-[3px] border border-[#181715] bg-[#181715] px-4 py-3 text-[13px] font-medium tracking-wide text-[#F4F1EA] hover:bg-[#262421] cursor-pointer sm:min-h-[50px] sm:gap-3 sm:px-7 sm:text-sm"
+              >
+                <span>Choose Your Photocard</span>
+                <ArrowRight className="h-4 w-4 flex-shrink-0" strokeWidth={1.75} />
+              </button>
+            </HoverTip>
+
+            <HoverTip text="Learn about KOMA Booth's analog inspiration and how it works">
+              <a
+                href="#story"
+                className="inline-flex min-h-[48px] items-center justify-center whitespace-nowrap rounded-[3px] border border-[#D6D0C4] bg-[#EAE5DA] px-4 text-[13px] font-medium text-[#181715] transition-colors hover:border-[#181715] sm:min-h-[50px] sm:px-6 sm:text-sm"
+              >
+                Read Our Story
+              </a>
+            </HoverTip>
           </div>
         </div>
 

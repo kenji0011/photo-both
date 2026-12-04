@@ -46,6 +46,7 @@ import type {
   LayoutId,
   StampId,
 } from '../types/booth';
+import { HoverTip } from './HoverTip';
 import { StudioHeader } from './StudioHeader';
 
 interface PrintDispenserProps {
@@ -62,12 +63,12 @@ interface PrintDispenserProps {
 
 type MobileDeskTab = 'card' | 'film' | 'detail' | 'save';
 
-const STAMP_ITEMS: { id: StampId; label: string }[] = [
-  { id: 'tape', label: 'Tape' },
-  { id: 'star', label: 'Star' },
-  { id: 'heart', label: 'Heart' },
-  { id: 'sparkle', label: 'Sparkle' },
-  { id: 'approved', label: 'Approved' },
+const STAMP_ITEMS: { id: StampId; label: string; tip: string }[] = [
+  { id: 'tape', label: 'Tape', tip: 'Translucent matte masking tape pinned along the top edge' },
+  { id: 'star', label: 'Star', tip: 'Minimalist four-point ink star on the footer margin' },
+  { id: 'heart', label: 'Heart', tip: 'Fine editorial heart outline tucked near the footer' },
+  { id: 'sparkle', label: 'Sparkle', tip: 'Delicate twin geometric sparkles in the top corner' },
+  { id: 'approved', label: 'Approved', tip: 'Tilted vermilion rubber-ink studio approval stamp' },
 ];
 
 interface DecodedPreviewStore {
@@ -426,31 +427,36 @@ export function PrintDispenser({
             const preset = PAPER_FINISHES[id];
             const active = options.finish === id;
             return (
-              <button
+              <HoverTip
                 key={id}
-                type="button"
-                onClick={() => onChangeOptions({ finish: id })}
-                className={`flex min-h-[40px] items-center gap-2 rounded-[3px] border px-2.5 py-1.5 text-left transition-colors cursor-pointer ${
-                  active
-                    ? 'border-[#181715] bg-[#EAE5DA] shadow-[0_1.5px_0_#181715]'
-                    : 'border-[#D6D0C4] bg-[#F4F1EA] hover:border-[#181715]'
-                }`}
+                text={`${preset.label} — ${preset.tagline}`}
+                className="flex w-full"
               >
-                <span
-                  className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-[2px] border border-[#181715]/20"
-                  style={{
-                    backgroundColor: preset.paperHex,
-                    color: preset.accentHex,
-                  }}
+                <button
+                  type="button"
+                  onClick={() => onChangeOptions({ finish: id })}
+                  className={`flex min-h-[40px] w-full items-center gap-2 rounded-[3px] border px-2.5 py-1.5 text-left transition-colors cursor-pointer ${
+                    active
+                      ? 'border-[#181715] bg-[#EAE5DA] shadow-[0_1.5px_0_#181715]'
+                      : 'border-[#D6D0C4] bg-[#F4F1EA] hover:border-[#181715]'
+                  }`}
                 >
-                  {preset.seasonalMotif && (
-                    <SeasonalIcon motif={preset.seasonalMotif} />
-                  )}
-                </span>
-                <span className="truncate text-xs font-medium text-[#181715]">
-                  {preset.shortLabel}
-                </span>
-              </button>
+                  <span
+                    className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-[2px] border border-[#181715]/20"
+                    style={{
+                      backgroundColor: preset.paperHex,
+                      color: preset.accentHex,
+                    }}
+                  >
+                    {preset.seasonalMotif && (
+                      <SeasonalIcon motif={preset.seasonalMotif} />
+                    )}
+                  </span>
+                  <span className="truncate text-xs font-medium text-[#181715]">
+                    {preset.shortLabel}
+                  </span>
+                </button>
+              </HoverTip>
             );
           })}
         </div>
@@ -465,28 +471,33 @@ export function PrintDispenser({
             const preset = PAPER_FINISHES[id];
             const active = options.finish === id;
             return (
-              <button
+              <HoverTip
                 key={id}
-                type="button"
-                onClick={() => onChangeOptions({ finish: id })}
-                className={`flex min-h-[40px] items-center gap-2 rounded-[3px] border px-2.5 py-1.5 text-left transition-colors cursor-pointer ${
-                  active
-                    ? 'border-[#181715] bg-[#EAE5DA] shadow-[0_1.5px_0_#181715]'
-                    : 'border-[#D6D0C4] bg-[#F4F1EA] hover:border-[#181715]'
-                }`}
+                text={`${preset.label} — ${preset.tagline}`}
+                className="flex w-full"
               >
-                <span
-                  className="flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-[2px] border border-[#181715]/25"
-                  style={{ backgroundColor: preset.paperHex }}
+                <button
+                  type="button"
+                  onClick={() => onChangeOptions({ finish: id })}
+                  className={`flex min-h-[40px] w-full items-center gap-2 rounded-[3px] border px-2.5 py-1.5 text-left transition-colors cursor-pointer ${
+                    active
+                      ? 'border-[#181715] bg-[#EAE5DA] shadow-[0_1.5px_0_#181715]'
+                      : 'border-[#D6D0C4] bg-[#F4F1EA] hover:border-[#181715]'
+                  }`}
                 >
-                  {preset.hasSprockets && (
-                    <span className="h-2 w-0.5 bg-[#121410]" />
-                  )}
-                </span>
-                <span className="truncate text-xs font-medium text-[#181715]">
-                  {preset.shortLabel}
-                </span>
-              </button>
+                  <span
+                    className="flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-[2px] border border-[#181715]/25"
+                    style={{ backgroundColor: preset.paperHex }}
+                  >
+                    {preset.hasSprockets && (
+                      <span className="h-2 w-0.5 bg-[#121410]" />
+                    )}
+                  </span>
+                  <span className="truncate text-xs font-medium text-[#181715]">
+                    {preset.shortLabel}
+                  </span>
+                </button>
+              </HoverTip>
             );
           })}
         </div>
@@ -501,48 +512,53 @@ export function PrintDispenser({
           const preset = FILM_FILTERS[id];
           const active = options.filter === id;
           return (
-            <button
-              key={id}
-              type="button"
-              onClick={() => onChangeOptions({ filter: id })}
-              className={`min-h-[36px] rounded-[3px] border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                active
-                  ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
-                  : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#181715] hover:border-[#181715]'
-              }`}
-            >
-              {preset.label}
-            </button>
+            <HoverTip key={id} text={preset.description}>
+              <button
+                type="button"
+                onClick={() => onChangeOptions({ filter: id })}
+                className={`min-h-[36px] rounded-[3px] border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                  active
+                    ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
+                    : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#181715] hover:border-[#181715]'
+                }`}
+              >
+                {preset.label}
+              </button>
+            </HoverTip>
           );
         })}
       </div>
 
       <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          onClick={() => onChangeOptions({ filmGrain: !options.filmGrain })}
-          className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium cursor-pointer ${
-            options.filmGrain
-              ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
-              : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#57534C]'
-          }`}
-        >
-          {options.filmGrain && <Check className="h-3.5 w-3.5" />}
-          <span>Film Grain</span>
-        </button>
+        <HoverTip text="Adds fine 35mm analog grain across every photo frame">
+          <button
+            type="button"
+            onClick={() => onChangeOptions({ filmGrain: !options.filmGrain })}
+            className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium cursor-pointer ${
+              options.filmGrain
+                ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
+                : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#57534C]'
+            }`}
+          >
+            {options.filmGrain && <Check className="h-3.5 w-3.5" />}
+            <span>Film Grain</span>
+          </button>
+        </HoverTip>
 
-        <button
-          type="button"
-          onClick={() => onChangeOptions({ lightDust: !options.lightDust })}
-          className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium cursor-pointer ${
-            options.lightDust
-              ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
-              : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#57534C]'
-          }`}
-        >
-          {options.lightDust && <Check className="h-3.5 w-3.5" />}
-          <span>Light Dust</span>
-        </button>
+        <HoverTip text="Adds subtle scanned negative specks and hairline dust">
+          <button
+            type="button"
+            onClick={() => onChangeOptions({ lightDust: !options.lightDust })}
+            className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium cursor-pointer ${
+              options.lightDust
+                ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
+                : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#57534C]'
+            }`}
+          >
+            {options.lightDust && <Check className="h-3.5 w-3.5" />}
+            <span>Light Dust</span>
+          </button>
+        </HoverTip>
       </div>
     </div>
   );
@@ -561,80 +577,89 @@ export function PrintDispenser({
       />
 
       <div className="flex flex-wrap items-center gap-1.5">
-        <button
-          type="button"
-          onClick={() =>
-            onChangeOptions({ showDateStamp: !options.showDateStamp })
-          }
-          className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3 text-xs font-medium cursor-pointer ${
-            options.showDateStamp
-              ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
-              : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#57534C]'
-          }`}
-        >
-          {options.showDateStamp && <Check className="h-3.5 w-3.5" />}
-          <span>Date Stamp</span>
-        </button>
+        <HoverTip text="Include today's analog date stamp on your photocard">
+          <button
+            type="button"
+            onClick={() =>
+              onChangeOptions({ showDateStamp: !options.showDateStamp })
+            }
+            className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3 text-xs font-medium cursor-pointer ${
+              options.showDateStamp
+                ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
+                : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#57534C]'
+            }`}
+          >
+            {options.showDateStamp && <Check className="h-3.5 w-3.5" />}
+            <span>Date Stamp</span>
+          </button>
+        </HoverTip>
 
         {options.showDateStamp && (
           <div className="inline-flex overflow-hidden rounded-full border border-[#D6D0C4] bg-[#EAE5DA]">
-            <button
-              type="button"
-              onClick={() => onChangeOptions({ dateStyle: 'quartz' })}
-              className={`min-h-[34px] px-3 text-xs font-medium cursor-pointer ${
-                options.dateStyle === 'quartz'
-                  ? 'bg-[#D9381E] text-[#FAF9F6]'
-                  : 'text-[#57534C]'
-              }`}
-            >
-              Orange
-            </button>
-            <button
-              type="button"
-              onClick={() => onChangeOptions({ dateStyle: 'mono' })}
-              className={`min-h-[34px] px-3 text-xs font-medium cursor-pointer ${
-                options.dateStyle === 'mono'
-                  ? 'bg-[#181715] text-[#F4F1EA]'
-                  : 'text-[#57534C]'
-              }`}
-            >
-              Mono
-            </button>
+            <HoverTip text="Classic 90s quartz orange-red date burned onto the last photo">
+              <button
+                type="button"
+                onClick={() => onChangeOptions({ dateStyle: 'quartz' })}
+                className={`min-h-[34px] px-3 text-xs font-medium cursor-pointer ${
+                  options.dateStyle === 'quartz'
+                    ? 'bg-[#D9381E] text-[#FAF9F6]'
+                    : 'text-[#57534C]'
+                }`}
+              >
+                Orange
+              </button>
+            </HoverTip>
+            <HoverTip text="Clean muted monospace date printed in the card footer">
+              <button
+                type="button"
+                onClick={() => onChangeOptions({ dateStyle: 'mono' })}
+                className={`min-h-[34px] px-3 text-xs font-medium cursor-pointer ${
+                  options.dateStyle === 'mono'
+                    ? 'bg-[#181715] text-[#F4F1EA]'
+                    : 'text-[#57534C]'
+                }`}
+              >
+                Mono
+              </button>
+            </HoverTip>
           </div>
         )}
 
-        <button
-          type="button"
-          onClick={() =>
-            onChangeOptions({ showFrameNumbers: !options.showFrameNumbers })
-          }
-          className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3 text-xs font-medium cursor-pointer ${
-            options.showFrameNumbers
-              ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
-              : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#57534C]'
-          }`}
-        >
-          {options.showFrameNumbers && <Check className="h-3.5 w-3.5" />}
-          <span>Frame Numbers</span>
-        </button>
+        <HoverTip text="Print film-roll frame codes (01A–04A) below each shot">
+          <button
+            type="button"
+            onClick={() =>
+              onChangeOptions({ showFrameNumbers: !options.showFrameNumbers })
+            }
+            className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3 text-xs font-medium cursor-pointer ${
+              options.showFrameNumbers
+                ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
+                : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#57534C]'
+            }`}
+          >
+            {options.showFrameNumbers && <Check className="h-3.5 w-3.5" />}
+            <span>Frame Numbers</span>
+          </button>
+        </HoverTip>
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5">
         {STAMP_ITEMS.map((item) => {
           const selected = options.stamps.includes(item.id);
           return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => toggleStamp(item.id)}
-              className={`min-h-[34px] rounded-[3px] border px-3 text-xs font-medium transition-colors cursor-pointer ${
-                selected
-                  ? 'border-[#181715] bg-[#EAE5DA] text-[#181715] shadow-[0_1.5px_0_#181715]'
-                  : 'border-[#D6D0C4] bg-[#F4F1EA] text-[#57534C] hover:border-[#181715] hover:text-[#181715]'
-              }`}
-            >
-              {item.label}
-            </button>
+            <HoverTip key={item.id} text={item.tip}>
+              <button
+                type="button"
+                onClick={() => toggleStamp(item.id)}
+                className={`min-h-[34px] rounded-[3px] border px-3 text-xs font-medium transition-colors cursor-pointer ${
+                  selected
+                    ? 'border-[#181715] bg-[#EAE5DA] text-[#181715] shadow-[0_1.5px_0_#181715]'
+                    : 'border-[#D6D0C4] bg-[#F4F1EA] text-[#57534C] hover:border-[#181715] hover:text-[#181715]'
+                }`}
+              >
+                {item.label}
+              </button>
+            </HoverTip>
           );
         })}
       </div>
@@ -644,60 +669,75 @@ export function PrintDispenser({
   const renderExportActions = () => (
     <div className="space-y-2.5">
       <div className="flex gap-2">
-        <button
-          type="button"
-          onClick={() => void handleDownloadPng()}
-          disabled={activeExport !== null}
-          className="tactile-btn flex min-h-[46px] flex-1 items-center justify-center gap-2 rounded-[3px] border border-[#181715] bg-[#181715] px-4 text-sm font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer disabled:opacity-50"
+        <HoverTip
+          text={`Save full print-resolution PNG (${layout.canvasWidth}×${layout.canvasHeight}px)`}
+          className="flex flex-1"
         >
-          <Download className="h-4 w-4" />
-          <span>
-            {activeExport === 'png' ? 'Rendering PNG…' : 'Download PNG'}
-          </span>
-        </button>
-
-        {nativeShareAvailable && (
           <button
             type="button"
-            onClick={() => void handleSharePng()}
+            onClick={() => void handleDownloadPng()}
             disabled={activeExport !== null}
-            aria-label="Share print"
-            title="Share or save to Photos"
-            className="tactile-btn inline-flex min-h-[46px] w-12 items-center justify-center rounded-[3px] border border-[#181715] bg-[#F4F1EA] text-[#181715] hover:bg-[#EAE5DA] cursor-pointer disabled:opacity-50"
+            className="tactile-btn flex min-h-[46px] w-full items-center justify-center gap-2 rounded-[3px] border border-[#181715] bg-[#181715] px-4 text-sm font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer disabled:opacity-50"
           >
-            <Share2 className="h-4 w-4" />
+            <Download className="h-4 w-4" />
+            <span>
+              {activeExport === 'png' ? 'Rendering PNG…' : 'Download PNG'}
+            </span>
           </button>
+        </HoverTip>
+
+        {nativeShareAvailable && (
+          <HoverTip text="Open your device share sheet or save straight to Photos">
+            <button
+              type="button"
+              onClick={() => void handleSharePng()}
+              disabled={activeExport !== null}
+              aria-label="Share print"
+              className="tactile-btn inline-flex min-h-[46px] w-12 items-center justify-center rounded-[3px] border border-[#181715] bg-[#F4F1EA] text-[#181715] hover:bg-[#EAE5DA] cursor-pointer disabled:opacity-50"
+            >
+              <Share2 className="h-4 w-4" />
+            </button>
+          </HoverTip>
         )}
       </div>
 
       {liveAvailable && (
         <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            onClick={() => void handleDownloadGif()}
-            disabled={activeExport !== null}
-            className="tactile-btn inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-[3px] border border-[#181715] bg-[#F4F1EA] px-3 text-xs font-medium text-[#181715] hover:bg-[#FAF9F6] cursor-pointer disabled:opacity-50"
+          <HoverTip
+            text="Export a looping animated GIF combining each shot's 1.5s Live Burst"
+            className="flex w-full"
           >
-            <Film className="h-4 w-4 text-[#D9381E]" />
-            <span>{activeExport === 'gif' ? 'Developing…' : 'Live GIF'}</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => void handleDownloadGif()}
+              disabled={activeExport !== null}
+              className="tactile-btn inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-[3px] border border-[#181715] bg-[#F4F1EA] px-3 text-xs font-medium text-[#181715] hover:bg-[#FAF9F6] cursor-pointer disabled:opacity-50"
+            >
+              <Film className="h-4 w-4 text-[#D9381E]" />
+              <span>{activeExport === 'gif' ? 'Developing…' : 'Live GIF'}</span>
+            </button>
+          </HoverTip>
 
-          <button
-            type="button"
-            onClick={() => void handleDownloadStoryVideo()}
-            disabled={activeExport !== null || !videoCodec}
-            title={
+          <HoverTip
+            text={
               videoCodec
-                ? 'Export 9:16 Stories video'
-                : 'Video recording unavailable in this browser'
+                ? 'Export a 9:16 vertical video clip ready for Instagram & TikTok Stories'
+                : 'Video recording is unavailable in this browser—use Live GIF instead'
             }
-            className="tactile-btn inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-[3px] border border-[#181715] bg-[#F4F1EA] px-3 text-xs font-medium text-[#181715] hover:bg-[#FAF9F6] cursor-pointer disabled:cursor-not-allowed disabled:opacity-45"
+            className="flex w-full"
           >
-            <Video className="h-4 w-4 text-[#D9381E]" />
-            <span>
-              {activeExport === 'video' ? 'Recording…' : '9:16 Story'}
-            </span>
-          </button>
+            <button
+              type="button"
+              onClick={() => void handleDownloadStoryVideo()}
+              disabled={activeExport !== null || !videoCodec}
+              className="tactile-btn inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-[3px] border border-[#181715] bg-[#F4F1EA] px-3 text-xs font-medium text-[#181715] hover:bg-[#FAF9F6] cursor-pointer disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              <Video className="h-4 w-4 text-[#D9381E]" />
+              <span>
+                {activeExport === 'video' ? 'Recording…' : '9:16 Story'}
+              </span>
+            </button>
+          </HoverTip>
         </div>
       )}
 
