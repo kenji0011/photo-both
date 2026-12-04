@@ -10,9 +10,9 @@ interface ShutterButtonProps {
 }
 
 /**
- * 3D semi-realistic mechanical soft-release shutter button inspired by
- * classic machined analog rangefinder releases (pewter bezel, recessed dark
- * cylinder well, convex vermilion plunger with concave fingertip dimple).
+ * Leica-inspired 3D concave anodized soft-release shutter button:
+ * thin matte darkroom collar, deep recessed black channel, bright-top
+ * beveled anodized red lip, and smooth satin concave dish.
  */
 export function ShutterButton({
   isCapturing,
@@ -22,7 +22,8 @@ export function ShutterButton({
   ariaLabel,
   onClick,
 }: ShutterButtonProps) {
-  const dimensionClass = size === 'lg' ? 'h-[68px] w-[68px]' : 'h-[64px] w-[64px]';
+  const dimensionClass =
+    size === 'lg' ? 'h-[68px] w-[68px]' : 'h-[64px] w-[64px]';
 
   return (
     <button
@@ -39,9 +40,11 @@ export function ShutterButton({
             isCapturing ? 'is-capturing text-[#F4F1EA]' : ''
           }`}
         >
-          {isCapturing && (
-            <Square className="relative z-10 h-4 w-4 fill-current drop-shadow-[0_1px_1px_rgba(0,0,0,0.45)]" />
-          )}
+          <span className="shutter-3d-dish">
+            {isCapturing && (
+              <Square className="relative z-10 h-4 w-4 fill-current drop-shadow-[0_1px_1px_rgba(0,0,0,0.45)]" />
+            )}
+          </span>
         </span>
       </span>
     </button>
