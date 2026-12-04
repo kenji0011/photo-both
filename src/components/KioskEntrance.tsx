@@ -1,47 +1,12 @@
 import { ArrowRight } from 'lucide-react';
+import { HeritageShowcase } from './HeritageShowcase';
 import { HoverTip } from './HoverTip';
+import { RitualPolaroids } from './RitualPolaroids';
 import { SampleStrip } from './SampleStrip';
 
 interface KioskEntranceProps {
   onEnter: () => void;
 }
-
-const RITUAL_STEPS = [
-  {
-    num: '01',
-    title: 'Pick Your Photocard',
-    body: 'Browse classic matte stocks and seasonal editions—from Christmas Noel to Spring Sakura—while testing them live with your camera.',
-  },
-  {
-    num: '02',
-    title: 'Pose & Capture',
-    body: 'Snap 1 to 4 frames with studio countdowns, real-time film looks, and an automatic 1.5-second live motion burst right before each shutter click.',
-  },
-  {
-    num: '03',
-    title: 'Print & Share',
-    body: 'Add custom captions, quartz date stamps, grain, and stamps, then save crisp high-res PNG strips, animated GIFs, or 9:16 Story clips.',
-  },
-];
-
-const HERITAGE_NOTES = [
-  {
-    era: '1925 — NEW YORK',
-    detail: 'Anatol Josepho patents the Photomaton, turning studio portraiture into a curtain-drawn public ritual.',
-  },
-  {
-    era: '1990s — TOKYO',
-    detail: 'Compact print-club booths turn quick vertical strips into collectible keepsakes traded among friends.',
-  },
-  {
-    era: '2020s — SEOUL',
-    detail: 'Minimalist 4-cut self-portrait studios pair clean paper margins with warm archival color science.',
-  },
-  {
-    era: 'TODAY — KOMA BOOTH',
-    detail: 'That same tactile darkroom ritual brought directly into your browser—zero apps, zero accounts, zero cloud uploads.',
-  },
-];
 
 /**
  * State 1: Editorial Kiosk Landing Page featuring the interactive sample strip,
@@ -100,56 +65,18 @@ export function KioskEntrance({ onEnter }: KioskEntranceProps) {
         </div>
       </section>
 
-      {/* Editorial Story & Photo Booth History */}
+      {/* Visual 35mm Filmstrip Story & Photo Booth History */}
       <section
         id="story"
-        className="border-t border-[#D6D0C4] bg-[#EAE5DA]/75 py-14 sm:py-20"
+        className="border-t border-[#D6D0C4] bg-[#EAE5DA]/75 py-16 sm:py-22"
       >
-        <div className="mx-auto grid w-full max-w-5xl grid-cols-1 gap-10 px-6 lg:grid-cols-12 lg:gap-12 lg:px-8">
-          <div className="lg:col-span-5">
-            <p className="font-mono text-xs uppercase tracking-[0.16em] text-[#57534C]">
-              Origin &amp; Craft
-            </p>
-            <h2 className="mt-2 font-editorial text-4xl leading-tight text-[#181715] sm:text-5xl">
-              Named after a single <span className="italic">35mm frame.</span>
-            </h2>
-            <p className="mt-4 text-[15px] leading-relaxed text-[#57534C]">
-              In Japanese, <strong className="font-medium text-[#181715]">koma (コマ)</strong>{' '}
-              refers to an individual frame on a roll of film. We built KOMA
-              Booth to preserve the unhurried joy of stepping behind a darkroom
-              curtain—where four quick seconds turn into a tangible keepsake
-              worth keeping on your desk or sharing with friends.
-            </p>
-            <p className="mt-3 text-[15px] leading-relaxed text-[#57534C]">
-              Everything runs natively through your browser&apos;s camera and
-              HTML5 Canvas. Your portraits never touch an external server.
-            </p>
-          </div>
-
-          <div className="lg:col-span-7">
-            <div className="divide-y divide-[#D6D0C4] border-y border-[#D6D0C4]">
-              {HERITAGE_NOTES.map((item) => (
-                <div
-                  key={item.era}
-                  className="grid grid-cols-1 gap-1.5 py-4 sm:grid-cols-12 sm:gap-4"
-                >
-                  <span className="font-mono text-xs font-medium tracking-[0.12em] text-[#181715] sm:col-span-4">
-                    {item.era}
-                  </span>
-                  <p className="text-sm leading-relaxed text-[#57534C] sm:col-span-8">
-                    {item.detail}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
+        <HeritageShowcase />
       </section>
 
-      {/* The 3-Step Studio Ritual */}
+      {/* The 3-Step Studio Ritual (Interactive Polaroid Prints) */}
       <section
         id="ritual"
-        className="border-t border-[#D6D0C4] bg-[#F4F1EA] py-14 sm:py-20"
+        className="border-t border-[#D6D0C4] bg-[#F4F1EA] py-16 sm:py-24"
       >
         <div className="mx-auto w-full max-w-5xl px-6 lg:px-8">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
@@ -171,26 +98,7 @@ export function KioskEntrance({ onEnter }: KioskEntranceProps) {
             </button>
           </div>
 
-          <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3">
-            {RITUAL_STEPS.map((step) => (
-              <div
-                key={step.num}
-                className="flex flex-col justify-between rounded-[3px] border border-[#D6D0C4] bg-[#EAE5DA]/65 p-5"
-              >
-                <div>
-                  <span className="font-mono text-xs font-medium tracking-[0.16em] text-[#D9381E]">
-                    {step.num}
-                  </span>
-                  <h3 className="mt-2 font-editorial text-2xl text-[#181715]">
-                    {step.title}
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-[#57534C]">
-                    {step.body}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
+          <RitualPolaroids />
         </div>
       </section>
 

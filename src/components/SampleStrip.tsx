@@ -89,13 +89,7 @@ export function SampleStrip() {
           <SeasonalDepthOverlay motif={finish.seasonalMotif} />
         )}
 
-        <div
-          className={
-            finish.hasSprockets
-              ? 'relative z-10 space-y-1.5 px-2 sm:space-y-2'
-              : 'relative z-10 space-y-1.5 sm:space-y-2'
-          }
-        >
+        <div className="relative z-10 space-y-1.5 sm:space-y-2">
           {SAMPLE_PHOTOS.map((frame, index) => (
             <div key={frame.code} className="relative">
               <div
@@ -123,7 +117,7 @@ export function SampleStrip() {
               </div>
               <div className="mt-0.5 flex justify-end">
                 <span
-                  className="font-mono text-[7.5px] tracking-widest tabular-nums sm:text-[8px]"
+                  className="font-mono text-[7.5px] leading-none tracking-widest tabular-nums sm:text-[8px]"
                   style={{ color: finish.mutedInkHex }}
                 >
                   {frame.code}
@@ -134,7 +128,7 @@ export function SampleStrip() {
         </div>
 
         <div
-          className="relative z-10 mt-2 border-t pt-2 text-center"
+          className="relative z-10 mt-2 flex h-10 flex-col items-center justify-center border-t pt-1.5 text-center sm:h-11"
           style={{
             borderColor: finish.isDark
               ? 'rgba(244,241,234,0.16)'
@@ -142,16 +136,14 @@ export function SampleStrip() {
           }}
         >
           <p className="font-editorial text-base italic leading-none sm:text-lg">
-            Koma Booth
+            {finish.seasonalMotif === 'cinema' ? 'koma studio.' : 'Koma Booth'}
           </p>
-          {finish.editionStamp && (
-            <p
-              className="mt-0.5 font-mono text-[7.5px] uppercase tracking-[0.14em]"
-              style={{ color: finish.mutedInkHex }}
-            >
-              {finish.editionStamp}
-            </p>
-          )}
+          <p
+            className="mt-0.5 h-3 truncate font-mono text-[7.5px] uppercase tracking-[0.14em]"
+            style={{ color: finish.mutedInkHex }}
+          >
+            {finish.editionStamp ?? finish.shortLabel}
+          </p>
         </div>
       </button>
 
