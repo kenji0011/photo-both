@@ -95,7 +95,7 @@ export function KioskEntrance({
               <button
                 type="button"
                 onClick={onEnter}
-                className="tactile-btn inline-flex min-h-[48px] items-center justify-center gap-2 whitespace-nowrap rounded-[3px] border border-[#181715] bg-[#181715] px-4 py-3 text-[13px] font-medium tracking-wide text-[#F4F1EA] hover:bg-[#262421] cursor-pointer sm:min-h-[50px] sm:gap-3 sm:px-7 sm:text-sm"
+                className="tactile-btn inline-flex min-h-[48px] items-center justify-center gap-2 whitespace-nowrap rounded-full border border-[#181715] bg-[#181715] px-5 py-3 text-[13px] font-medium tracking-wide text-[#F4F1EA] hover:bg-[#262421] cursor-pointer sm:min-h-[50px] sm:gap-3 sm:px-7 sm:text-sm"
               >
                 <span>Choose Your Photocard</span>
                 <ArrowRight className="h-4 w-4 flex-shrink-0" strokeWidth={1.75} />
@@ -105,7 +105,7 @@ export function KioskEntrance({
             <HoverTip text="Learn about KOMA Booth's analog inspiration and how it works">
               <a
                 href="#story"
-                className="inline-flex min-h-[48px] items-center justify-center whitespace-nowrap rounded-[3px] border border-[#D6D0C4] bg-[#EAE5DA] px-4 text-[13px] font-medium text-[#181715] transition-colors hover:border-[#181715] sm:min-h-[50px] sm:px-6 sm:text-sm"
+                className="inline-flex min-h-[48px] items-center justify-center whitespace-nowrap rounded-full border border-[#D6D0C4] bg-[#EAE5DA] px-5 text-[13px] font-medium text-[#181715] transition-colors hover:border-[#181715] sm:min-h-[50px] sm:px-6 sm:text-sm"
               >
                 Read Our Story
               </a>
@@ -185,7 +185,7 @@ export function KioskEntrance({
             <button
               type="button"
               onClick={onEnter}
-              className="tactile-btn inline-flex min-h-[46px] items-center justify-center gap-2 self-start rounded-[3px] border border-[#181715] bg-[#181715] px-6 text-sm font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer sm:self-auto"
+              className="tactile-btn inline-flex min-h-[46px] items-center justify-center gap-2 self-start rounded-full border border-[#181715] bg-[#181715] px-6 text-sm font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer sm:self-auto"
             >
               <span>Step Inside</span>
               <ArrowRight className="h-4 w-4" strokeWidth={1.75} />

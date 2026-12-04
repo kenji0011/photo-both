@@ -435,14 +435,14 @@ export function PrintDispenser({
                 <button
                   type="button"
                   onClick={() => onChangeOptions({ finish: id })}
-                  className={`flex min-h-[40px] w-full items-center gap-2 rounded-[3px] border px-2.5 py-1.5 text-left transition-colors cursor-pointer ${
+                  className={`flex min-h-[40px] w-full items-center gap-2 rounded-full border px-3 py-1.5 text-left transition-colors cursor-pointer ${
                     active
                       ? 'border-[#181715] bg-[#EAE5DA] shadow-[0_1.5px_0_#181715]'
                       : 'border-[#D6D0C4] bg-[#F4F1EA] hover:border-[#181715]'
                   }`}
                 >
                   <span
-                    className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-[2px] border border-[#181715]/20"
+                    className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full border border-[#181715]/20"
                     style={{
                       backgroundColor: preset.paperHex,
                       color: preset.accentHex,
@@ -479,14 +479,14 @@ export function PrintDispenser({
                 <button
                   type="button"
                   onClick={() => onChangeOptions({ finish: id })}
-                  className={`flex min-h-[40px] w-full items-center gap-2 rounded-[3px] border px-2.5 py-1.5 text-left transition-colors cursor-pointer ${
+                  className={`flex min-h-[40px] w-full items-center gap-2 rounded-full border px-3 py-1.5 text-left transition-colors cursor-pointer ${
                     active
                       ? 'border-[#181715] bg-[#EAE5DA] shadow-[0_1.5px_0_#181715]'
                       : 'border-[#D6D0C4] bg-[#F4F1EA] hover:border-[#181715]'
                   }`}
                 >
                   <span
-                    className="flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-[2px] border border-[#181715]/25"
+                    className="flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-full border border-[#181715]/25"
                     style={{ backgroundColor: preset.paperHex }}
                   >
                     {preset.hasSprockets && (
@@ -516,7 +516,7 @@ export function PrintDispenser({
               <button
                 type="button"
                 onClick={() => onChangeOptions({ filter: id })}
-                className={`min-h-[36px] rounded-[3px] border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                className={`min-h-[36px] rounded-full border px-4 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                   active
                     ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
                     : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#181715] hover:border-[#181715]'
@@ -573,7 +573,7 @@ export function PrintDispenser({
         onChange={(e) => onChangeOptions({ caption: e.target.value })}
         placeholder="Add footer note (e.g. NAGCARLAN · 2026)"
         aria-label="Footer note"
-        className="w-full rounded-[3px] border border-[#D6D0C4] bg-[#FAF9F6] px-3 py-2.5 text-sm text-[#181715] placeholder:text-[#57534C]/65 focus:border-[#181715] focus:outline-none"
+        className="w-full rounded-full border border-[#D6D0C4] bg-[#FAF9F6] px-4 py-2.5 text-sm text-[#181715] placeholder:text-[#57534C]/65 focus:border-[#181715] focus:outline-none"
       />
 
       <div className="flex flex-wrap items-center gap-1.5">
@@ -583,7 +583,7 @@ export function PrintDispenser({
             onClick={() =>
               onChangeOptions({ showDateStamp: !options.showDateStamp })
             }
-            className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3 text-xs font-medium cursor-pointer ${
+            className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium cursor-pointer ${
               options.showDateStamp
                 ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
                 : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#57534C]'
@@ -595,12 +595,12 @@ export function PrintDispenser({
         </HoverTip>
 
         {options.showDateStamp && (
-          <div className="inline-flex overflow-hidden rounded-full border border-[#D6D0C4] bg-[#EAE5DA]">
+          <div className="inline-flex items-center rounded-full border border-[#D6D0C4] bg-[#EAE5DA] p-0.5">
             <HoverTip text="Classic 90s quartz orange-red date burned onto the last photo">
               <button
                 type="button"
                 onClick={() => onChangeOptions({ dateStyle: 'quartz' })}
-                className={`min-h-[34px] px-3 text-xs font-medium cursor-pointer ${
+                className={`min-h-[30px] rounded-full px-3 text-xs font-medium cursor-pointer ${
                   options.dateStyle === 'quartz'
                     ? 'bg-[#D9381E] text-[#FAF9F6]'
                     : 'text-[#57534C]'
@@ -613,7 +613,7 @@ export function PrintDispenser({
               <button
                 type="button"
                 onClick={() => onChangeOptions({ dateStyle: 'mono' })}
-                className={`min-h-[34px] px-3 text-xs font-medium cursor-pointer ${
+                className={`min-h-[30px] rounded-full px-3 text-xs font-medium cursor-pointer ${
                   options.dateStyle === 'mono'
                     ? 'bg-[#181715] text-[#F4F1EA]'
                     : 'text-[#57534C]'
@@ -631,7 +631,7 @@ export function PrintDispenser({
             onClick={() =>
               onChangeOptions({ showFrameNumbers: !options.showFrameNumbers })
             }
-            className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3 text-xs font-medium cursor-pointer ${
+            className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium cursor-pointer ${
               options.showFrameNumbers
                 ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
                 : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#57534C]'
@@ -651,7 +651,7 @@ export function PrintDispenser({
               <button
                 type="button"
                 onClick={() => toggleStamp(item.id)}
-                className={`min-h-[34px] rounded-[3px] border px-3 text-xs font-medium transition-colors cursor-pointer ${
+                className={`min-h-[34px] rounded-full border px-3.5 text-xs font-medium transition-colors cursor-pointer ${
                   selected
                     ? 'border-[#181715] bg-[#EAE5DA] text-[#181715] shadow-[0_1.5px_0_#181715]'
                     : 'border-[#D6D0C4] bg-[#F4F1EA] text-[#57534C] hover:border-[#181715] hover:text-[#181715]'
@@ -677,7 +677,7 @@ export function PrintDispenser({
             type="button"
             onClick={() => void handleDownloadPng()}
             disabled={activeExport !== null}
-            className="tactile-btn flex min-h-[46px] w-full items-center justify-center gap-2 rounded-[3px] border border-[#181715] bg-[#181715] px-4 text-sm font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer disabled:opacity-50"
+            className="tactile-btn flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full border border-[#181715] bg-[#181715] px-5 text-sm font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer disabled:opacity-50"
           >
             <Download className="h-4 w-4" />
             <span>
@@ -693,7 +693,7 @@ export function PrintDispenser({
               onClick={() => void handleSharePng()}
               disabled={activeExport !== null}
               aria-label="Share print"
-              className="tactile-btn inline-flex min-h-[46px] w-12 items-center justify-center rounded-[3px] border border-[#181715] bg-[#F4F1EA] text-[#181715] hover:bg-[#EAE5DA] cursor-pointer disabled:opacity-50"
+              className="tactile-btn inline-flex min-h-[46px] w-12 items-center justify-center rounded-full border border-[#181715] bg-[#F4F1EA] text-[#181715] hover:bg-[#EAE5DA] cursor-pointer disabled:opacity-50"
             >
               <Share2 className="h-4 w-4" />
             </button>
@@ -711,7 +711,7 @@ export function PrintDispenser({
               type="button"
               onClick={() => void handleDownloadGif()}
               disabled={activeExport !== null}
-              className="tactile-btn inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-[3px] border border-[#181715] bg-[#F4F1EA] px-3 text-xs font-medium text-[#181715] hover:bg-[#FAF9F6] cursor-pointer disabled:opacity-50"
+              className="tactile-btn inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-full border border-[#181715] bg-[#F4F1EA] px-4 text-xs font-medium text-[#181715] hover:bg-[#FAF9F6] cursor-pointer disabled:opacity-50"
             >
               <Film className="h-4 w-4 text-[#D9381E]" />
               <span>{activeExport === 'gif' ? 'Developing…' : 'Live GIF'}</span>
@@ -730,7 +730,7 @@ export function PrintDispenser({
               type="button"
               onClick={() => void handleDownloadStoryVideo()}
               disabled={activeExport !== null || !videoCodec}
-              className="tactile-btn inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-[3px] border border-[#181715] bg-[#F4F1EA] px-3 text-xs font-medium text-[#181715] hover:bg-[#FAF9F6] cursor-pointer disabled:cursor-not-allowed disabled:opacity-45"
+              className="tactile-btn inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-full border border-[#181715] bg-[#F4F1EA] px-4 text-xs font-medium text-[#181715] hover:bg-[#FAF9F6] cursor-pointer disabled:cursor-not-allowed disabled:opacity-45"
             >
               <Video className="h-4 w-4 text-[#D9381E]" />
               <span>

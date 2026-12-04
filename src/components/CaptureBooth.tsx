@@ -559,7 +559,7 @@ export function CaptureBooth({
               {cameraStatus === 'ready' && (
                 <div className="absolute inset-x-3 top-3 flex items-center justify-between sm:inset-x-4 sm:top-4">
                   {viewfinderStatus && (
-                    <div className="pointer-events-none inline-flex items-center gap-2 rounded-[2px] bg-[#161513]/75 px-2.5 py-1 text-xs font-medium text-[#F4F1EA] tabular-nums">
+                    <div className="pointer-events-none inline-flex items-center gap-2 rounded-full bg-[#161513]/75 px-3 py-1 text-xs font-medium text-[#F4F1EA] tabular-nums">
                       <span className="h-2 w-2 rounded-full bg-[#D9381E] animate-rec-pulse" />
                       <span>{viewfinderStatus}</span>
                     </div>
@@ -625,7 +625,7 @@ export function CaptureBooth({
                     {countdown}
                   </span>
                   {activePoseCue && (
-                    <span className="mt-2 rounded-[2px] bg-[#161513]/75 px-3 py-1 text-xs font-medium tracking-wide text-[#F4F1EA]">
+                    <span className="mt-2 rounded-full bg-[#161513]/75 px-3.5 py-1 text-xs font-medium tracking-wide text-[#F4F1EA]">
                       {activePoseCue}
                     </span>
                   )}
@@ -651,7 +651,7 @@ export function CaptureBooth({
                         <button
                           type="button"
                           onClick={onProceedToDispenser}
-                          className="inline-flex min-h-[42px] items-center gap-1.5 rounded-[3px] border border-[#F4F1EA] bg-[#F4F1EA] px-4 text-xs font-medium text-[#181715] cursor-pointer"
+                          className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-[#F4F1EA] bg-[#F4F1EA] px-5 text-xs font-medium text-[#181715] cursor-pointer"
                         >
                           <span>Continue to Print</span>
                           <ArrowRight className="h-3.5 w-3.5" />
@@ -659,7 +659,7 @@ export function CaptureBooth({
                         <button
                           type="button"
                           onClick={() => fileInputRef.current?.click()}
-                          className="inline-flex min-h-[42px] items-center gap-1.5 rounded-[3px] border border-[#F4F1EA]/30 px-3.5 text-xs font-medium text-[#F4F1EA] cursor-pointer"
+                          className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-[#F4F1EA]/30 px-4 text-xs font-medium text-[#F4F1EA] cursor-pointer"
                         >
                           <Upload className="h-3.5 w-3.5" />
                           <span>Replace</span>
@@ -683,7 +683,7 @@ export function CaptureBooth({
                           <button
                             type="button"
                             onClick={retryCamera}
-                            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-[3px] border border-[#F4F1EA]/30 px-3.5 text-xs font-medium text-[#F4F1EA] cursor-pointer"
+                            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-[#F4F1EA]/30 px-4 text-xs font-medium text-[#F4F1EA] cursor-pointer"
                           >
                             <RefreshCw className="h-3.5 w-3.5" />
                             <span>Retry</span>
@@ -692,7 +692,7 @@ export function CaptureBooth({
                         <button
                           type="button"
                           onClick={() => fileInputRef.current?.click()}
-                          className="inline-flex min-h-[42px] items-center gap-1.5 rounded-[3px] border border-[#F4F1EA] bg-[#F4F1EA] px-4 text-xs font-medium text-[#181715] cursor-pointer"
+                          className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-[#F4F1EA] bg-[#F4F1EA] px-5 text-xs font-medium text-[#181715] cursor-pointer"
                         >
                           <Upload className="h-3.5 w-3.5" />
                           <span>Upload Photos</span>
@@ -813,7 +813,7 @@ export function CaptureBooth({
                         key={id}
                         type="button"
                         onClick={() => onFilterChange(id)}
-                        className={`min-h-[34px] flex-shrink-0 rounded-[3px] border px-3 text-xs font-medium cursor-pointer ${
+                        className={`min-h-[34px] flex-shrink-0 rounded-full border px-3.5 text-xs font-medium cursor-pointer ${
                           active
                             ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
                             : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#181715]'
@@ -833,7 +833,7 @@ export function CaptureBooth({
                           type="button"
                           onClick={() => setTimerMode(opt.value)}
                           disabled={isCapturing}
-                          className={`min-h-[34px] flex-shrink-0 rounded-[3px] border px-3.5 text-xs font-medium cursor-pointer disabled:opacity-45 ${
+                          className={`min-h-[34px] flex-shrink-0 rounded-full border px-4 text-xs font-medium cursor-pointer disabled:opacity-45 ${
                             active
                               ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
                               : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#181715]'
@@ -847,7 +847,7 @@ export function CaptureBooth({
                       type="button"
                       onClick={() => setLiveBurstEnabled((v) => !v)}
                       disabled={isCapturing}
-                      className={`ml-auto inline-flex min-h-[34px] flex-shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium cursor-pointer ${
+                      className={`ml-auto inline-flex min-h-[34px] flex-shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium cursor-pointer ${
                         liveBurstEnabled
                           ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
                           : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#57534C]'
@@ -877,7 +877,7 @@ export function CaptureBooth({
                       onClearAllShots();
                     }}
                     disabled={isCapturing}
-                    className="inline-flex min-h-[42px] items-center gap-1.5 rounded-[3px] border border-[#D6D0C4] bg-[#F4F1EA] px-3 text-xs font-medium text-[#181715] cursor-pointer disabled:opacity-40"
+                    className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-[#D6D0C4] bg-[#F4F1EA] px-3.5 text-xs font-medium text-[#181715] cursor-pointer disabled:opacity-40"
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
                     <span>Reset</span>
@@ -887,7 +887,7 @@ export function CaptureBooth({
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
                     disabled={isCapturing || isUploading}
-                    className="inline-flex min-h-[42px] items-center gap-1.5 rounded-[3px] border border-[#D6D0C4] bg-[#F4F1EA] px-3 text-xs font-medium text-[#181715] cursor-pointer disabled:opacity-40"
+                    className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-[#D6D0C4] bg-[#F4F1EA] px-3.5 text-xs font-medium text-[#181715] cursor-pointer disabled:opacity-40"
                   >
                     <Upload className="h-3.5 w-3.5" />
                     <span>Upload</span>
@@ -921,7 +921,7 @@ export function CaptureBooth({
                     onProceedToDispenser();
                   }}
                   disabled={!isComplete || isCapturing}
-                  className={`tactile-btn inline-flex min-h-[42px] items-center gap-1.5 rounded-[3px] border px-3.5 text-xs font-medium cursor-pointer disabled:cursor-not-allowed disabled:opacity-35 ${
+                  className={`tactile-btn inline-flex min-h-[42px] items-center gap-1.5 rounded-full border px-4 text-xs font-medium cursor-pointer disabled:cursor-not-allowed disabled:opacity-35 ${
                     isComplete
                       ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
                       : 'border-[#D6D0C4] bg-[#F4F1EA] text-[#57534C]'
@@ -947,7 +947,7 @@ export function CaptureBooth({
                       <button
                         type="button"
                         onClick={() => onFilterChange(id)}
-                        className={`min-h-[34px] rounded-[3px] border px-3 text-xs font-medium transition-colors cursor-pointer ${
+                        className={`min-h-[34px] rounded-full border px-3.5 text-xs font-medium transition-colors cursor-pointer ${
                           active
                             ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
                             : 'border-[#D6D0C4] bg-[#F4F1EA] text-[#181715] hover:border-[#181715]'
@@ -962,7 +962,7 @@ export function CaptureBooth({
 
               {/* Timer + Live Burst */}
               <div className="flex items-center gap-2">
-                <div className="inline-flex overflow-hidden rounded-[3px] border border-[#D6D0C4] bg-[#F4F1EA]">
+                <div className="inline-flex items-center rounded-full border border-[#D6D0C4] bg-[#F4F1EA] p-0.5">
                   {TIMER_OPTIONS.map((opt) => {
                     const active = timerMode === opt.value;
                     return (
@@ -971,7 +971,7 @@ export function CaptureBooth({
                           type="button"
                           onClick={() => setTimerMode(opt.value)}
                           disabled={isCapturing}
-                          className={`min-h-[34px] px-3 text-xs font-medium transition-colors cursor-pointer disabled:opacity-45 ${
+                          className={`min-h-[30px] rounded-full px-3 text-xs font-medium transition-colors cursor-pointer disabled:opacity-45 ${
                             active
                               ? 'bg-[#181715] text-[#F4F1EA]'
                               : 'text-[#57534C] hover:text-[#181715]'
@@ -1159,7 +1159,7 @@ export function CaptureBooth({
                   onClearAllShots();
                 }}
                 disabled={isCapturing}
-                className="inline-flex h-11 items-center justify-center gap-1.5 rounded-[3px] border border-[#D6D0C4] bg-[#EAE5DA] px-3.5 text-xs font-medium text-[#181715] transition-colors hover:border-[#181715] cursor-pointer disabled:opacity-40"
+                className="inline-flex h-11 items-center justify-center gap-1.5 rounded-full border border-[#D6D0C4] bg-[#EAE5DA] px-4 text-xs font-medium text-[#181715] transition-colors hover:border-[#181715] cursor-pointer disabled:opacity-40"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 <span>Reset</span>
@@ -1173,7 +1173,7 @@ export function CaptureBooth({
                 onProceedToDispenser();
               }}
               disabled={!isComplete || isCapturing}
-              className="tactile-btn flex h-11 flex-1 items-center justify-center gap-2 rounded-[3px] border border-[#181715] bg-[#181715] px-4 text-sm font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer disabled:cursor-not-allowed disabled:opacity-35"
+              className="tactile-btn flex h-11 flex-1 items-center justify-center gap-2 rounded-full border border-[#181715] bg-[#181715] px-5 text-sm font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer disabled:cursor-not-allowed disabled:opacity-35"
             >
               <span>Continue to Print</span>
               <ArrowRight className="h-4 w-4" />

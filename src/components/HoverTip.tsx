@@ -86,7 +86,7 @@ export function HoverTip({ text, children, className }: HoverTipProps) {
         createPortal(
           <div
             role="tooltip"
-            className="pointer-events-none fixed z-[70] max-w-[250px] rounded-[3px] border border-[#2E2B27] bg-[#161513] px-2.5 py-1.5 text-center text-xs leading-snug text-[#F4F1EA] shadow-[0_6px_18px_rgba(22,21,19,0.28)]"
+            className="pointer-events-none fixed z-[70] max-w-[250px] rounded-lg border border-[#2E2B27] bg-[#161513] px-3 py-1.5 text-center text-xs leading-snug text-[#F4F1EA] shadow-[0_6px_18px_rgba(22,21,19,0.28)]"
             style={{
               left: `${coords.left}px`,
               top: `${coords.top}px`,
