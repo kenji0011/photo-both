@@ -67,10 +67,9 @@ export function KioskEntrance({ onEnter }: KioskEntranceProps) {
           </h1>
 
           <p className="mt-5 text-[15px] leading-relaxed text-[#57534C] sm:text-base">
-            An editorial photo booth built right inside your browser. Choose
-            from classic studio cardstock or seasonal editions, preview live on
-            camera, and develop crisp photo strips plus 1.5-second live motion
-            prints—processed 100% locally on your device.
+            Your own photo booth, right on your screen. Choose a classic or
+            seasonal frame, snap your best poses, and save your strip or moving
+            clip privately on your device.
           </p>
 
           <div className="mt-7 flex w-full flex-row items-center justify-center gap-2.5 sm:mt-8 sm:w-auto sm:gap-3 lg:justify-start">
