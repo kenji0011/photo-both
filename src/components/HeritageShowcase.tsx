@@ -20,8 +20,8 @@ const HERITAGE_ERAS: HeritageEra[] = [
     city: 'New York',
     frameCode: '01A',
     stockLabel: 'Silver B&W',
-    photo: '/sample/pose-1.jpg',
-    cssFilter: 'grayscale(1) contrast(1.28) sepia(0.14) brightness(0.98)',
+    photo: '/heritage/era-1925.jpg',
+    cssFilter: 'contrast(1.04)',
     headline: 'The Curtain Ritual Begins',
     caption:
       'Anatol Josepho patents the Photomaton, bringing instant portrait strips to street corners.',
@@ -32,8 +32,8 @@ const HERITAGE_ERAS: HeritageEra[] = [
     city: 'Tokyo',
     frameCode: '02A',
     stockLabel: '1998 Cam',
-    photo: '/sample/pose-2.jpg',
-    cssFilter: 'contrast(1.14) saturate(0.88) hue-rotate(-6deg)',
+    photo: '/heritage/era-1990s.jpg',
+    cssFilter: 'contrast(1.03)',
     headline: 'Print-Club Keepsakes',
     caption:
       'Compact Tokyo booths turn playful multi-cut strips and stickers into souvenirs traded among friends.',
@@ -44,8 +44,8 @@ const HERITAGE_ERAS: HeritageEra[] = [
     city: 'Seoul',
     frameCode: '03A',
     stockLabel: 'Seoul Soft',
-    photo: '/sample/pose-3.jpg',
-    cssFilter: 'brightness(1.09) contrast(0.92) saturate(0.94) sepia(0.06)',
+    photo: '/heritage/era-2020s.jpg',
+    cssFilter: 'contrast(1.02)',
     headline: 'Minimalist 4-Cut Studios',
     caption:
       'Clean matte paper borders, warm archival color science, and curated seasonal frames take over.',
@@ -56,8 +56,8 @@ const HERITAGE_ERAS: HeritageEra[] = [
     city: 'KOMA Booth',
     frameCode: '04A',
     stockLabel: 'Kodak Gold',
-    photo: '/sample/pose-4.jpg',
-    cssFilter: 'contrast(1.06) saturate(1.14) sepia(0.16) brightness(1.03)',
+    photo: '/heritage/era-today.jpg',
+    cssFilter: 'contrast(1.02)',
     headline: 'Right Inside Your Browser',
     caption:
       'The same tactile darkroom ritual on desktop and mobile—zero apps, zero cloud uploads.',
