@@ -1,7 +1,6 @@
 import type {
   CustomizationOptions,
   LayoutId,
-  LayoutSlotRect,
   StampId,
 } from '../types/booth';
 import { drawImageCover } from './cropMath';
@@ -115,402 +114,6 @@ function drawContactSheetSprockets(
 /* ============================================================================
  * SEASONAL ARTWORK: Layer A (Paper Backdrop) + Layer B (Foreground Depth Overlap!)
  * ============================================================================ */
-
-function drawSnowflake(
-  ctx: CanvasRenderingContext2D,
-  cx: number,
-  cy: number,
-  r: number,
-  color: string,
-  lineW = 1.6,
-): void {
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.strokeStyle = color;
-  ctx.lineWidth = lineW;
-  ctx.lineCap = 'round';
-  for (let i = 0; i < 6; i++) {
-    ctx.rotate(Math.PI / 3);
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(0, -r);
-    ctx.moveTo(0, -r * 0.56);
-    ctx.lineTo(-r * 0.26, -r * 0.8);
-    ctx.moveTo(0, -r * 0.56);
-    ctx.lineTo(r * 0.26, -r * 0.8);
-    ctx.stroke();
-  }
-  ctx.restore();
-}
-
-function drawPineBough(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  len: number,
-  angle: number,
-): void {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(angle);
-  ctx.strokeStyle = '#2F573F';
-  ctx.lineWidth = 3;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.quadraticCurveTo(len * 0.5, -6, len, 4);
-  ctx.stroke();
-
-  // Layered evergreen needles
-  for (let t = 0.08; t <= 0.96; t += 0.075) {
-    const px = len * t;
-    const py = -6 * (2 * t * (1 - t)) + 4 * t * t;
-    const nLen = 14 + Math.sin(t * Math.PI) * 11;
-    ctx.strokeStyle = t % 0.15 < 0.075 ? '#356649' : '#254C36';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(px, py);
-    ctx.lineTo(px + nLen * 0.55, py - nLen * 0.85);
-    ctx.moveTo(px, py);
-    ctx.lineTo(px + nLen * 0.5, py + nLen * 0.85);
-    ctx.stroke();
-  }
-  ctx.restore();
-}
-
-function drawChristmasOrnament(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  stringLen: number,
-  r: number,
-  color: string,
-  highlight: string,
-): void {
-  ctx.save();
-  // String
-  ctx.strokeStyle = '#E5C478';
-  ctx.lineWidth = 1.6;
-  ctx.beginPath();
-  ctx.moveTo(x, y);
-  ctx.lineTo(x, y + stringLen);
-  ctx.stroke();
-
-  const cy = y + stringLen + r;
-  // Cap
-  ctx.fillStyle = '#E5C478';
-  ctx.fillRect(x - r * 0.28, cy - r - 4, r * 0.56, 6);
-
-  // 3D radial-shaded bauble sphere
-  const grad = ctx.createRadialGradient(
-    x - r * 0.34,
-    cy - r * 0.34,
-    r * 0.12,
-    x,
-    cy,
-    r,
-  );
-  if (color === '#C92D24') {
-    grad.addColorStop(0, '#F06458');
-    grad.addColorStop(0.5, '#C82820');
-    grad.addColorStop(1, '#6D100C');
-  } else {
-    grad.addColorStop(0, '#FFF0C2');
-    grad.addColorStop(0.5, '#D9AD4E');
-    grad.addColorStop(1, '#8A6118');
-  }
-
-  ctx.beginPath();
-  ctx.arc(x, cy, r, 0, Math.PI * 2);
-  ctx.fillStyle = grad;
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(229, 196, 120, 0.55)';
-  ctx.lineWidth = 1.2;
-  ctx.stroke();
-
-  // Specular glint
-  ctx.beginPath();
-  ctx.arc(x - r * 0.32, cy - r * 0.3, r * 0.24, 0, Math.PI * 2);
-  ctx.fillStyle = highlight;
-  ctx.fill();
-  ctx.restore();
-}
-
-function drawHollyCluster(
-  ctx: CanvasRenderingContext2D,
-  cx: number,
-  cy: number,
-  scale = 1,
-): void {
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.scale(scale, scale);
-
-  // Two scalloped holly leaves
-  const drawLeaf = (angle: number) => {
-    ctx.save();
-    ctx.rotate(angle);
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.quadraticCurveTo(10, -14, 24, -10);
-    ctx.quadraticCurveTo(22, -2, 34, 0);
-    ctx.quadraticCurveTo(22, 2, 24, 10);
-    ctx.quadraticCurveTo(10, 14, 0, 0);
-    ctx.closePath();
-    ctx.fillStyle = '#2B5E40';
-    ctx.fill();
-    ctx.strokeStyle = '#173624';
-    ctx.lineWidth = 1.4;
-    ctx.stroke();
-    ctx.restore();
-  };
-  drawLeaf(-0.55);
-  drawLeaf(2.65);
-
-  // Crimson berry trio
-  const berries = [
-    [-4, 3],
-    [4, 3],
-    [0, -3],
-  ];
-  for (const [bx, by] of berries) {
-    ctx.beginPath();
-    ctx.arc(bx, by, 5.2, 0, Math.PI * 2);
-    ctx.fillStyle = '#C92D24';
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(bx - 1.5, by - 1.5, 1.5, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255,245,235,0.65)';
-    ctx.fill();
-  }
-  ctx.restore();
-}
-
-function drawMapleLeaf(
-  ctx: CanvasRenderingContext2D,
-  cx: number,
-  cy: number,
-  size: number,
-  angle: number,
-  fill: string,
-  stroke: string,
-): void {
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.rotate(angle);
-  const s = size / 36;
-  ctx.scale(s, s);
-  ctx.beginPath();
-  ctx.moveTo(0, -36);
-  ctx.lineTo(7, -16);
-  ctx.lineTo(25, -24);
-  ctx.lineTo(16, -5);
-  ctx.lineTo(34, 4);
-  ctx.lineTo(13, 13);
-  ctx.lineTo(16, 26);
-  ctx.lineTo(0, 18);
-  ctx.lineTo(-16, 26);
-  ctx.lineTo(-13, 13);
-  ctx.lineTo(-34, 4);
-  ctx.lineTo(-16, -5);
-  ctx.lineTo(-25, -24);
-  ctx.lineTo(-7, -16);
-  ctx.closePath();
-  ctx.fillStyle = fill;
-  ctx.fill();
-  ctx.strokeStyle = stroke;
-  ctx.lineWidth = 1.8;
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(0, -18);
-  ctx.lineTo(0, 34);
-  ctx.moveTo(0, -2);
-  ctx.lineTo(15, -10);
-  ctx.moveTo(0, -2);
-  ctx.lineTo(-15, -10);
-  ctx.stroke();
-  ctx.restore();
-}
-
-function drawGinkgoLeaf(
-  ctx: CanvasRenderingContext2D,
-  cx: number,
-  cy: number,
-  size: number,
-  angle: number,
-): void {
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.rotate(angle);
-  const s = size / 28;
-  ctx.scale(s, s);
-  ctx.beginPath();
-  ctx.moveTo(0, 18);
-  ctx.lineTo(0, 3);
-  ctx.bezierCurveTo(-18, 0, -24, -18, -12, -22);
-  ctx.bezierCurveTo(-5, -24, -1, -18, 0, -13);
-  ctx.bezierCurveTo(1, -18, 5, -24, 12, -22);
-  ctx.bezierCurveTo(24, -18, 18, 0, 0, 3);
-  ctx.closePath();
-  ctx.fillStyle = '#E2A43C';
-  ctx.fill();
-  ctx.strokeStyle = '#855212';
-  ctx.lineWidth = 1.6;
-  ctx.stroke();
-  ctx.restore();
-}
-
-function drawSakuraFlower(
-  ctx: CanvasRenderingContext2D,
-  cx: number,
-  cy: number,
-  size: number,
-  rotation = 0,
-): void {
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.rotate(rotation);
-  const s = size / 36;
-  ctx.scale(s, s);
-
-  for (let i = 0; i < 5; i++) {
-    ctx.save();
-    ctx.rotate((i * Math.PI * 2) / 5);
-    const pGrad = ctx.createLinearGradient(0, 0, 0, -34);
-    pGrad.addColorStop(0, '#F2A4BC');
-    pGrad.addColorStop(0.6, '#FCE1EA');
-    pGrad.addColorStop(1, '#FFF7F9');
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.bezierCurveTo(-13, -8, -14, -28, -3.5, -34);
-    ctx.lineTo(0, -27);
-    ctx.lineTo(3.5, -34);
-    ctx.bezierCurveTo(14, -28, 13, -8, 0, 0);
-    ctx.closePath();
-    ctx.fillStyle = pGrad;
-    ctx.fill();
-    ctx.strokeStyle = '#CF718B';
-    ctx.lineWidth = 1.3;
-    ctx.stroke();
-    ctx.restore();
-  }
-  ctx.beginPath();
-  ctx.arc(0, 0, 5.5, 0, Math.PI * 2);
-  ctx.fillStyle = '#E8A84A';
-  ctx.fill();
-  ctx.restore();
-}
-
-function drawSakuraPetal(
-  ctx: CanvasRenderingContext2D,
-  cx: number,
-  cy: number,
-  size: number,
-  angle: number,
-): void {
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.rotate(angle);
-  ctx.beginPath();
-  ctx.moveTo(0, size * 0.85);
-  ctx.bezierCurveTo(size * 0.72, size * 0.22, size * 0.65, -size * 0.68, size * 0.16, -size * 0.85);
-  ctx.lineTo(0, -size * 0.56);
-  ctx.lineTo(-size * 0.16, -size * 0.85);
-  ctx.bezierCurveTo(-size * 0.65, -size * 0.68, -size * 0.72, size * 0.22, 0, size * 0.85);
-  ctx.closePath();
-  ctx.fillStyle = 'rgba(248, 206, 219, 0.92)';
-  ctx.fill();
-  ctx.strokeStyle = '#C96E87';
-  ctx.lineWidth = 1.1;
-  ctx.stroke();
-  ctx.restore();
-}
-
-function drawPalmFrond(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  len: number,
-  angle: number,
-  flip = 1,
-): void {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(angle);
-  ctx.scale(1, flip);
-
-  ctx.strokeStyle = '#2B6E5C';
-  ctx.lineWidth = 3;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.quadraticCurveTo(len * 0.55, -18, len, 12);
-  ctx.stroke();
-
-  for (let t = 0.14; t <= 0.94; t += 0.09) {
-    const px = len * t;
-    const py = -18 * (2 * t * (1 - t)) + 12 * t * t;
-    const blade = 20 + Math.sin(t * Math.PI) * 26;
-    ctx.strokeStyle = t > 0.55 ? '#39846F' : '#256151';
-    ctx.lineWidth = 2.6;
-    ctx.beginPath();
-    ctx.moveTo(px, py);
-    ctx.quadraticCurveTo(px + blade * 0.4, py - blade * 0.55, px + blade * 0.75, py - blade * 0.2);
-    ctx.moveTo(px, py);
-    ctx.quadraticCurveTo(px + blade * 0.35, py + blade * 0.55, px + blade * 0.7, py + blade * 0.35);
-    ctx.stroke();
-  }
-  ctx.restore();
-}
-
-function drawCoastalSun(
-  ctx: CanvasRenderingContext2D,
-  cx: number,
-  cy: number,
-  r: number,
-  color: string,
-): void {
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.strokeStyle = color;
-  ctx.fillStyle = color;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.arc(0, 0, r * 0.48, 0, Math.PI * 2);
-  ctx.fill();
-  for (let i = 0; i < 10; i++) {
-    const a = (i * Math.PI * 2) / 10;
-    ctx.beginPath();
-    ctx.moveTo(Math.cos(a) * r * 0.66, Math.sin(a) * r * 0.66);
-    ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-    ctx.stroke();
-  }
-  ctx.restore();
-}
-
-function drawWaveLine(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  width: number,
-  color: string,
-): void {
-  ctx.save();
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 1.6;
-  ctx.beginPath();
-  const segments = 18;
-  const step = width / segments;
-  ctx.moveTo(x, y);
-  for (let i = 0; i < segments; i++) {
-    const x1 = x + i * step + step * 0.5;
-    const x2 = x + (i + 1) * step;
-    const amp = i % 2 === 0 ? -4.5 : 4.5;
-    ctx.quadraticCurveTo(x1, y + amp, x2, y);
-  }
-  ctx.stroke();
-  ctx.restore();
-}
 
 function drawNotchedCornerFrame(
   ctx: CanvasRenderingContext2D,
@@ -702,143 +305,268 @@ function drawCinemaTicketBackdrop(
   ctx.restore();
 }
 
-function drawSketchStar(
+/**
+ * Maps an SVG viewBox (`vbW × vbH`) into a target rectangle using the exact same
+ * `preserveAspectRatio="xMidYMid meet"` transform used by `SeasonalDepthOverlay.tsx`,
+ * guaranteeing 1-to-1 identical composition between Card Preview, Print Preview, and exports.
+ */
+function withSvgBox(
   ctx: CanvasRenderingContext2D,
-  cx: number,
-  cy: number,
-  r: number,
-  rot: number,
-  filled = false,
+  boxX: number,
+  boxY: number,
+  boxW: number,
+  boxH: number,
+  vbW: number,
+  vbH: number,
+  draw: () => void,
 ): void {
+  const s = Math.min(boxW / vbW, boxH / vbH);
+  const ox = boxX + (boxW - vbW * s) / 2;
+  const oy = boxY + (boxH - vbH * s) / 2;
   ctx.save();
-  ctx.translate(cx, cy);
-  ctx.rotate(rot);
+  ctx.translate(ox, oy);
+  ctx.scale(s, s);
+  draw();
+  ctx.restore();
+}
+
+function drawSvgStarPath(ctx: CanvasRenderingContext2D): void {
   ctx.beginPath();
-  for (let i = 0; i < 10; i++) {
-    const rad = i % 2 === 0 ? r : r * 0.44;
-    const a = (i * Math.PI) / 5 - Math.PI / 2;
-    const px = Math.cos(a) * rad;
-    const py = Math.sin(a) * rad;
-    if (i === 0) ctx.moveTo(px, py);
-    else ctx.lineTo(px, py);
-  }
+  ctx.moveTo(0, -13);
+  ctx.lineTo(3.3, -4.5);
+  ctx.lineTo(12.4, -4);
+  ctx.lineTo(5.2, 1.6);
+  ctx.lineTo(7.6, 10.6);
+  ctx.lineTo(0, 5.4);
+  ctx.lineTo(-7.6, 10.6);
+  ctx.lineTo(-5.2, 1.6);
+  ctx.lineTo(-12.4, -4);
+  ctx.lineTo(-3.3, -4.5);
   ctx.closePath();
-  if (filled) {
-    ctx.fillStyle = 'rgba(244, 241, 234, 0.9)';
-    ctx.fill();
-  } else {
-    ctx.strokeStyle = 'rgba(244, 241, 234, 0.88)';
-    ctx.lineWidth = 2.6;
-    ctx.lineJoin = 'round';
+}
+
+function drawSvgSparklePath(ctx: CanvasRenderingContext2D): void {
+  ctx.beginPath();
+  ctx.moveTo(0, -12);
+  ctx.quadraticCurveTo(1.5, -1.5, 12, 0);
+  ctx.quadraticCurveTo(1.5, 1.5, 0, 12);
+  ctx.quadraticCurveTo(-1.5, 1.5, -12, 0);
+  ctx.quadraticCurveTo(-1.5, -1.5, 0, -12);
+  ctx.closePath();
+}
+
+function drawSvgHeartPath(ctx: CanvasRenderingContext2D): void {
+  ctx.beginPath();
+  ctx.moveTo(0, 10);
+  ctx.bezierCurveTo(-12, 2, -13, -8, -5, -9);
+  ctx.bezierCurveTo(-1, -9.5, 0, -4.5, 0, -3.2);
+  ctx.bezierCurveTo(0, -4.5, 1, -9.5, 5, -9);
+  ctx.bezierCurveTo(13, -8, 12, 2, 0, 10);
+  ctx.closePath();
+}
+
+function drawSvgButterfly(ctx: CanvasRenderingContext2D, withBody = false): void {
+  ctx.beginPath();
+  ctx.moveTo(0, -1);
+  ctx.bezierCurveTo(-7, -15, -20, -9, -13, 2);
+  ctx.bezierCurveTo(-9, 6, -3, 3, 0, 1);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(0, -1);
+  ctx.bezierCurveTo(7, -15, 20, -9, 13, 2);
+  ctx.bezierCurveTo(9, 6, 3, 3, 0, 1);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(0, 2);
+  ctx.bezierCurveTo(-11, 3, -12, 13, -4.5, 12);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(0, 2);
+  ctx.bezierCurveTo(11, 3, 12, 13, 4.5, 12);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  if (withBody) {
+    ctx.save();
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(0, -8);
+    ctx.lineTo(0, 10);
+    ctx.moveTo(0, -8);
+    ctx.quadraticCurveTo(-4, -14, -7, -15);
+    ctx.moveTo(0, -8);
+    ctx.quadraticCurveTo(4, -14, 7, -15);
     ctx.stroke();
+    ctx.restore();
+  }
+}
+
+function drawSvgMaple(
+  ctx: CanvasRenderingContext2D,
+  fill: string,
+  stroke: string,
+  withVeins = false,
+): void {
+  ctx.beginPath();
+  ctx.moveTo(0, -22);
+  ctx.lineTo(4, -10);
+  ctx.lineTo(15, -15);
+  ctx.lineTo(10, -3);
+  ctx.lineTo(21, 2.5);
+  ctx.lineTo(8, 8);
+  ctx.lineTo(10, 16);
+  ctx.lineTo(0, 11);
+  ctx.lineTo(-10, 16);
+  ctx.lineTo(-8, 8);
+  ctx.lineTo(-21, 2.5);
+  ctx.lineTo(-10, -3);
+  ctx.lineTo(-15, -15);
+  ctx.lineTo(-4, -10);
+  ctx.closePath();
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.strokeStyle = stroke;
+  ctx.lineWidth = 1.1;
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(0, -14);
+  ctx.lineTo(0, 18);
+  if (withVeins) {
+    ctx.moveTo(0, -2);
+    ctx.lineTo(10, -8);
+    ctx.moveTo(0, -2);
+    ctx.lineTo(-10, -8);
+  }
+  ctx.lineWidth = 0.9;
+  ctx.stroke();
+}
+
+function drawSvgGinkgo(
+  ctx: CanvasRenderingContext2D,
+  fill: string,
+  stroke: string,
+): void {
+  ctx.beginPath();
+  ctx.moveTo(0, 14);
+  ctx.lineTo(0, 2);
+  ctx.bezierCurveTo(-14, 0, -18, -14, -10, -18);
+  ctx.bezierCurveTo(-4, -20, -1, -15, 0, -11);
+  ctx.bezierCurveTo(1, -15, 4, -20, 10, -18);
+  ctx.bezierCurveTo(18, -14, 14, 0, 0, 2);
+  ctx.closePath();
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.strokeStyle = stroke;
+  ctx.lineWidth = 1.1;
+  ctx.stroke();
+}
+
+function drawSvgSakuraBlossom(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  s: number,
+  rotDeg = 0,
+): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate((rotDeg * Math.PI) / 180);
+  ctx.scale(s, s);
+
+  for (let i = 0; i < 5; i++) {
+    ctx.save();
+    ctx.rotate((i * 72 * Math.PI) / 180);
+    const grad = ctx.createLinearGradient(0, 0, 0, -17);
+    grad.addColorStop(0, '#F2A4BC');
+    grad.addColorStop(0.6, '#FCE1EA');
+    grad.addColorStop(1, '#FFF7F9');
+
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.bezierCurveTo(-6.5, -4, -7, -14, -2, -17);
+    ctx.lineTo(0, -13);
+    ctx.lineTo(2, -17);
+    ctx.bezierCurveTo(7, -14, 6.5, -4, 0, 0);
+    ctx.closePath();
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.strokeStyle = '#CF718B';
+    ctx.lineWidth = 0.85;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  ctx.beginPath();
+  ctx.arc(0, 0, 2.8, 0, Math.PI * 2);
+  ctx.fillStyle = '#E8A446';
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawSvgSnowflake(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  arm: number,
+  color: string,
+  lineW: number,
+): void {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.strokeStyle = color;
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 3; i++) {
+    ctx.save();
+    ctx.rotate((i * 60 * Math.PI) / 180);
+    ctx.lineWidth = lineW;
+    ctx.beginPath();
+    ctx.moveTo(0, -arm);
+    ctx.lineTo(0, arm);
+    ctx.stroke();
+
+    ctx.lineWidth = 1.3;
+    const tip = arm * 0.78;
+    const base = arm * 0.58;
+    ctx.beginPath();
+    ctx.moveTo(-4, -base);
+    ctx.lineTo(0, -tip);
+    ctx.lineTo(4, -base);
+    ctx.moveTo(-4, base);
+    ctx.lineTo(0, tip);
+    ctx.lineTo(4, base);
+    ctx.stroke();
+    ctx.restore();
   }
   ctx.restore();
 }
 
-function drawSketchButterfly(
-  ctx: CanvasRenderingContext2D,
-  cx: number,
-  cy: number,
-  size: number,
-  rot: number,
-): void {
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.rotate(rot);
-  const s = size / 44;
-  ctx.scale(s, s);
-  ctx.strokeStyle = 'rgba(244, 241, 234, 0.88)';
-  ctx.fillStyle = 'rgba(244, 241, 234, 0.14)';
-  ctx.lineWidth = 2.4;
-  ctx.lineJoin = 'round';
-  ctx.lineCap = 'round';
-
-  // Upper wings
-  ctx.beginPath();
-  ctx.moveTo(0, -2);
-  ctx.bezierCurveTo(-14, -30, -40, -18, -26, 4);
-  ctx.bezierCurveTo(-18, 10, -6, 6, 0, 2);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.moveTo(0, -2);
-  ctx.bezierCurveTo(14, -30, 40, -18, 26, 4);
-  ctx.bezierCurveTo(18, 10, 6, 6, 0, 2);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  // Lower wings
-  ctx.beginPath();
-  ctx.moveTo(0, 3);
-  ctx.bezierCurveTo(-22, 6, -24, 26, -8, 24);
-  ctx.bezierCurveTo(-2, 22, -1, 12, 0, 8);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.moveTo(0, 3);
-  ctx.bezierCurveTo(22, 6, 24, 26, 8, 24);
-  ctx.bezierCurveTo(2, 22, 1, 12, 0, 8);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  // Body & antennae
-  ctx.beginPath();
-  ctx.moveTo(0, -10);
-  ctx.lineTo(0, 14);
-  ctx.moveTo(0, -10);
-  ctx.quadraticCurveTo(-5, -18, -9, -19);
-  ctx.moveTo(0, -10);
-  ctx.quadraticCurveTo(5, -18, 9, -19);
-  ctx.stroke();
-  ctx.restore();
-}
-
-function drawSketchHeart(
-  ctx: CanvasRenderingContext2D,
-  cx: number,
-  cy: number,
-  size: number,
-  rot: number,
-): void {
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.rotate(rot);
-  const s = size / 32;
-  ctx.scale(s, s);
-  ctx.strokeStyle = 'rgba(244, 241, 234, 0.9)';
-  ctx.lineWidth = 2.6;
-  ctx.lineJoin = 'round';
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(0, 22);
-  ctx.bezierCurveTo(-28, 4, -30, -18, -12, -20);
-  ctx.bezierCurveTo(-3, -21, 0, -10, 0, -8);
-  ctx.bezierCurveTo(0, -10, 3, -21, 12, -20);
-  ctx.bezierCurveTo(30, -18, 28, 4, 0, 22);
-  ctx.closePath();
-  ctx.stroke();
-  ctx.restore();
-}
-
-/** Layer A: Subtle paper backdrop borders & ambient textures drawn behind photos */
+/** Layer A: Paper backdrop borders & ambient marks drawn behind photos (matched 1-to-1 with Card Preview) */
 function drawSeasonalBackdrop(
   ctx: CanvasRenderingContext2D,
   motif: ThemeMotif,
   width: number,
   height: number,
-  accentHex: string,
   headerOffset: number,
   slotCount: number,
   timestamp: number,
 ): void {
   ctx.save();
-  const rand = seededRandom(motif.charCodeAt(0) * 131 + width);
+  const insetOuterX = Math.round(width * 0.028);
+  const insetOuterY = Math.round(height * 0.028);
+  const insetInnerX = Math.round(width * 0.042);
+  const insetInnerY = Math.round(height * 0.042);
+  const borderW = Math.max(1.4, width * 0.0022);
 
   if (motif === 'cinema') {
     drawCinemaTicketBackdrop(
@@ -850,214 +578,641 @@ function drawSeasonalBackdrop(
       timestamp,
     );
   } else if (motif === 'midnight') {
-    // Authentic retro dark film negative amber markings along top & left margin
-    ctx.fillStyle = '#D8B46C';
-    ctx.font = '600 18px "IBM Plex Mono", monospace';
-    ctx.textAlign = 'center';
+    const topY = Math.max(18, Math.round(height * 0.018));
+    const padX = Math.round(width * 0.048);
+    const fontSize = Math.max(11, Math.round(Math.min(width, height) * 0.022));
+    ctx.fillStyle = 'rgba(216, 180, 108, 0.92)';
+    ctx.font = `600 ${fontSize}px "IBM Plex Mono", monospace`;
     ctx.textBaseline = 'middle';
-    ctx.fillText('PHOTOBOOTH', width / 2, 34);
-
-    ctx.font = '500 13px "IBM Plex Mono", monospace';
-    ctx.textAlign = 'right';
-    ctx.fillText('KOMA & CO.', width - 48, 34);
-
-    // Subtle vertical Kodak/Koma edge codes down the left side
-    ctx.fillStyle = 'rgba(216, 180, 108, 0.78)';
-    ctx.font = '500 11px "IBM Plex Mono", monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText('KOMA 400', padX, topY);
     ctx.textAlign = 'center';
-    const edgeLabels = ['KOMA 400', '23A · 35MM', 'KOMA 400'];
-    edgeLabels.forEach((lbl, idx) => {
-      const ly = Math.round(height * (0.28 + idx * 0.26));
-      ctx.save();
-      ctx.translate(28, ly);
-      ctx.rotate(-Math.PI / 2);
-      ctx.fillText(lbl, 0, 0);
-      ctx.restore();
-    });
-
-    // Subtle analog white micro-specks along the black border
-    for (let i = 0; i < 36; i++) {
-      ctx.fillStyle = `rgba(244, 241, 234, ${(0.08 + rand() * 0.18).toFixed(2)})`;
-      ctx.beginPath();
-      ctx.arc(rand() * width, rand() * height, 0.9 + rand() * 1.6, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    ctx.fillText('PHOTOBOOTH', width / 2, topY);
+    ctx.textAlign = 'right';
+    ctx.fillText('DX', width - padX, topY);
   } else if (motif === 'christmas') {
-    for (let i = 0; i < 42; i++) {
-      ctx.fillStyle = `rgba(244, 237, 224, ${(0.08 + rand() * 0.16).toFixed(2)})`;
-      ctx.beginPath();
-      ctx.arc(rand() * width, rand() * height, 1.2 + rand() * 2.4, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.strokeStyle = 'rgba(229, 196, 120, 0.42)';
-    ctx.lineWidth = 1.8;
-    ctx.strokeRect(14, 14, width - 28, height - 28);
-    ctx.strokeStyle = 'rgba(229, 196, 120, 0.18)';
-    ctx.lineWidth = 1;
-    ctx.strokeRect(20, 20, width - 40, height - 40);
+    ctx.strokeStyle = 'rgba(229, 196, 120, 0.45)';
+    ctx.lineWidth = borderW;
+    ctx.strokeRect(
+      insetOuterX,
+      insetOuterY,
+      width - insetOuterX * 2,
+      height - insetOuterY * 2,
+    );
+    ctx.strokeStyle = 'rgba(229, 196, 120, 0.2)';
+    ctx.lineWidth = Math.max(1, borderW * 0.65);
+    ctx.strokeRect(
+      insetInnerX,
+      insetInnerY,
+      width - insetInnerX * 2,
+      height - insetInnerY * 2,
+    );
   } else if (motif === 'autumn') {
-    ctx.strokeStyle = 'rgba(178, 67, 34, 0.3)';
-    ctx.lineWidth = 1.8;
-    ctx.strokeRect(14, 14, width - 28, height - 28);
-    ctx.strokeStyle = 'rgba(209, 132, 46, 0.2)';
-    ctx.lineWidth = 1;
-    ctx.strokeRect(20, 20, width - 40, height - 40);
+    ctx.strokeStyle = 'rgba(178, 67, 34, 0.32)';
+    ctx.lineWidth = borderW;
+    ctx.strokeRect(
+      insetOuterX,
+      insetOuterY,
+      width - insetOuterX * 2,
+      height - insetOuterY * 2,
+    );
+    ctx.strokeStyle = 'rgba(209, 132, 46, 0.22)';
+    ctx.lineWidth = Math.max(1, borderW * 0.65);
+    ctx.strokeRect(
+      insetInnerX,
+      insetInnerY,
+      width - insetInnerX * 2,
+      height - insetInnerY * 2,
+    );
   } else if (motif === 'spring') {
     ctx.strokeStyle = 'rgba(209, 108, 132, 0.28)';
-    ctx.lineWidth = 1.6;
-    ctx.strokeRect(14, 14, width - 28, height - 28);
+    ctx.lineWidth = borderW;
+    ctx.strokeRect(
+      insetOuterX,
+      insetOuterY,
+      width - insetOuterX * 2,
+      height - insetOuterY * 2,
+    );
   } else if (motif === 'summer') {
-    ctx.strokeStyle = 'rgba(23, 52, 71, 0.2)';
-    ctx.lineWidth = 1.6;
-    ctx.strokeRect(14, 14, width - 28, height - 28);
-    drawWaveLine(ctx, 36, 24, width - 72, 'rgba(23, 52, 71, 0.25)');
-    drawWaveLine(ctx, 36, height - 18, width - 72, accentHex);
+    ctx.strokeStyle = 'rgba(23, 52, 71, 0.22)';
+    ctx.lineWidth = borderW;
+    ctx.strokeRect(
+      insetOuterX,
+      insetOuterY,
+      width - insetOuterX * 2,
+      height - insetOuterY * 2,
+    );
   }
 
   ctx.restore();
 }
 
 /**
- * Layer B: FOREGROUND DEPTH OVERLAY drawn AFTER photos with soft cast shadows so
- * seasonal ornaments, pine boughs, maple leaves, sakura branches, palm fronds, and
- * Y2K Midnight hand-drawn chalk doodles physically overlap photo corners & gutters!
+ * Layer B: FOREGROUND DEPTH OVERLAY drawn AFTER photos using exact `SeasonalDepthOverlay`
+ * percentage boxes & `xMidYMid meet` scaling so Card Preview and Print exports match 1-to-1!
  */
 function drawSeasonalForegroundDepth(
   ctx: CanvasRenderingContext2D,
   motif: ThemeMotif,
   width: number,
-  footerY: number,
-  slots: LayoutSlotRect[],
-  accentHex: string,
+  height: number,
 ): void {
   if (motif === 'cinema') return;
 
-  const firstSlot = slots[0];
-  const lastSlot = slots[slots.length - 1];
-  const midSlot = slots[Math.min(1, slots.length - 1)];
-
   ctx.save();
-  ctx.shadowColor = 'rgba(16, 12, 8, 0.28)';
-  ctx.shadowBlur = 10;
+  const shadowBase = Math.max(8, Math.round(Math.min(width, height) * 0.016));
   ctx.shadowOffsetX = 0;
-  ctx.shadowOffsetY = 4;
+  ctx.shadowOffsetY = Math.round(shadowBase * 0.45);
+  ctx.shadowBlur = shadowBase;
 
   if (motif === 'midnight') {
-    // Hand-drawn chalk/white-ink Y2K stars, chrome 4-point sparkles, butterflies, & hearts!
-    drawSketchStar(ctx, firstSlot.x + 14, firstSlot.y - 4, 24, -0.2);
-    drawFourPointStar(ctx, firstSlot.x + 58, firstSlot.y - 16, 15, 3.6, '#F4F1EA');
-    drawSketchStar(ctx, firstSlot.x - 10, firstSlot.y + 34, 16, 0.35);
-    drawFourPointStar(ctx, width - 92, firstSlot.y - 12, 10, 2.5, '#E5C478');
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
 
-    // Butterflies overlapping top-right & mid-left edges
-    drawSketchButterfly(ctx, width - 58, firstSlot.y + 18, 44, 0.32);
-    drawSketchButterfly(
-      ctx,
-      firstSlot.x - 4,
-      Math.round(footerY * 0.68),
-      42,
-      -0.25,
-    );
+    // Top-left star + chrome sparkle cluster
+    withSvgBox(ctx, width * 0.006, height * 0.01, width * 0.34, height * 0.22, 80, 80, () => {
+      ctx.save();
+      ctx.translate(22, 22);
+      ctx.rotate((-14 * Math.PI) / 180);
+      drawSvgStarPath(ctx);
+      ctx.fillStyle = 'rgba(244, 241, 234, 0.12)';
+      ctx.fill();
+      ctx.strokeStyle = '#F4F1EA';
+      ctx.lineWidth = 1.6;
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+      ctx.restore();
 
-    // Mid-left cluster of hollow stars
-    const midY = Math.round(footerY * 0.36);
-    drawSketchStar(ctx, firstSlot.x + 8, midY, 22, 0.18);
-    drawSketchStar(ctx, firstSlot.x - 14, midY + 34, 15, -0.3);
+      ctx.save();
+      ctx.translate(48, 16);
+      ctx.scale(0.72, 0.72);
+      drawSvgSparklePath(ctx);
+      ctx.fillStyle = '#F4F1EA';
+      ctx.fill();
+      ctx.restore();
 
-    // Right-side hand-drawn hearts overlapping photo borders
-    drawSketchHeart(ctx, width - 48, midY + 18, 22, 0.2);
-    drawSketchHeart(ctx, width - 78, midY - 2, 13, -0.25);
-    drawSketchHeart(ctx, width - 54, Math.round(footerY * 0.68), 26, -0.18);
+      ctx.save();
+      ctx.translate(15, 48);
+      ctx.rotate((22 * Math.PI) / 180);
+      ctx.scale(0.62, 0.62);
+      drawSvgStarPath(ctx);
+      ctx.strokeStyle = '#F4F1EA';
+      ctx.lineWidth = 1.5;
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+      ctx.restore();
+    });
 
-    // Bottom-left star constellation & bottom-right heart + gold sparkle
-    drawSketchStar(ctx, firstSlot.x + 14, lastSlot.y + lastSlot.height - 14, 24, -0.15);
-    drawFourPointStar(ctx, firstSlot.x + 54, lastSlot.y + lastSlot.height + 6, 11, 2.8, '#F4F1EA');
-    drawSketchHeart(ctx, width - 58, lastSlot.y + lastSlot.height - 6, 22, 0.15);
-    drawFourPointStar(ctx, width - 86, lastSlot.y + lastSlot.height - 28, 10, 2.5, '#E5C478');
+    // Top-right luminous silver-ink butterfly
+    withSvgBox(ctx, width * (1 - 0.32 - 0.006), height * 0.015, width * 0.32, height * 0.2, 76, 76, () => {
+      ctx.save();
+      ctx.translate(46, 26);
+      ctx.rotate((18 * Math.PI) / 180);
+      ctx.scale(1.05, 1.05);
+      ctx.fillStyle = 'rgba(244, 241, 234, 0.18)';
+      ctx.strokeStyle = '#F4F1EA';
+      ctx.lineWidth = 1.4;
+      ctx.lineJoin = 'round';
+      drawSvgButterfly(ctx, true);
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(22, 16);
+      ctx.scale(0.42, 0.42);
+      drawSvgSparklePath(ctx);
+      ctx.fillStyle = '#E5C478';
+      ctx.fill();
+      ctx.restore();
+    });
+
+    // Mid-right double hearts
+    withSvgBox(ctx, width * (1 - 0.26), height * 0.42, width * 0.26, height * 0.16, 64, 64, () => {
+      ctx.save();
+      ctx.translate(42, 34);
+      ctx.rotate((12 * Math.PI) / 180);
+      ctx.scale(1.05, 1.05);
+      drawSvgHeartPath(ctx);
+      ctx.fillStyle = 'rgba(244, 241, 234, 0.12)';
+      ctx.fill();
+      ctx.strokeStyle = '#F4F1EA';
+      ctx.lineWidth = 1.5;
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(22, 20);
+      ctx.rotate((-18 * Math.PI) / 180);
+      ctx.scale(0.62, 0.62);
+      drawSvgHeartPath(ctx);
+      ctx.strokeStyle = '#F4F1EA';
+      ctx.lineWidth = 1.4;
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    // Lower-left butterfly + star constellation
+    withSvgBox(ctx, width * 0.006, height * (1 - 0.13 - 0.2), width * 0.32, height * 0.2, 80, 80, () => {
+      ctx.save();
+      ctx.translate(26, 28);
+      ctx.rotate((-18 * Math.PI) / 180);
+      ctx.scale(0.95, 0.95);
+      ctx.fillStyle = 'rgba(244, 241, 234, 0.16)';
+      ctx.strokeStyle = '#F4F1EA';
+      ctx.lineWidth = 1.4;
+      ctx.lineJoin = 'round';
+      drawSvgButterfly(ctx, false);
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(46, 56);
+      ctx.rotate((14 * Math.PI) / 180);
+      ctx.scale(0.75, 0.75);
+      drawSvgStarPath(ctx);
+      ctx.strokeStyle = '#F4F1EA';
+      ctx.lineWidth = 1.5;
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(18, 60);
+      ctx.scale(0.45, 0.45);
+      drawSvgSparklePath(ctx);
+      ctx.fillStyle = '#F4F1EA';
+      ctx.fill();
+      ctx.restore();
+    });
+
+    // Lower-right heart & sparkle
+    withSvgBox(ctx, width * (1 - 0.26 - 0.006), height * (1 - 0.13 - 0.15), width * 0.26, height * 0.15, 64, 64, () => {
+      ctx.save();
+      ctx.translate(38, 36);
+      ctx.rotate((-12 * Math.PI) / 180);
+      ctx.scale(0.95, 0.95);
+      drawSvgHeartPath(ctx);
+      ctx.strokeStyle = '#F4F1EA';
+      ctx.lineWidth = 1.6;
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(22, 18);
+      ctx.scale(0.45, 0.45);
+      drawSvgSparklePath(ctx);
+      ctx.fillStyle = '#E5C478';
+      ctx.fill();
+      ctx.restore();
+    });
   } else if (motif === 'christmas') {
-    // Evergreen pine garlands draped over the top-left & top-right corners of Frame 01!
-    drawPineBough(ctx, firstSlot.x - 28, firstSlot.y - 12, 165, 0.16);
-    drawPineBough(ctx, firstSlot.x + firstSlot.width + 28, firstSlot.y - 12, 165, Math.PI - 0.16);
+    ctx.shadowColor = 'rgba(8, 16, 10, 0.48)';
 
-    // Subtle curved festive gold string dipping slightly across top of Frame 01
-    ctx.save();
-    ctx.strokeStyle = 'rgba(229, 196, 120, 0.75)';
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.moveTo(firstSlot.x - 10, firstSlot.y + 8);
-    ctx.quadraticCurveTo(width / 2, firstSlot.y + 32, firstSlot.x + firstSlot.width + 10, firstSlot.y + 8);
-    ctx.stroke();
-    ctx.restore();
+    // Top-left layered evergreen pine garland + ruby bauble + holly cluster
+    withSvgBox(ctx, 0, 0, width * 0.52, height * 0.28, 120, 110, () => {
+      ctx.lineCap = 'round';
+      // Cedar shadow layer
+      ctx.strokeStyle = '#193B28';
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.moveTo(-6, 12);
+      ctx.quadraticCurveTo(46, 8, 98, 28);
+      ctx.stroke();
 
-    // Hanging red & champagne-gold ornaments overlapping the top corners of Frame 01
-    drawChristmasOrnament(ctx, firstSlot.x + 36, firstSlot.y - 4, 24, 15, '#C92D24', 'rgba(255,235,220,0.65)');
-    drawChristmasOrnament(ctx, firstSlot.x + firstSlot.width - 36, firstSlot.y - 4, 34, 14, '#D9AD4E', 'rgba(255,250,230,0.72)');
+      ctx.lineWidth = 3.2;
+      const darkNeedles: [number, number, number, number][] = [
+        [8, 14, 22, 2], [24, 14, 38, 4], [42, 16, 56, 7], [62, 20, 74, 12],
+        [18, 18, 10, 34], [38, 20, 30, 35], [58, 24, 50, 38],
+      ];
+      ctx.beginPath();
+      for (const [x1, y1, x2, y2] of darkNeedles) {
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+      }
+      ctx.stroke();
 
-    // Holly berry clusters overlapping frame corners in mid & bottom frames
-    drawHollyCluster(ctx, firstSlot.x + 8, firstSlot.y + 6, 1.15);
-    drawHollyCluster(ctx, firstSlot.x + firstSlot.width - 8, firstSlot.y + 6, 1.15);
-    if (slots.length > 1) {
-      drawHollyCluster(ctx, midSlot.x + midSlot.width - 4, midSlot.y + midSlot.height - 2, 1.05);
-    }
+      // Bright foreground spruce needle layer
+      ctx.strokeStyle = '#36704F';
+      ctx.lineWidth = 3.6;
+      ctx.beginPath();
+      ctx.moveTo(-4, 10);
+      ctx.quadraticCurveTo(42, 6, 88, 22);
+      ctx.stroke();
 
-    // Layered champagne snowflakes overlapping outer corners & footer
-    drawSnowflake(ctx, lastSlot.x + 20, lastSlot.y + lastSlot.height - 16, 18, 'rgba(244, 237, 224, 0.88)', 2);
-    drawSnowflake(ctx, 64, footerY + 72, 15, accentHex, 1.8);
-    drawSnowflake(ctx, width - 64, footerY + 72, 15, accentHex, 1.8);
+      ctx.lineWidth = 2.1;
+      const lightNeedles: [number, number, number, number][] = [
+        [12, 11, 24, 1], [28, 12, 42, 3], [46, 15, 58, 6], [64, 19, 76, 11],
+        [16, 14, 6, 27], [36, 16, 28, 29], [54, 20, 46, 32],
+      ];
+      ctx.beginPath();
+      for (const [x1, y1, x2, y2] of lightNeedles) {
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+      }
+      ctx.stroke();
+
+      // Ruby ornament
+      ctx.strokeStyle = '#E5C478';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(42, 16);
+      ctx.lineTo(42, 44);
+      ctx.stroke();
+
+      ctx.fillStyle = '#E5C478';
+      ctx.fillRect(37, 42, 10, 5);
+
+      const rubyGrad = ctx.createRadialGradient(37, 54, 2, 42, 59, 14);
+      rubyGrad.addColorStop(0, '#F06458');
+      rubyGrad.addColorStop(0.48, '#C82820');
+      rubyGrad.addColorStop(1, '#6D100C');
+      ctx.beginPath();
+      ctx.arc(42, 59, 14, 0, Math.PI * 2);
+      ctx.fillStyle = rubyGrad;
+      ctx.fill();
+      ctx.strokeStyle = '#E5C478';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.save();
+      ctx.translate(37, 54);
+      ctx.rotate((-25 * Math.PI) / 180);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 3.8, 2.6, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255, 244, 235, 0.68)';
+      ctx.fill();
+      ctx.restore();
+
+      // Holly cluster & berries
+      ctx.save();
+      ctx.translate(18, 22);
+      ctx.save();
+      ctx.rotate((-25 * Math.PI) / 180);
+      ctx.beginPath();
+      ctx.ellipse(-8, 2, 11, 5, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#2A6141';
+      ctx.fill();
+      ctx.strokeStyle = '#132F1E';
+      ctx.lineWidth = 0.9;
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.save();
+      ctx.rotate((22 * Math.PI) / 180);
+      ctx.beginPath();
+      ctx.ellipse(9, 2, 11, 5, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#2A6141';
+      ctx.fill();
+      ctx.strokeStyle = '#132F1E';
+      ctx.lineWidth = 0.9;
+      ctx.stroke();
+      ctx.restore();
+
+      const berries: [number, number, string][] = [
+        [-3.5, 3, '#D42F25'],
+        [3.5, 3, '#C4241B'],
+        [0, -2, '#E03B2F'],
+      ];
+      for (const [bx, by, col] of berries) {
+        ctx.beginPath();
+        ctx.arc(bx, by, 4, 0, Math.PI * 2);
+        ctx.fillStyle = col;
+        ctx.fill();
+      }
+      ctx.beginPath();
+      ctx.arc(-1, -3.2, 1.2, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255, 248, 240, 0.75)';
+      ctx.fill();
+      ctx.restore();
+    });
+
+    // Top-right evergreen pine garland + champagne gold ornament
+    withSvgBox(ctx, width * (1 - 0.52), 0, width * 0.52, height * 0.28, 120, 110, () => {
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#193B28';
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.moveTo(126, 12);
+      ctx.quadraticCurveTo(74, 8, 22, 28);
+      ctx.stroke();
+
+      ctx.lineWidth = 3.2;
+      const darkNeedles: [number, number, number, number][] = [
+        [112, 14, 98, 2], [96, 14, 82, 4], [78, 16, 64, 7], [58, 20, 46, 12],
+        [102, 18, 110, 34], [82, 20, 90, 35], [62, 24, 70, 38],
+      ];
+      ctx.beginPath();
+      for (const [x1, y1, x2, y2] of darkNeedles) {
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+      }
+      ctx.stroke();
+
+      ctx.strokeStyle = '#36704F';
+      ctx.lineWidth = 3.6;
+      ctx.beginPath();
+      ctx.moveTo(124, 10);
+      ctx.quadraticCurveTo(78, 6, 32, 22);
+      ctx.stroke();
+
+      ctx.lineWidth = 2.1;
+      const lightNeedles: [number, number, number, number][] = [
+        [108, 11, 96, 1], [92, 12, 78, 3], [74, 15, 62, 6], [56, 19, 44, 11],
+        [104, 14, 114, 27], [84, 16, 92, 29], [66, 20, 74, 32],
+      ];
+      ctx.beginPath();
+      for (const [x1, y1, x2, y2] of lightNeedles) {
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+      }
+      ctx.stroke();
+
+      // Gold ornament
+      ctx.strokeStyle = '#E5C478';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(78, 16);
+      ctx.lineTo(78, 52);
+      ctx.stroke();
+
+      ctx.fillStyle = '#F4EDE0';
+      ctx.fillRect(73.5, 50, 9, 5);
+
+      const goldGrad = ctx.createRadialGradient(73.5, 61.5, 2, 78, 66, 12.5);
+      goldGrad.addColorStop(0, '#FFF0C2');
+      goldGrad.addColorStop(0.5, '#D9AD4E');
+      goldGrad.addColorStop(1, '#8A6118');
+      ctx.beginPath();
+      ctx.arc(78, 66, 12.5, 0, Math.PI * 2);
+      ctx.fillStyle = goldGrad;
+      ctx.fill();
+      ctx.strokeStyle = '#F4EDE0';
+      ctx.lineWidth = 0.9;
+      ctx.stroke();
+
+      ctx.save();
+      ctx.translate(73.5, 61.5);
+      ctx.rotate((-25 * Math.PI) / 180);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 3.4, 2.2, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255, 254, 244, 0.8)';
+      ctx.fill();
+      ctx.restore();
+    });
+
+    // Mid-right gold snowflake
+    withSvgBox(ctx, width * (1 - 0.24 - 0.01), height * 0.44, width * 0.24, height * 0.14, 64, 64, () => {
+      drawSvgSnowflake(ctx, 36, 32, 15, '#E5C478', 1.7);
+    });
+
+    // Lower-left frost snowflake
+    withSvgBox(ctx, width * 0.01, height * (1 - 0.12 - 0.16), width * 0.28, height * 0.16, 72, 72, () => {
+      drawSvgSnowflake(ctx, 28, 38, 16, 'rgba(244, 237, 224, 0.92)', 1.8);
+    });
   } else if (motif === 'autumn') {
-    // Layered pressed maple leaves & golden ginkgo fans physically overlapping photo corners!
-    drawGinkgoLeaf(ctx, firstSlot.x + 54, firstSlot.y - 4, 26, 0.45);
-    drawMapleLeaf(ctx, firstSlot.x + 12, firstSlot.y + 10, 42, -0.45, '#C44820', '#6B200B');
-    drawMapleLeaf(ctx, firstSlot.x + firstSlot.width - 10, firstSlot.y + 14, 34, 0.55, '#D4682A', '#6E240E');
+    ctx.shadowColor = 'rgba(48, 20, 8, 0.32)';
 
-    if (slots.length > 1) {
-      drawMapleLeaf(ctx, midSlot.x + midSlot.width - 8, midSlot.y + midSlot.height - 4, 36, 0.72, '#B33E1D', '#5A1A09');
-      drawGinkgoLeaf(ctx, midSlot.x + 8, midSlot.y + midSlot.height + 6, 26, -0.75);
-    }
+    // Top-left pressed maple + golden ginkgo cluster
+    withSvgBox(ctx, 0, 0, width * 0.46, height * 0.25, 110, 96, () => {
+      ctx.save();
+      ctx.translate(56, 22);
+      ctx.rotate((28 * Math.PI) / 180);
+      ctx.scale(0.95, 0.95);
+      drawSvgGinkgo(ctx, '#E2A43C', '#855212');
+      ctx.restore();
 
-    drawGinkgoLeaf(ctx, lastSlot.x + 54, lastSlot.y + lastSlot.height + 4, 24, 0.6);
-    drawMapleLeaf(ctx, lastSlot.x + 14, lastSlot.y + lastSlot.height - 6, 38, -0.35, '#C44820', '#6B200B');
-    drawMapleLeaf(ctx, width - 64, footerY + 74, 22, 0.45, '#D4682A', '#6E240E');
-    drawGinkgoLeaf(ctx, 64, footerY + 74, 20, -0.45);
+      ctx.save();
+      ctx.translate(28, 30);
+      ctx.rotate((-24 * Math.PI) / 180);
+      ctx.scale(1.25, 1.25);
+      drawSvgMaple(ctx, '#C44820', '#6B200B', true);
+      ctx.restore();
+    });
+
+    // Top-right sienna maple
+    withSvgBox(ctx, width * (1 - 0.36), 0, width * 0.36, height * 0.2, 84, 84, () => {
+      ctx.save();
+      ctx.translate(56, 28);
+      ctx.rotate((34 * Math.PI) / 180);
+      ctx.scale(1.12, 1.12);
+      drawSvgMaple(ctx, '#D4682A', '#6E240E', false);
+      ctx.restore();
+    });
+
+    // Mid-right layered rust maple
+    withSvgBox(ctx, width * (1 - 0.34), height * 0.42, width * 0.34, height * 0.18, 84, 84, () => {
+      ctx.save();
+      ctx.translate(54, 42);
+      ctx.rotate((44 * Math.PI) / 180);
+      ctx.scale(1.15, 1.15);
+      drawSvgMaple(ctx, '#B33E1D', '#5A1A09', false);
+      ctx.restore();
+    });
+
+    // Lower-left layered crimson maple + ginkgo fan
+    withSvgBox(ctx, 0, height * (1 - 0.12 - 0.22), width * 0.42, height * 0.22, 100, 90, () => {
+      ctx.save();
+      ctx.translate(52, 60);
+      ctx.rotate((36 * Math.PI) / 180);
+      ctx.scale(0.88, 0.88);
+      drawSvgGinkgo(ctx, '#DF9C36', '#7D4A10');
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(28, 48);
+      ctx.rotate((-20 * Math.PI) / 180);
+      ctx.scale(1.22, 1.22);
+      drawSvgMaple(ctx, '#C44820', '#6B200B', false);
+      ctx.restore();
+    });
   } else if (motif === 'spring') {
-    // Graceful sakura branch arching across top-left of Frame 01!
-    ctx.save();
-    ctx.strokeStyle = '#6E4A50';
-    ctx.lineWidth = 3.2;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(firstSlot.x - 32, firstSlot.y + 22);
-    ctx.quadraticCurveTo(firstSlot.x + 42, firstSlot.y + 6, firstSlot.x + 116, firstSlot.y + 28);
-    ctx.stroke();
-    ctx.restore();
+    ctx.shadowColor = 'rgba(68, 26, 40, 0.26)';
 
-    drawSakuraFlower(ctx, firstSlot.x + 18, firstSlot.y + 14, 30, 0.2);
-    drawSakuraFlower(ctx, firstSlot.x + 68, firstSlot.y + 18, 22, -0.35);
-    drawSakuraFlower(ctx, firstSlot.x + 106, firstSlot.y + 28, 17, 0.6);
+    // Top-left arching cherry blossom branch + 4 layered gradient blossoms
+    withSvgBox(ctx, 0, 0, width * 0.56, height * 0.25, 130, 90, () => {
+      ctx.strokeStyle = '#6C464D';
+      ctx.lineWidth = 3.2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-6, 30);
+      ctx.quadraticCurveTo(42, 16, 106, 34);
+      ctx.moveTo(38, 22);
+      ctx.quadraticCurveTo(56, 10, 74, 14);
+      ctx.stroke();
 
-    // Drifting sakura petals overlapping photo corners
-    drawSakuraPetal(ctx, firstSlot.x + firstSlot.width - 16, firstSlot.y + 22, 13, 0.65);
-    if (slots.length > 1) {
-      drawSakuraFlower(ctx, midSlot.x + midSlot.width - 8, midSlot.y + midSlot.height - 6, 26, -0.2);
-      drawSakuraPetal(ctx, midSlot.x + 18, midSlot.y + 22, 12, -0.5);
-    }
-    drawSakuraFlower(ctx, lastSlot.x + 16, lastSlot.y + lastSlot.height - 10, 26, 0.4);
-    drawSakuraPetal(ctx, lastSlot.x + 56, lastSlot.y + lastSlot.height - 26, 10, 1.1);
-    drawSakuraFlower(ctx, 64, footerY + 74, 18, 0.15);
-    drawSakuraFlower(ctx, width - 64, footerY + 74, 18, -0.25);
+      drawSvgSakuraBlossom(ctx, 28, 26, 1.2, 10);
+      drawSvgSakuraBlossom(ctx, 62, 26, 0.92, -18);
+      drawSvgSakuraBlossom(ctx, 92, 34, 0.74, 24);
+      drawSvgSakuraBlossom(ctx, 68, 13, 0.62, -8);
+    });
+
+    // Top-right drifting loose petals
+    withSvgBox(ctx, width * (1 - 0.24 - 0.01), height * 0.02, width * 0.24, height * 0.14, 60, 60, () => {
+      const drawLoosePetal = (x: number, y: number, rotDeg: number, s: number, fill: string) => {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate((rotDeg * Math.PI) / 180);
+        ctx.scale(s, s);
+        ctx.beginPath();
+        ctx.moveTo(0, 7);
+        ctx.bezierCurveTo(5, 2, 5, -5, 1.2, -7);
+        ctx.lineTo(0, -4.5);
+        ctx.lineTo(-1.2, -7);
+        ctx.bezierCurveTo(-5, -5, -5, 2, 0, 7);
+        ctx.closePath();
+        ctx.fillStyle = fill;
+        ctx.fill();
+        ctx.strokeStyle = '#CF718B';
+        ctx.lineWidth = 0.9;
+        ctx.stroke();
+        ctx.restore();
+      };
+      drawLoosePetal(36, 20, 36, 1.2, '#F9D0DE');
+      drawLoosePetal(22, 40, -24, 0.95, '#FCE4EC');
+    });
+
+    // Mid-right sakura blossom
+    withSvgBox(ctx, width * (1 - 0.26 - 0.006), height * 0.42, width * 0.26, height * 0.16, 64, 64, () => {
+      drawSvgSakuraBlossom(ctx, 36, 32, 1.1, -14);
+    });
+
+    // Lower-left blossom & delicate horizontal twig
+    withSvgBox(ctx, 0, height * (1 - 0.12 - 0.18), width * 0.34, height * 0.18, 80, 76, () => {
+      ctx.strokeStyle = '#6C464D';
+      ctx.lineWidth = 2.4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-4, 54);
+      ctx.quadraticCurveTo(26, 42, 54, 46);
+      ctx.stroke();
+      drawSvgSakuraBlossom(ctx, 26, 44, 1.12, 22);
+    });
   } else if (motif === 'summer') {
-    // Palm fronds arching across the top-right of Frame 01 and lower-left of last frame!
-    drawPalmFrond(ctx, firstSlot.x + firstSlot.width + 26, firstSlot.y - 10, 148, Math.PI - 0.32, 1);
-    drawPalmFrond(ctx, firstSlot.x - 24, firstSlot.y + 24, 108, 0.28, -1);
+    ctx.shadowColor = 'rgba(15, 38, 48, 0.28)';
 
-    if (slots.length > 1) {
-      drawPalmFrond(ctx, lastSlot.x - 22, lastSlot.y + lastSlot.height - 10, 126, -0.38, 1);
-    }
+    // Top-left terracotta sunburst
+    withSvgBox(ctx, width * 0.01, height * 0.01, width * 0.28, height * 0.16, 68, 68, () => {
+      ctx.save();
+      ctx.translate(28, 28);
+      ctx.strokeStyle = '#E07A38';
+      ctx.fillStyle = '#E07A38';
+      ctx.lineWidth = 2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(0, 0, 8, 0, Math.PI * 2);
+      ctx.fill();
+      for (let i = 0; i < 10; i++) {
+        const a = (i * 36 * Math.PI) / 180;
+        ctx.beginPath();
+        ctx.moveTo(Math.sin(a) * 11.5, -Math.cos(a) * 11.5);
+        ctx.lineTo(Math.sin(a) * 16.5, -Math.cos(a) * 16.5);
+        ctx.stroke();
+      }
+      ctx.restore();
+    });
 
-    // Coastal sun emblem overlapping top-left corner & footer
-    drawCoastalSun(ctx, firstSlot.x + 22, firstSlot.y + 20, 20, accentHex);
-    drawCoastalSun(ctx, 64, footerY + 74, 16, accentHex);
-    drawCoastalSun(ctx, width - 64, footerY + 74, 16, accentHex);
+    // Top-right 2-layer dappled sunlit palm frond
+    withSvgBox(ctx, width * (1 - 0.52), 0, width * 0.52, height * 0.26, 120, 100, () => {
+      const drawTopRightPalm = (stemColor: string, leafColor: string, stemW: number, leafW: number) => {
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = stemColor;
+        ctx.lineWidth = stemW;
+        ctx.beginPath();
+        ctx.moveTo(124, 10);
+        ctx.quadraticCurveTo(78, 18, 36, 52);
+        ctx.stroke();
+
+        ctx.strokeStyle = leafColor;
+        ctx.lineWidth = leafW;
+        const blades: [number, number, number, number, number, number][] = [
+          [104, 14, 92, 2, 76, 6],
+          [90, 20, 74, 8, 58, 18],
+          [74, 28, 58, 18, 44, 30],
+          [102, 18, 106, 34, 92, 46],
+          [84, 25, 86, 42, 72, 52],
+          [66, 34, 66, 50, 52, 58],
+        ];
+        ctx.beginPath();
+        for (const [x0, y0, cx, cy, x1, y1] of blades) {
+          ctx.moveTo(x0, y0);
+          ctx.quadraticCurveTo(cx, cy, x1, y1);
+        }
+        ctx.stroke();
+      };
+
+      ctx.save();
+      ctx.translate(-4, 7);
+      drawTopRightPalm('rgba(18, 52, 46, 0.26)', 'rgba(18, 52, 46, 0.26)', 3.6, 2.8);
+      ctx.restore();
+
+      drawTopRightPalm('#246654', '#368771', 3.4, 2.5);
+    });
+
+    // Lower-left sweeping emerald palm frond
+    withSvgBox(ctx, 0, height * (1 - 0.11 - 0.22), width * 0.46, height * 0.22, 110, 92, () => {
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#246654';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(-4, 66);
+      ctx.quadraticCurveTo(38, 52, 80, 28);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#368771';
+      ctx.lineWidth = 2.4;
+      const blades: [number, number, number, number, number, number][] = [
+        [16, 58, 28, 38, 44, 34],
+        [34, 50, 46, 32, 62, 30],
+        [20, 60, 38, 68, 52, 58],
+        [38, 52, 56, 58, 70, 46],
+      ];
+      ctx.beginPath();
+      for (const [x0, y0, cx, cy, x1, y1] of blades) {
+        ctx.moveTo(x0, y0);
+        ctx.quadraticCurveTo(cx, cy, x1, y1);
+      }
+      ctx.stroke();
+    });
   }
 
   ctx.restore();
@@ -1284,7 +1439,6 @@ export function renderStripToCanvas(
       finish.seasonalMotif,
       geom.canvasWidth,
       geom.canvasHeight,
-      finish.accentHex,
       geom.headerOffset,
       baseLayout.slotCount,
       latestTimestamp,
@@ -1390,22 +1544,19 @@ export function renderStripToCanvas(
     ctx.restore();
   }
 
-  // 5. Layer B: FOREGROUND DEPTH OVERLAP (overlaps photo edges & corners!)
+  // 5. Layer B: FOREGROUND DEPTH OVERLAY (1-to-1 unified with Card Preview!)
   if (finish.seasonalMotif) {
     drawSeasonalForegroundDepth(
       ctx,
       finish.seasonalMotif,
       geom.canvasWidth,
-      geom.footerY,
-      geom.slots,
-      finish.accentHex,
+      geom.canvasHeight,
     );
   }
 
-  // 6. Editorial Footer: hairline rule, custom note, brand mark, edition/date metadata
+  // 6. Editorial Footer: custom note, brand mark, edition/date metadata (cleanly centered inside safe frame inset)
   const marginX = geom.slots[0].x;
   const contentW = geom.canvasWidth - marginX * 2;
-  const ruleY = geom.footerY + 24;
   const cleanCaption = options.caption.trim();
   const isPolaroid = layoutId === 'polaroid';
   const centerX = geom.canvasWidth / 2;
@@ -1437,50 +1588,22 @@ export function renderStripToCanvas(
     ctx.font = 'italic 400 54px "Instrument Serif", Georgia, serif';
     ctx.fillText('koma studio.', centerX, sigY);
   } else {
-    ctx.strokeStyle = finish.isDark
-      ? 'rgba(244, 241, 234, 0.18)'
-      : 'rgba(24, 23, 21, 0.14)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(marginX, ruleY);
-    ctx.lineTo(marginX + contentW, ruleY);
-    ctx.stroke();
-
-    if (cleanCaption) {
-      ctx.fillStyle = finish.inkHex;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.font = isPolaroid
-        ? '400 44px "Instrument Serif", Georgia, serif'
-        : '500 18px "IBM Plex Mono", monospace';
-      const displayCaption = isPolaroid ? cleanCaption : cleanCaption.toUpperCase();
-      ctx.fillText(
-        displayCaption,
-        centerX,
-        ruleY + (isPolaroid ? 78 : geom.footerHeight < 150 ? 28 : 54),
-        contentW - 24,
-      );
+    // Only draw the subtle top hairline divider on classic non-seasonal stocks
+    if (!finish.seasonalMotif) {
+      const ruleY = geom.footerY + 24;
+      ctx.strokeStyle = finish.isDark
+        ? 'rgba(244, 241, 234, 0.18)'
+        : 'rgba(24, 23, 21, 0.14)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(marginX, ruleY);
+      ctx.lineTo(marginX + contentW, ruleY);
+      ctx.stroke();
     }
 
-    const brandY =
-      geom.canvasHeight - (isPolaroid ? 86 : geom.footerHeight < 150 ? 48 : 64);
-    ctx.fillStyle = finish.inkHex;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.font = 'italic 400 30px "Instrument Serif", Georgia, serif';
-    ctx.fillText(
-      'Koma Booth',
-      centerX,
-      cleanCaption
-        ? brandY
-        : ruleY + (isPolaroid ? 86 : geom.footerHeight < 150 ? 40 : 64),
-    );
-
-    const metaY = geom.canvasHeight - 24;
-    ctx.fillStyle = finish.mutedInkHex;
-    ctx.font = '500 11px "IBM Plex Mono", monospace';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
+    const safeBottom = geom.canvasHeight - Math.round(geom.canvasHeight * 0.042);
+    const footerTop = geom.footerY + (options.showFrameNumbers ? 24 : 12);
+    const footerMidY = Math.round((footerTop + safeBottom) / 2);
 
     const baseEdition =
       finish.editionStamp ?? `35MM ARCHIVE · ${baseLayout.shortLabel}`;
@@ -1488,7 +1611,49 @@ export function renderStripToCanvas(
       options.showDateStamp && options.dateStyle === 'mono'
         ? ` · ${formatAnalogDate(latestTimestamp, 'mono')}`
         : '';
-    ctx.fillText(`${baseEdition}${monoDate}`, centerX, metaY);
+    const metaText = `${baseEdition}${monoDate}`;
+    const brandFontPx = isPolaroid ? 40 : geom.footerHeight < 150 ? 28 : 34;
+    const metaFontPx = isPolaroid ? 15 : geom.footerHeight < 150 ? 11 : 13;
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    if (cleanCaption) {
+      ctx.fillStyle = finish.inkHex;
+      ctx.font = isPolaroid
+        ? '400 44px "Instrument Serif", Georgia, serif'
+        : '500 18px "IBM Plex Mono", monospace';
+      const displayCaption = isPolaroid ? cleanCaption : cleanCaption.toUpperCase();
+      ctx.fillText(
+        displayCaption,
+        centerX,
+        footerMidY - (isPolaroid ? 48 : geom.footerHeight < 150 ? 26 : 36),
+        contentW - 24,
+      );
+
+      ctx.font = `italic 400 ${brandFontPx}px "Instrument Serif", Georgia, serif`;
+      ctx.fillText(
+        'Koma Booth',
+        centerX,
+        footerMidY + (isPolaroid ? 14 : geom.footerHeight < 150 ? 6 : 10),
+      );
+
+      ctx.fillStyle = finish.mutedInkHex;
+      ctx.font = `500 ${metaFontPx}px "IBM Plex Mono", monospace`;
+      ctx.fillText(
+        metaText,
+        centerX,
+        footerMidY + (isPolaroid ? 50 : geom.footerHeight < 150 ? 28 : 38),
+      );
+    } else {
+      ctx.fillStyle = finish.inkHex;
+      ctx.font = `italic 400 ${brandFontPx}px "Instrument Serif", Georgia, serif`;
+      ctx.fillText('Koma Booth', centerX, footerMidY - (isPolaroid ? 14 : 10));
+
+      ctx.fillStyle = finish.mutedInkHex;
+      ctx.font = `500 ${metaFontPx}px "IBM Plex Mono", monospace`;
+      ctx.fillText(metaText, centerX, footerMidY + (isPolaroid ? 22 : 16));
+    }
   }
 
   // 7. Minimalist preset stamps

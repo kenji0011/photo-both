@@ -3,13 +3,7 @@ import {
   Camera,
   CameraOff,
   FlipHorizontal2,
-  Flower2,
-  Leaf,
-  Snowflake,
-  Sparkles,
-  Sun,
   SwitchCamera,
-  Ticket,
 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useCamera } from '../hooks/useCamera';
@@ -20,7 +14,6 @@ import {
   PAPER_FINISHES,
   SEASONAL_FINISH_ORDER,
   STUDIO_FINISH_ORDER,
-  type ThemeMotif,
 } from '../lib/finishes';
 import { LAYOUTS, LAYOUT_ORDER, getEffectiveLayout } from '../lib/layouts';
 import { playToggleClick } from '../lib/sound';
@@ -99,15 +92,6 @@ function LayoutMiniIcon({ layoutId }: { layoutId: LayoutId }) {
       <rect x="3.5" y="3.5" width="17" height="17" fill="currentColor" opacity="0.7" />
     </svg>
   );
-}
-
-function ThemeIcon({ motif }: { motif: ThemeMotif }) {
-  if (motif === 'cinema') return <Ticket className="h-3.5 w-3.5" />;
-  if (motif === 'midnight') return <Sparkles className="h-3.5 w-3.5" />;
-  if (motif === 'christmas') return <Snowflake className="h-3.5 w-3.5" />;
-  if (motif === 'autumn') return <Leaf className="h-3.5 w-3.5" />;
-  if (motif === 'spring') return <Flower2 className="h-3.5 w-3.5" />;
-  return <Sun className="h-3.5 w-3.5" />;
 }
 
 /**
@@ -304,21 +288,14 @@ export function CardStudio({
               color: finish.inkHex,
             }}
           >
-            {/* Seasonal decorative inner frame border & foreground 3D photo-overlapping layer */}
+            {/* Foreground 3D photo-overlapping seasonal artwork & inner frame border */}
             {finish.seasonalMotif && (
-              <>
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-[2.2%] border transition-colors duration-300"
-                  style={{ borderColor: finish.photoBorderHex }}
-                />
-                <div
-                  key={finish.seasonalMotif}
-                  className="animate-soft-fade pointer-events-none absolute inset-0 z-20"
-                >
-                  <SeasonalDepthOverlay motif={finish.seasonalMotif} />
-                </div>
-              </>
+              <div
+                key={finish.seasonalMotif}
+                className="animate-soft-fade pointer-events-none absolute inset-0 z-20"
+              >
+                <SeasonalDepthOverlay motif={finish.seasonalMotif} />
+              </div>
             )}
 
               {/* Olive Contact Sheet sprocket strip */}
@@ -482,33 +459,21 @@ export function CardStudio({
                 );
               })}
 
-              {/* Card Footer Preview (Brand + Theme Emblem) */}
+              {/* Card Footer Preview (Matches Print Canvas Footer 1-to-1) */}
               <div
-                className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex flex-col items-center justify-center px-2 text-center"
+                className="pointer-events-none absolute inset-x-0 bottom-[3%] z-30 flex flex-col items-center justify-center px-2 text-center"
                 style={{
                   top: `${(geom.footerY / geom.canvasHeight) * 100}%`,
                 }}
               >
-                <div className="flex items-center gap-1.5">
-                  {finish.seasonalMotif && finish.seasonalMotif !== 'cinema' && (
-                    <span style={{ color: finish.accentHex }}>
-                      <ThemeIcon motif={finish.seasonalMotif} />
-                    </span>
-                  )}
-                  <span className="font-editorial text-sm italic leading-none sm:text-lg">
-                    {finish.seasonalMotif === 'cinema'
-                      ? 'koma studio.'
-                      : 'Koma Booth'}
-                  </span>
-                  {finish.seasonalMotif && finish.seasonalMotif !== 'cinema' && (
-                    <span style={{ color: finish.accentHex }}>
-                      <ThemeIcon motif={finish.seasonalMotif} />
-                    </span>
-                  )}
-                </div>
+                <span className="font-editorial text-sm italic leading-none sm:text-lg">
+                  {finish.seasonalMotif === 'cinema'
+                    ? 'koma studio.'
+                    : 'Koma Booth'}
+                </span>
                 {finish.editionStamp && finish.seasonalMotif !== 'cinema' && (
                   <span
-                    className="mt-0.5 truncate font-mono text-[7px] uppercase tracking-[0.14em] sm:text-[9px]"
+                    className="mt-1 truncate font-mono text-[7px] uppercase tracking-[0.14em] sm:text-[9px]"
                     style={{ color: finish.mutedInkHex }}
                   >
                     {finish.editionStamp}
