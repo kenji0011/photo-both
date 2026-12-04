@@ -15,16 +15,19 @@ interface TipCoords {
 
 function supportsFineHover(): boolean {
   if (typeof window === 'undefined' || !window.matchMedia) return false;
-  return window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  return (
+    window.matchMedia('(hover: hover) and (pointer: fine)').matches &&
+    !window.matchMedia('(pointer: coarse)').matches
+  );
 }
 
 /**
  * Editorial portal-rendered hover tooltip anchored cleanly to its trigger button.
- * Clamps inside viewport edges so it never clips inside scroll containers, and stays
- * off on touch-only mobile taps so tooltips never linger over controls.
+ * Strictly disabled on touch/mobile devices so tooltips never pop up or linger on tap.
  */
 export function HoverTip({ text, children, className }: HoverTipProps) {
   const anchorRef = useRef<HTMLSpanElement | null>(null);
+  const lastInputTouchRef = useRef(false);
   const [open, setOpen] = useState(false);
   const [coords, setCoords] = useState<TipCoords | null>(null);
 
@@ -49,8 +52,29 @@ export function HoverTip({ text, children, className }: HoverTipProps) {
     });
   }, [text]);
 
-  const handleOpen = () => {
+  const handlePointerEnter = (e: React.PointerEvent) => {
+    if (e.pointerType !== 'mouse') {
+      lastInputTouchRef.current = true;
+      setOpen(false);
+      return;
+    }
+    lastInputTouchRef.current = false;
     if (!supportsFineHover()) return;
+    updatePosition();
+    setOpen(true);
+  };
+
+  const handlePointerDown = (e: React.PointerEvent) => {
+    if (e.pointerType !== 'mouse') {
+      lastInputTouchRef.current = true;
+      setOpen(false);
+    }
+  };
+
+  const handleFocus = (e: React.FocusEvent) => {
+    if (lastInputTouchRef.current || !supportsFineHover()) return;
+    const target = e.target as HTMLElement | null;
+    if (!target || !target.matches(':focus-visible')) return;
     updatePosition();
     setOpen(true);
   };
@@ -73,9 +97,10 @@ export function HoverTip({ text, children, className }: HoverTipProps) {
   return (
     <span
       ref={anchorRef}
-      onMouseEnter={handleOpen}
-      onMouseLeave={handleClose}
-      onFocus={handleOpen}
+      onPointerEnter={handlePointerEnter}
+      onPointerDown={handlePointerDown}
+      onPointerLeave={handleClose}
+      onFocus={handleFocus}
       onBlur={handleClose}
       className={className ?? 'inline-flex'}
     >

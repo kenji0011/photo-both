@@ -187,7 +187,7 @@ export function CardStudio({
               onClick={() => handlePickFinish(id)}
               className={`flex min-h-[54px] w-full items-center gap-3 rounded-full border px-3.5 py-2 text-left transition-all duration-150 active:scale-[0.98] cursor-pointer ${
                 active
-                  ? 'border-[#181715] bg-[#EAE5DA] shadow-[0_2px_0_#181715]'
+                  ? 'border-[#181715] bg-[#EAE5DA] ring-1 ring-[#181715]'
                   : 'border-[#D6D0C4] bg-[#F4F1EA] hover:border-[#181715]'
               }`}
             >
@@ -233,7 +233,7 @@ export function CardStudio({
               onClick={() => handlePickFinish(id)}
               className={`flex min-h-[44px] w-full items-center gap-2.5 rounded-full border px-3.5 py-2 text-left transition-all duration-150 active:scale-[0.98] cursor-pointer ${
                 active
-                  ? 'border-[#181715] bg-[#EAE5DA] shadow-[0_2px_0_#181715]'
+                  ? 'border-[#181715] bg-[#EAE5DA] ring-1 ring-[#181715]'
                   : 'border-[#D6D0C4] bg-[#F4F1EA] hover:border-[#181715]'
               }`}
             >
@@ -319,7 +319,10 @@ export function CardStudio({
                   className="pointer-events-none absolute inset-[2.2%] border transition-colors duration-300"
                   style={{ borderColor: finish.photoBorderHex }}
                 />
-                <div key={finish.seasonalMotif} className="animate-panel-swap">
+                <div
+                  key={finish.seasonalMotif}
+                  className="animate-soft-fade pointer-events-none absolute inset-0 z-20"
+                >
                   <SeasonalDepthOverlay motif={finish.seasonalMotif} />
                 </div>
               </>

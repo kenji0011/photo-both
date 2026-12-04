@@ -1,5 +1,14 @@
 @import "tailwindcss";
 
+/* Restrict all hover: and group-hover: utilities to true fine-pointer devices (never sticky on touch mobile) */
+@custom-variant hover {
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      @slot;
+    }
+  }
+}
+
 @theme {
   --color-paper: #F4F1EA;
   --color-stone: #EAE5DA;
@@ -70,20 +79,13 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Tactile hardware press & paper elevation (no fuzzy glow) */
+/* Tactile flat button press feedback (zero button shadows) */
 .tactile-btn {
-  box-shadow: 0 2px 0 #181715;
-  transition: transform 90ms ease, box-shadow 90ms ease, background-color 140ms ease, color 140ms ease;
-}
-
-.tactile-btn:hover:not(:disabled) {
-  transform: translateY(-0.5px);
-  box-shadow: 0 2.5px 0 #181715;
+  transition: transform 110ms ease, background-color 150ms ease, border-color 150ms ease, color 150ms ease;
 }
 
 .tactile-btn:active:not(:disabled) {
-  transform: translateY(2px);
-  box-shadow: 0 0 0 #181715;
+  transform: scale(0.98);
 }
 
 .strip-paper-lift {
@@ -277,37 +279,20 @@
   animation: hero-rise 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* Tactile paper snap when cycling sample photocard themes (alternating keyframes avoid remounting images) */
-@keyframes card-snap-a {
+/* Soft in-place fade + micro-scale for overlays & stamps (zero position jump) */
+@keyframes soft-fade-scale {
   0% {
-    transform: rotate(-2deg) scale(0.985);
-  }
-  45% {
-    transform: rotate(-0.8deg) translateY(-3px) scale(1.012);
+    opacity: 0;
+    transform: scale(0.96);
   }
   100% {
-    transform: rotate(-2deg) scale(1);
+    opacity: 1;
+    transform: scale(1);
   }
 }
 
-@keyframes card-snap-b {
-  0% {
-    transform: rotate(-2deg) scale(0.985);
-  }
-  45% {
-    transform: rotate(-0.8deg) translateY(-3px) scale(1.012);
-  }
-  100% {
-    transform: rotate(-2deg) scale(1);
-  }
-}
-
-.animate-card-snap-a {
-  animation: card-snap-a 300ms cubic-bezier(0.22, 1.08, 0.36, 1);
-}
-
-.animate-card-snap-b {
-  animation: card-snap-b 300ms cubic-bezier(0.22, 1.08, 0.36, 1);
+.animate-soft-fade {
+  animation: soft-fade-scale 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* Crisp sticker pop-in */
@@ -423,8 +408,7 @@
   .animate-view-enter,
   .animate-panel-swap,
   .animate-hero-rise,
-  .animate-card-snap-a,
-  .animate-card-snap-b,
+  .animate-soft-fade,
   .animate-sticker-pop,
   .animate-shot-develop,
   .animate-tip-pop {
