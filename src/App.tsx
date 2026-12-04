@@ -112,15 +112,24 @@ export function App() {
     [],
   );
 
-  const handleStartNewSession = useCallback(() => {
+  const resetSessionState = useCallback(() => {
     setShots((prev) => {
       revokeShots(prev);
       return Array.from({ length: LAYOUTS['strip-4'].slotCount }, () => null);
     });
     setLayoutId('strip-4');
     setOptions(DEFAULT_CUSTOMIZATION);
-    setAppState('entrance');
   }, []);
+
+  const handleStartNewSession = useCallback(() => {
+    resetSessionState();
+    setAppState('select-card');
+  }, [resetSessionState]);
+
+  const handleGoHomeFromDispenser = useCallback(() => {
+    resetSessionState();
+    setAppState('entrance');
+  }, [resetSessionState]);
 
   return (
     <>
@@ -140,7 +149,7 @@ export function App() {
             onToggleMute={() => setMuted((m) => !m)}
             onGoHome={
               appState === 'dispenser'
-                ? handleStartNewSession
+                ? handleGoHomeFromDispenser
                 : () => setAppState('entrance')
             }
             onSelectStep={(step) => {

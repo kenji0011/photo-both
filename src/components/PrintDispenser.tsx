@@ -8,6 +8,7 @@ import {
   Grip,
   Hash,
   Heart,
+  Maximize2,
   Minus,
   Pause,
   PenLine,
@@ -123,14 +124,51 @@ interface PendingLibraryDrag {
 
 interface PlacedStickerDragState {
   id: string;
+  pointerId: number;
   startClientX: number;
   startClientY: number;
   origX: number;
   origY: number;
 }
 
+interface StickerHandleTransformState {
+  id: string;
+  pointerId: number;
+  centerX: number;
+  centerY: number;
+  startDist: number;
+  startAngle: number;
+  origScale: number;
+  origRotation: number;
+}
+
+interface StickerTwoFingerState {
+  id: string;
+  startDist: number;
+  startAngle: number;
+  startMidX: number;
+  startMidY: number;
+  origX: number;
+  origY: number;
+  origScale: number;
+  origRotation: number;
+}
+
 function clamp(v: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, v));
+}
+
+function normalizeAngleDeltaDeg(radDelta: number): number {
+  let deg = (radDelta * 180) / Math.PI;
+  while (deg > 180) deg -= 360;
+  while (deg < -180) deg += 360;
+  return deg;
+}
+
+function snapAngleDeg(deg: number): number {
+  const rounded = Math.round(deg);
+  const nearestRight = Math.round(rounded / 90) * 90;
+  return Math.abs(rounded - nearestRight) <= 3 ? nearestRight : rounded;
 }
 
 function StampIcon({ id }: { id: StampId }) {
@@ -284,9 +322,14 @@ export function PrintDispenser({
   const [selectedStickerId, setSelectedStickerId] = useState<string | null>(
     null,
   );
+  const selectedStickerIdRef = useRef<string | null>(null);
+  selectedStickerIdRef.current = selectedStickerId;
   const [libraryDrag, setLibraryDrag] = useState<LibraryDragState | null>(null);
   const pendingLibraryDragRef = useRef<PendingLibraryDrag | null>(null);
   const placedDragRef = useRef<PlacedStickerDragState | null>(null);
+  const stickerHandleRef = useRef<StickerHandleTransformState | null>(null);
+  const stickerPinchRef = useRef<StickerTwoFingerState | null>(null);
+  const pendingDeselectRef = useRef(false);
 
   const [mobileTab, setMobileTab] = useState<MobileDeskTab>('stickers');
   const [openSwapDrawer, setOpenSwapDrawer] = useState<'none' | 'card' | 'film'>(
@@ -758,15 +801,68 @@ export function PrintDispenser({
     pendingLibraryDragRef.current = pending;
   };
 
+  const startTwoFingerStickerGesture = useCallback((stickerId: string): boolean => {
+    const placed = optionsRef.current.stickers.find((s) => s.id === stickerId);
+    if (!placed) return false;
+    const pts = Array.from(activePointersRef.current.values());
+    if (pts.length < 2) return false;
+
+    const dist = Math.max(
+      16,
+      Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y),
+    );
+    const angle = Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x);
+    const midX = (pts[0].x + pts[1].x) / 2;
+    const midY = (pts[0].y + pts[1].y) / 2;
+
+    placedDragRef.current = null;
+    stickerHandleRef.current = null;
+    panGestureRef.current = null;
+    pinchGestureRef.current = null;
+    pendingDeselectRef.current = false;
+    setIsPanning(false);
+
+    stickerPinchRef.current = {
+      id: placed.id,
+      startDist: dist,
+      startAngle: angle,
+      startMidX: midX,
+      startMidY: midY,
+      origX: placed.x,
+      origY: placed.y,
+      origScale: placed.scale,
+      origRotation: placed.rotation,
+    };
+    return true;
+  }, []);
+
   const handlePlacedStickerPointerDown = (
     e: React.PointerEvent,
     placed: PlacedSticker,
   ) => {
     e.stopPropagation();
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    if (isDispensing) return;
+
     setSelectedStickerId(placed.id);
+    selectedStickerIdRef.current = placed.id;
+    pendingDeselectRef.current = false;
+
+    try {
+      printTrayRef.current?.setPointerCapture(e.pointerId);
+    } catch {
+      // Fallback safely if capture unavailable
+    }
+
+    activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (activePointersRef.current.size === 2) {
+      startTwoFingerStickerGesture(placed.id);
+      return;
+    }
+
     placedDragRef.current = {
       id: placed.id,
+      pointerId: e.pointerId,
       startClientX: e.clientX,
       startClientY: e.clientY,
       origX: placed.x,
@@ -774,27 +870,49 @@ export function PrintDispenser({
     };
   };
 
-  const handlePlacedStickerPointerMove = (e: React.PointerEvent) => {
-    const drag = placedDragRef.current;
+  const handleStickerHandlePointerDown = (
+    e: React.PointerEvent,
+    placed: PlacedSticker,
+  ) => {
+    e.stopPropagation();
+    if (isDispensing) return;
     const cardEl = cardSurfaceRef.current;
-    if (!drag || !cardEl) return;
-    e.stopPropagation();
+    if (!cardEl) return;
+
     const rect = cardEl.getBoundingClientRect();
-    const dx = (e.clientX - drag.startClientX) / rect.width;
-    const dy = (e.clientY - drag.startClientY) / rect.height;
-    updateSticker(drag.id, {
-      x: clamp(drag.origX + dx, 0.04, 0.96),
-      y: clamp(drag.origY + dy, 0.03, 0.97),
-    });
-  };
+    const centerX = rect.left + placed.x * rect.width;
+    const centerY = rect.top + placed.y * rect.height;
+    const startDist = Math.max(
+      12,
+      Math.hypot(e.clientX - centerX, e.clientY - centerY),
+    );
+    const startAngle = Math.atan2(e.clientY - centerY, e.clientX - centerX);
 
-  const handlePlacedStickerPointerUp = (e: React.PointerEvent) => {
-    if (!placedDragRef.current) return;
-    e.stopPropagation();
+    setSelectedStickerId(placed.id);
+    selectedStickerIdRef.current = placed.id;
+    pendingDeselectRef.current = false;
+
+    try {
+      printTrayRef.current?.setPointerCapture(e.pointerId);
+    } catch {
+      // Ignore unsupported capture
+    }
+
+    activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     placedDragRef.current = null;
+    stickerHandleRef.current = {
+      id: placed.id,
+      pointerId: e.pointerId,
+      centerX,
+      centerY,
+      startDist,
+      startAngle,
+      origScale: placed.scale,
+      origRotation: placed.rotation,
+    };
   };
 
-  /* ---------------- ZOOM & FREE-PAN STAGE ENGINE (DESKTOP + MOBILE) ---------------- */
+  /* ---------------- ZOOM & FREE-PAN + MULTI-TOUCH STICKER ENGINE ---------------- */
 
   const clampPan = useCallback(
     (nextX: number, nextY: number, currentZoom: number) => {
@@ -830,15 +948,58 @@ export function PrintDispenser({
 
   const handleStagePointerDown = (e: React.PointerEvent) => {
     if (isDispensing) return;
-    // Clicking empty background deselects active sticker
-    setSelectedStickerId(null);
 
     const target = e.currentTarget as HTMLElement;
-    target.setPointerCapture(e.pointerId);
+    try {
+      target.setPointerCapture(e.pointerId);
+    } catch {
+      // Ignore capture errors
+    }
     activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
-    // Double-tap / double-click toggles between 1× and 2× zoom
+    // Two fingers on stage: if a sticker is selected, pinch-resize & twist-rotate the sticker!
+    // Otherwise pinch-zoom & pan the photocard itself.
+    if (activePointersRef.current.size === 2) {
+      if (
+        selectedStickerIdRef.current &&
+        startTwoFingerStickerGesture(selectedStickerIdRef.current)
+      ) {
+        return;
+      }
+
+      const pts = Array.from(activePointersRef.current.values());
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      const midX = (pts[0].x + pts[1].x) / 2;
+      const midY = (pts[0].y + pts[1].y) / 2;
+      panGestureRef.current = null;
+      pendingDeselectRef.current = false;
+      pinchGestureRef.current = {
+        startDist: Math.max(20, dist),
+        startZoom: zoomRef.current,
+        startMidX: midX,
+        startMidY: midY,
+        origPanX: panRef.current.x,
+        origPanY: panRef.current.y,
+      };
+      return;
+    }
+
     if (activePointersRef.current.size === 1) {
+      if (selectedStickerIdRef.current !== null) {
+        // Keep sticker selected briefly so a 2nd finger landing moments later smoothly enters
+        // 2-finger sticker resize & rotate; a quick single tap releases selection on pointerup.
+        pendingDeselectRef.current = true;
+        panGestureRef.current = {
+          startX: e.clientX,
+          startY: e.clientY,
+          origPanX: panRef.current.x,
+          origPanY: panRef.current.y,
+        };
+        pinchGestureRef.current = null;
+        return;
+      }
+
+      // Double-tap / double-click toggles between 1× and 2× zoom when no sticker is selected
       const now = Date.now();
       if (now - lastTapRef.current < 280) {
         lastTapRef.current = 0;
@@ -861,20 +1022,6 @@ export function PrintDispenser({
         origPanY: panRef.current.y,
       };
       pinchGestureRef.current = null;
-    } else if (activePointersRef.current.size === 2) {
-      const pts = Array.from(activePointersRef.current.values());
-      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
-      const midX = (pts[0].x + pts[1].x) / 2;
-      const midY = (pts[0].y + pts[1].y) / 2;
-      panGestureRef.current = null;
-      pinchGestureRef.current = {
-        startDist: Math.max(20, dist),
-        startZoom: zoomRef.current,
-        startMidX: midX,
-        startMidY: midY,
-        origPanX: panRef.current.x,
-        origPanY: panRef.current.y,
-      };
     }
   };
 
@@ -882,6 +1029,74 @@ export function PrintDispenser({
     if (!activePointersRef.current.has(e.pointerId)) return;
     activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
+    // 1. Two-finger sticker pinch-to-scale + two-finger twist-to-rotate + translate
+    if (activePointersRef.current.size === 2 && stickerPinchRef.current) {
+      const g = stickerPinchRef.current;
+      const cardEl = cardSurfaceRef.current;
+      const pts = Array.from(activePointersRef.current.values());
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      const angle = Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x);
+      const midX = (pts[0].x + pts[1].x) / 2;
+      const midY = (pts[0].y + pts[1].y) / 2;
+
+      const nextScale = clamp(g.origScale * (dist / g.startDist), 0.45, 2.4);
+      const angleDelta = normalizeAngleDeltaDeg(angle - g.startAngle);
+      const nextRotation = snapAngleDeg(g.origRotation + angleDelta);
+
+      const patch: Partial<PlacedSticker> = {
+        scale: Number(nextScale.toFixed(2)),
+        rotation: nextRotation,
+      };
+
+      if (cardEl) {
+        const rect = cardEl.getBoundingClientRect();
+        patch.x = clamp(g.origX + (midX - g.startMidX) / rect.width, 0.04, 0.96);
+        patch.y = clamp(g.origY + (midY - g.startMidY) / rect.height, 0.03, 0.97);
+      }
+
+      updateSticker(g.id, patch);
+      return;
+    }
+
+    // 2. Single-finger / mouse corner handle resize + rotate
+    if (
+      stickerHandleRef.current &&
+      stickerHandleRef.current.pointerId === e.pointerId
+    ) {
+      const g = stickerHandleRef.current;
+      const dist = Math.max(
+        10,
+        Math.hypot(e.clientX - g.centerX, e.clientY - g.centerY),
+      );
+      const angle = Math.atan2(e.clientY - g.centerY, e.clientX - g.centerX);
+      const nextScale = clamp(g.origScale * (dist / g.startDist), 0.45, 2.4);
+      const angleDelta = normalizeAngleDeltaDeg(angle - g.startAngle);
+      updateSticker(g.id, {
+        scale: Number(nextScale.toFixed(2)),
+        rotation: snapAngleDeg(g.origRotation + angleDelta),
+      });
+      return;
+    }
+
+    // 3. Single-finger / mouse sticker repositioning
+    if (
+      placedDragRef.current &&
+      placedDragRef.current.pointerId === e.pointerId
+    ) {
+      const drag = placedDragRef.current;
+      const cardEl = cardSurfaceRef.current;
+      if (!cardEl) return;
+      const rect = cardEl.getBoundingClientRect();
+      const dx = (e.clientX - drag.startClientX) / rect.width;
+      const dy = (e.clientY - drag.startClientY) / rect.height;
+      updateSticker(drag.id, {
+        x: clamp(drag.origX + dx, 0.04, 0.96),
+        y: clamp(drag.origY + dy, 0.03, 0.97),
+      });
+      return;
+    }
+
+    // 4. Photocard pinch-to-zoom & pan
     if (activePointersRef.current.size === 2 && pinchGestureRef.current) {
       const pts = Array.from(activePointersRef.current.values());
       const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
@@ -898,8 +1113,19 @@ export function PrintDispenser({
           nextZoom,
         ),
       );
-    } else if (activePointersRef.current.size === 1 && panGestureRef.current) {
+      return;
+    }
+
+    // 5. Photocard 1-finger pan
+    if (activePointersRef.current.size === 1 && panGestureRef.current) {
       const g = panGestureRef.current;
+      const moveDist = Math.hypot(e.clientX - g.startX, e.clientY - g.startY);
+      if (pendingDeselectRef.current) {
+        if (moveDist < 8) return;
+        pendingDeselectRef.current = false;
+        setSelectedStickerId(null);
+        setIsPanning(true);
+      }
       const nextX = g.origPanX + (e.clientX - g.startX);
       const nextY = g.origPanY + (e.clientY - g.startY);
       setPan(clampPan(nextX, nextY, zoomRef.current));
@@ -908,10 +1134,24 @@ export function PrintDispenser({
 
   const handleStagePointerUp = (e: React.PointerEvent) => {
     activePointersRef.current.delete(e.pointerId);
+
+    if (placedDragRef.current?.pointerId === e.pointerId) {
+      placedDragRef.current = null;
+    }
+    if (stickerHandleRef.current?.pointerId === e.pointerId) {
+      stickerHandleRef.current = null;
+    }
+
     if (activePointersRef.current.size < 2) {
+      stickerPinchRef.current = null;
       pinchGestureRef.current = null;
     }
+
     if (activePointersRef.current.size === 0) {
+      if (pendingDeselectRef.current) {
+        pendingDeselectRef.current = false;
+        setSelectedStickerId(null);
+      }
       panGestureRef.current = null;
       setIsPanning(false);
     }
@@ -1058,8 +1298,12 @@ export function PrintDispenser({
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs text-[#57534C]">
           {variant === 'mobile'
-            ? 'Swipe to browse · Hold to drag or tap'
-            : 'Hold & drag onto your photocard, or click to place'}
+            ? selectedSticker
+              ? 'Pinch & twist with 2 fingers to resize or rotate'
+              : 'Swipe to browse · Hold to drag or tap'
+            : selectedSticker
+              ? 'Drag the corner handle to resize & rotate'
+              : 'Hold & drag onto your photocard, or click to place'}
         </span>
         {options.stickers.length > 0 && (
           <button
@@ -1716,9 +1960,6 @@ export function PrintDispenser({
                         onPointerDown={(e) =>
                           handlePlacedStickerPointerDown(e, placed)
                         }
-                        onPointerMove={handlePlacedStickerPointerMove}
-                        onPointerUp={handlePlacedStickerPointerUp}
-                        onPointerCancel={handlePlacedStickerPointerUp}
                         className={`group absolute -translate-x-1/2 -translate-y-1/2 select-none cursor-grab active:cursor-grabbing ${
                           isSelected
                             ? 'z-30 rounded-full ring-2 ring-[#181715] ring-offset-1 ring-offset-[#F4F1EA]/80'
@@ -1747,18 +1988,33 @@ export function PrintDispenser({
                         </div>
 
                         {isSelected && (
-                          <button
-                            type="button"
-                            onPointerDown={(e) => e.stopPropagation()}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              removeSticker(placed.id);
-                            }}
-                            aria-label="Remove sticker"
-                            className="absolute -top-2.5 -right-2.5 flex h-5 w-5 items-center justify-center rounded-full border border-[#F4F1EA] bg-[#181715] text-[#F4F1EA] cursor-pointer"
-                          >
-                            <X className="h-3 w-3" />
-                          </button>
+                          <>
+                            <button
+                              type="button"
+                              onPointerDown={(e) => e.stopPropagation()}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                removeSticker(placed.id);
+                              }}
+                              aria-label="Remove sticker"
+                              className="absolute -top-2.5 -right-2.5 flex h-5.5 w-5.5 items-center justify-center rounded-full border border-[#F4F1EA] bg-[#181715] text-[#F4F1EA] cursor-pointer"
+                            >
+                              <X className="h-3 w-3" />
+                            </button>
+
+                            <button
+                              type="button"
+                              onPointerDown={(e) =>
+                                handleStickerHandlePointerDown(e, placed)
+                              }
+                              onClick={(e) => e.stopPropagation()}
+                              aria-label="Drag to resize and rotate sticker"
+                              className="absolute -right-2.5 -bottom-2.5 flex h-5.5 w-5.5 items-center justify-center rounded-full border border-[#181715] bg-[#F4F1EA] text-[#181715] cursor-nwse-resize"
+                              style={{ touchAction: 'none' }}
+                            >
+                              <Maximize2 className="h-2.5 w-2.5" />
+                            </button>
+                          </>
                         )}
                       </div>
                     );
