@@ -601,128 +601,226 @@ export function CaptureBooth({
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         {/* LEFT COLUMN: Darkroom Viewfinder + Streamlined Shutter Controls */}
         <section className="flex min-h-0 flex-1 flex-col lg:w-[68%]">
-          {/* Matte Darkroom Viewfinder Bay (ResizeObserver-fitted, zero mobile collapse) */}
+          {/* Matte Darkroom Viewfinder Bay (Unobstructed preview + darkroom utility bar below) */}
           <div
-            ref={viewfinderBayRef}
-            className="relative flex min-h-[210px] flex-1 items-center justify-center bg-[#161513] p-2.5 sm:p-4 lg:p-6"
+            className="flex min-h-[210px] flex-1 flex-col bg-[#161513]"
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => {
               e.preventDefault();
               void handleFilesSelected(e.dataTransfer.files);
             }}
           >
+            {/* Unobstructed Camera Frame Stage (ResizeObserver-fitted, zero overlap) */}
             <div
-              className="relative overflow-hidden border border-[#F4F1EA]/15 bg-[#0E0D0C] transition-[width,height] duration-300 ease-out"
-              style={{
-                width: `${fittedViewfinder.width}px`,
-                height: `${fittedViewfinder.height}px`,
-              }}
+              ref={viewfinderBayRef}
+              className="relative flex min-h-[168px] flex-1 items-center justify-center p-2.5 pb-1.5 sm:p-4 sm:pb-2 lg:p-6 lg:pb-3"
             >
-              <video
-                ref={videoRef}
-                playsInline
-                muted
-                autoPlay
-                className={`h-full w-full object-cover transition-opacity duration-200 ${
-                  cameraStatus === 'ready' ? 'opacity-100' : 'opacity-0'
-                }`}
+              <div
+                className="relative overflow-hidden border border-[#F4F1EA]/15 bg-[#0E0D0C] transition-[width,height] duration-300 ease-out"
                 style={{
-                  filter: filterPreset.cssFilter,
-                  transform: isMirrored ? 'scaleX(-1)' : 'none',
+                  width: `${fittedViewfinder.width}px`,
+                  height: `${fittedViewfinder.height}px`,
                 }}
-              />
+              >
+                <video
+                  ref={videoRef}
+                  playsInline
+                  muted
+                  autoPlay
+                  className={`h-full w-full object-cover transition-opacity duration-200 ${
+                    cameraStatus === 'ready' ? 'opacity-100' : 'opacity-0'
+                  }`}
+                  style={{
+                    filter: filterPreset.cssFilter,
+                    transform: isMirrored ? 'scaleX(-1)' : 'none',
+                  }}
+                />
 
-              {/* Real-Time Messenger-Style Face AR Overlay Canvas (visible only when face detected) */}
-              <canvas
-                ref={faceOverlayCanvasRef}
-                aria-hidden="true"
-                className={`pointer-events-none absolute inset-0 h-full w-full transition-opacity duration-150 ${
-                  cameraStatus === 'ready' && faceFilterId !== 'none'
-                    ? 'opacity-100'
-                    : 'opacity-0'
-                }`}
-                style={{ filter: filterPreset.cssFilter }}
-              />
+                {/* Real-Time Messenger-Style Face AR Overlay Canvas (visible only when face detected) */}
+                <canvas
+                  ref={faceOverlayCanvasRef}
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute inset-0 h-full w-full transition-opacity duration-150 ${
+                    cameraStatus === 'ready' && faceFilterId !== 'none'
+                      ? 'opacity-100'
+                      : 'opacity-0'
+                  }`}
+                  style={{ filter: filterPreset.cssFilter }}
+                />
 
-              {cameraStatus === 'ready' && filterPreset.previewTint && (
+                {cameraStatus === 'ready' && filterPreset.previewTint && (
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 mix-blend-soft-light"
+                    style={{ backgroundColor: filterPreset.previewTint }}
+                  />
+                )}
+
+                {/* Subtle 1px Corner L-Brackets */}
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 mix-blend-soft-light"
-                  style={{ backgroundColor: filterPreset.previewTint }}
-                />
-              )}
-
-              {/* Subtle 1px Corner L-Brackets */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-2.5 sm:inset-3.5"
-              >
-                <span className="absolute top-0 left-0 h-3 w-3 border-t border-l border-[#F4F1EA]/50 sm:h-3.5 sm:w-3.5" />
-                <span className="absolute top-0 right-0 h-3 w-3 border-t border-r border-[#F4F1EA]/50 sm:h-3.5 sm:w-3.5" />
-                <span className="absolute bottom-0 left-0 h-3 w-3 border-b border-l border-[#F4F1EA]/50 sm:h-3.5 sm:w-3.5" />
-                <span className="absolute bottom-0 right-0 h-3 w-3 border-b border-r border-[#F4F1EA]/50 sm:h-3.5 sm:w-3.5" />
-              </div>
-
-              {/* Transient Capture / Retake Badge (Top-Left, only when active) */}
-              {cameraStatus === 'ready' && viewfinderStatus && (
-                <div className="pointer-events-none absolute top-3.5 left-3.5 z-10 inline-flex items-center rounded-full bg-[#161513]/80 px-3 py-1 text-xs font-medium text-[#F4F1EA] tabular-nums sm:top-5 sm:left-5">
-                  <span>{viewfinderStatus}</span>
+                  className="pointer-events-none absolute inset-2.5 sm:inset-3.5"
+                >
+                  <span className="absolute top-0 left-0 h-3 w-3 border-t border-l border-[#F4F1EA]/50 sm:h-3.5 sm:w-3.5" />
+                  <span className="absolute top-0 right-0 h-3 w-3 border-t border-r border-[#F4F1EA]/50 sm:h-3.5 sm:w-3.5" />
+                  <span className="absolute bottom-0 left-0 h-3 w-3 border-b border-l border-[#F4F1EA]/50 sm:h-3.5 sm:w-3.5" />
+                  <span className="absolute bottom-0 right-0 h-3 w-3 border-b border-r border-[#F4F1EA]/50 sm:h-3.5 sm:w-3.5" />
                 </div>
-              )}
 
-              {/* Messenger-Style Floating Face AR Filter Tray (Inside Viewfinder) */}
-              {cameraStatus === 'ready' && faceTrayOpen && !isCapturing && (
-                <div className="animate-panel-swap absolute inset-x-3 bottom-14 z-20 sm:inset-x-4 sm:bottom-16">
-                  <div className="flex items-center gap-1.5 overflow-x-auto rounded-full border border-[#F4F1EA]/20 bg-[#161513]/88 p-1.5 koma-scroll">
-                    {FACE_FILTER_ORDER.map((id) => {
-                      const preset = FACE_FILTERS[id];
-                      const active = faceFilterId === id;
-                      const pill = (
-                        <button
-                          key={id}
-                          type="button"
-                          onClick={(e) => {
-                            playToggleClick(muted);
-                            setFaceFilterId(id);
-                            e.currentTarget.scrollIntoView({
-                              behavior: 'smooth',
-                              inline: 'center',
-                              block: 'nearest',
-                            });
-                          }}
-                          className={`inline-flex min-h-[34px] flex-shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-medium transition-colors cursor-pointer ${
-                            active
-                              ? 'border-[#F4F1EA] bg-[#F4F1EA] text-[#181715]'
-                              : 'border-[#F4F1EA]/15 bg-[#23211E]/90 text-[#F4F1EA]/90 hover:border-[#F4F1EA]/55'
-                          }`}
-                        >
-                          <svg
-                            viewBox="-20 -20 40 40"
-                            className="h-4 w-4 flex-shrink-0"
-                            aria-hidden="true"
-                            dangerouslySetInnerHTML={{ __html: preset.iconSvg }}
-                          />
-                          <span>{preset.label}</span>
-                        </button>
-                      );
-
-                      return (
-                        <HoverTip
-                          key={id}
-                          text={preset.description}
-                          className="inline-flex flex-shrink-0"
-                        >
-                          {pill}
-                        </HoverTip>
-                      );
-                    })}
+                {/* Transient Capture / Retake / Face-Prompt Badge (Top-Left, only when active) */}
+                {cameraStatus === 'ready' && viewfinderStatus && (
+                  <div className="pointer-events-none absolute top-3.5 left-3.5 z-10 inline-flex items-center rounded-full bg-[#161513]/80 px-3 py-1 text-xs font-medium text-[#F4F1EA] tabular-nums sm:top-5 sm:left-5">
+                    <span>{viewfinderStatus}</span>
                   </div>
-                </div>
-              )}
+                )}
 
-              {/* Camera Options Cluster (Bottom-Right of Camera Preview) */}
-              {cameraStatus === 'ready' && (
-                <div className="absolute right-3.5 bottom-3.5 z-20 flex items-center gap-1.5 sm:right-5 sm:bottom-5">
+                {/* Joyful Countdown + Editorial Pose Cue */}
+                {countdown !== null && (
+                  <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center bg-[#161513]/25">
+                    <span
+                      key={`${activeSlotIdx}-${countdown}`}
+                      className="animate-countdown-punch font-editorial text-[108px] leading-none text-[#FAF9F6] drop-shadow-[0_4px_16px_rgba(22,21,19,0.7)] sm:text-[148px] tabular-nums"
+                    >
+                      {countdown}
+                    </span>
+                    {activePoseCue && (
+                      <span className="mt-2 rounded-full bg-[#161513]/75 px-3.5 py-1 text-xs font-medium tracking-wide text-[#F4F1EA]">
+                        {activePoseCue}
+                      </span>
+                    )}
+                  </div>
+                )}
+
+                {/* Camera Permission / Fallback Overlay */}
+                {cameraStatus !== 'ready' && (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#161513]/95 p-5 text-center text-[#F4F1EA]">
+                    <Camera
+                      className="mb-2.5 h-6 w-6 text-[#A6A096]"
+                      strokeWidth={1.5}
+                    />
+                    {isComplete ? (
+                      <>
+                        <p className="font-editorial text-3xl text-[#F4F1EA]">
+                          Photos Ready
+                        </p>
+                        <p className="mt-1.5 max-w-xs text-xs leading-relaxed text-[#C4BEB4]">
+                          Your {finish.label} card is filled. Continue to customize and save.
+                        </p>
+                        <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                          <button
+                            type="button"
+                            onClick={onProceedToDispenser}
+                            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-[#F4F1EA] bg-[#F4F1EA] px-5 text-xs font-medium text-[#181715] cursor-pointer"
+                          >
+                            <span>Continue to Print</span>
+                            <ArrowRight className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => fileInputRef.current?.click()}
+                            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-[#F4F1EA]/30 px-4 text-xs font-medium text-[#F4F1EA] cursor-pointer"
+                          >
+                            <Upload className="h-3.5 w-3.5" />
+                            <span>Replace</span>
+                          </button>
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <p className="font-editorial text-2xl text-[#F4F1EA] sm:text-3xl">
+                          {cameraStatus === 'requesting'
+                            ? 'Connecting Camera…'
+                            : 'Camera Unavailable'}
+                        </p>
+                        <p className="mt-1.5 max-w-xs text-xs leading-relaxed text-[#C4BEB4]">
+                          {cameraStatus === 'requesting'
+                            ? 'Approve camera access in your browser, or upload photos from your gallery.'
+                            : errorMessage ?? 'Upload photos from your device instead.'}
+                        </p>
+                        <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                          {cameraStatus !== 'requesting' && (
+                            <button
+                              type="button"
+                              onClick={retryCamera}
+                              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-[#F4F1EA]/30 px-4 text-xs font-medium text-[#F4F1EA] cursor-pointer"
+                            >
+                              <RefreshCw className="h-3.5 w-3.5" />
+                              <span>Retry</span>
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => fileInputRef.current?.click()}
+                            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-[#F4F1EA] bg-[#F4F1EA] px-5 text-xs font-medium text-[#181715] cursor-pointer"
+                          >
+                            <Upload className="h-3.5 w-3.5" />
+                            <span>Upload Photos</span>
+                          </button>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Darkroom Camera Controls Below Preview (Never Covers Camera Feed) */}
+            {cameraStatus === 'ready' && (
+              <div className="flex flex-shrink-0 flex-col gap-2 px-3 pt-1 pb-2.5 sm:px-5 sm:pb-3">
+                {/* Expandable Face AR Filter Pill Strip */}
+                {faceTrayOpen && !isCapturing && (
+                  <div className="animate-panel-swap mx-auto w-full max-w-xl">
+                    <div className="flex items-center gap-1.5 overflow-x-auto rounded-full border border-[#F4F1EA]/18 bg-[#201E1B] p-1 koma-scroll">
+                      {FACE_FILTER_ORDER.map((id) => {
+                        const preset = FACE_FILTERS[id];
+                        const active = faceFilterId === id;
+                        const pill = (
+                          <button
+                            key={id}
+                            type="button"
+                            onClick={(e) => {
+                              playToggleClick(muted);
+                              setFaceFilterId(id);
+                              e.currentTarget.scrollIntoView({
+                                behavior: 'smooth',
+                                inline: 'center',
+                                block: 'nearest',
+                              });
+                            }}
+                            className={`inline-flex min-h-[32px] flex-shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-medium transition-colors cursor-pointer ${
+                              active
+                                ? 'border-[#F4F1EA] bg-[#F4F1EA] text-[#181715]'
+                                : 'border-[#F4F1EA]/12 bg-[#161513] text-[#F4F1EA]/90 hover:border-[#F4F1EA]/50'
+                            }`}
+                          >
+                            <svg
+                              viewBox="-20 -20 40 40"
+                              className="h-4 w-4 flex-shrink-0"
+                              aria-hidden="true"
+                              dangerouslySetInnerHTML={{
+                                __html: preset.iconSvg,
+                              }}
+                            />
+                            <span>{preset.label}</span>
+                          </button>
+                        );
+
+                        return (
+                          <HoverTip
+                            key={id}
+                            text={preset.description}
+                            className="inline-flex flex-shrink-0"
+                          >
+                            {pill}
+                          </HoverTip>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* Right-Aligned Darkroom Hardware Buttons (Outside Camera Frame) */}
+                <div className="flex items-center justify-end gap-1.5">
                   <HoverTip
                     text={
                       faceFilterId === 'none'
@@ -743,11 +841,14 @@ export function CaptureBooth({
                         faceFilterId !== 'none'
                           ? 'border-[#F4F1EA] bg-[#F4F1EA] px-3 text-[#181715]'
                           : faceTrayOpen
-                            ? 'border-[#F4F1EA]/85 bg-[#161513]/90 w-9 text-[#F4F1EA]'
-                            : 'border-[#F4F1EA]/25 bg-[#161513]/75 w-9 text-[#F4F1EA] hover:border-[#F4F1EA]/70'
+                            ? 'w-9 border-[#F4F1EA]/85 bg-[#262420] text-[#F4F1EA]'
+                            : 'w-9 border-[#F4F1EA]/25 bg-[#201E1B] text-[#F4F1EA] hover:border-[#F4F1EA]/70'
                       }`}
                     >
-                      <SmilePlus className="h-4 w-4 flex-shrink-0" strokeWidth={1.75} />
+                      <SmilePlus
+                        className="h-4 w-4 flex-shrink-0"
+                        strokeWidth={1.75}
+                      />
                       {faceFilterId !== 'none' && (
                         <span className="text-[11px] font-medium leading-none">
                           {FACE_FILTERS[faceFilterId].label}
@@ -773,8 +874,8 @@ export function CaptureBooth({
                       aria-label={`Mirror camera (${isMirrored ? 'on' : 'off'})`}
                       className={`inline-flex h-9 w-9 items-center justify-center rounded-full border transition-colors cursor-pointer disabled:opacity-40 ${
                         isMirrored
-                          ? 'border-[#F4F1EA]/70 bg-[#161513]/80 text-[#F4F1EA]'
-                          : 'border-[#F4F1EA]/25 bg-[#161513]/65 text-[#F4F1EA]/55 hover:text-[#F4F1EA]'
+                          ? 'border-[#F4F1EA]/70 bg-[#262420] text-[#F4F1EA]'
+                          : 'border-[#F4F1EA]/25 bg-[#201E1B] text-[#F4F1EA]/55 hover:text-[#F4F1EA]'
                       }`}
                     >
                       <FlipHorizontal2 className="h-4 w-4" strokeWidth={1.75} />
@@ -787,7 +888,7 @@ export function CaptureBooth({
                       onClick={handleToggleFacing}
                       disabled={isCapturing}
                       aria-label="Flip front and rear camera"
-                      className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#F4F1EA]/25 bg-[#161513]/75 text-[#F4F1EA] transition-colors hover:border-[#F4F1EA]/70 cursor-pointer disabled:opacity-40"
+                      className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#F4F1EA]/25 bg-[#201E1B] text-[#F4F1EA] transition-colors hover:border-[#F4F1EA]/70 cursor-pointer disabled:opacity-40"
                     >
                       <SwitchCamera className="h-4 w-4" strokeWidth={1.75} />
                     </button>
@@ -799,102 +900,14 @@ export function CaptureBooth({
                       onClick={() => fileInputRef.current?.click()}
                       disabled={isCapturing || isUploading}
                       aria-label="Upload photos from device"
-                      className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#F4F1EA]/25 bg-[#161513]/75 text-[#F4F1EA] transition-colors hover:border-[#F4F1EA]/70 cursor-pointer disabled:opacity-40"
+                      className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#F4F1EA]/25 bg-[#201E1B] text-[#F4F1EA] transition-colors hover:border-[#F4F1EA]/70 cursor-pointer disabled:opacity-40"
                     >
                       <Upload className="h-4 w-4" strokeWidth={1.75} />
                     </button>
                   </HoverTip>
                 </div>
-              )}
-
-              {/* Joyful Countdown + Editorial Pose Cue */}
-              {countdown !== null && (
-                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center bg-[#161513]/25">
-                  <span
-                    key={`${activeSlotIdx}-${countdown}`}
-                    className="animate-countdown-punch font-editorial text-[108px] leading-none text-[#FAF9F6] drop-shadow-[0_4px_16px_rgba(22,21,19,0.7)] sm:text-[148px] tabular-nums"
-                  >
-                    {countdown}
-                  </span>
-                  {activePoseCue && (
-                    <span className="mt-2 rounded-full bg-[#161513]/75 px-3.5 py-1 text-xs font-medium tracking-wide text-[#F4F1EA]">
-                      {activePoseCue}
-                    </span>
-                  )}
-                </div>
-              )}
-
-              {/* Camera Permission / Fallback Overlay */}
-              {cameraStatus !== 'ready' && (
-                <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#161513]/95 p-5 text-center text-[#F4F1EA]">
-                  <Camera
-                    className="mb-2.5 h-6 w-6 text-[#A6A096]"
-                    strokeWidth={1.5}
-                  />
-                  {isComplete ? (
-                    <>
-                      <p className="font-editorial text-3xl text-[#F4F1EA]">
-                        Photos Ready
-                      </p>
-                      <p className="mt-1.5 max-w-xs text-xs leading-relaxed text-[#C4BEB4]">
-                        Your {finish.label} card is filled. Continue to customize and save.
-                      </p>
-                      <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-                        <button
-                          type="button"
-                          onClick={onProceedToDispenser}
-                          className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-[#F4F1EA] bg-[#F4F1EA] px-5 text-xs font-medium text-[#181715] cursor-pointer"
-                        >
-                          <span>Continue to Print</span>
-                          <ArrowRight className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => fileInputRef.current?.click()}
-                          className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-[#F4F1EA]/30 px-4 text-xs font-medium text-[#F4F1EA] cursor-pointer"
-                        >
-                          <Upload className="h-3.5 w-3.5" />
-                          <span>Replace</span>
-                        </button>
-                      </div>
-                    </>
-                  ) : (
-                    <>
-                      <p className="font-editorial text-2xl text-[#F4F1EA] sm:text-3xl">
-                        {cameraStatus === 'requesting'
-                          ? 'Connecting Camera…'
-                          : 'Camera Unavailable'}
-                      </p>
-                      <p className="mt-1.5 max-w-xs text-xs leading-relaxed text-[#C4BEB4]">
-                        {cameraStatus === 'requesting'
-                          ? 'Approve camera access in your browser, or upload photos from your gallery.'
-                          : errorMessage ?? 'Upload photos from your device instead.'}
-                      </p>
-                      <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-                        {cameraStatus !== 'requesting' && (
-                          <button
-                            type="button"
-                            onClick={retryCamera}
-                            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-[#F4F1EA]/30 px-4 text-xs font-medium text-[#F4F1EA] cursor-pointer"
-                          >
-                            <RefreshCw className="h-3.5 w-3.5" />
-                            <span>Retry</span>
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => fileInputRef.current?.click()}
-                          className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-[#F4F1EA] bg-[#F4F1EA] px-5 text-xs font-medium text-[#181715] cursor-pointer"
-                        >
-                          <Upload className="h-3.5 w-3.5" />
-                          <span>Upload Photos</span>
-                        </button>
-                      </div>
-                    </>
-                  )}
-                </div>
-              )}
-            </div>
+              </div>
+            )}
           </div>
 
           {uploadError && (
