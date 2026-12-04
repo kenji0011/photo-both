@@ -195,29 +195,29 @@ export function KioskEntrance({ onEnter }: KioskEntranceProps) {
         </div>
       </section>
 
-      {/* Minimalist Full-Bleed Monolithic Wordmark Footer */}
+      {/* Minimalist Monolithic Wordmark Footer Aligned to Content Column */}
       <footer className="overflow-hidden border-t border-[#181715] bg-[#161513] text-[#F4F1EA]">
-        <div className="w-full px-3 pt-10 pb-5 sm:px-8 sm:pt-14 sm:pb-7">
+        <div className="mx-auto w-full max-w-5xl px-6 pt-10 pb-6 sm:pt-14 sm:pb-8 lg:px-8">
           <svg
-            viewBox="0 0 920 205"
+            viewBox="0 0 980 204"
             role="img"
             aria-label="KOMA Booth"
             className="block h-auto w-full select-none"
           >
             <text
-              x="460"
-              y="176"
+              x="490"
+              y="170"
               textAnchor="middle"
               fill="#F4F1EA"
               fontFamily="'Instrument Serif', Georgia, serif"
-              fontSize="222"
-              letterSpacing="4"
+              fontSize="200"
+              letterSpacing="1"
             >
               KOMA <tspan fontStyle="italic">Booth</tspan>
             </text>
           </svg>
 
-          <div className="mx-auto mt-6 max-w-5xl border-t border-[#F4F1EA]/12 pt-4 sm:mt-8">
+          <div className="mt-6 border-t border-[#F4F1EA]/12 pt-4 sm:mt-8">
             <p className="font-mono text-[11px] tracking-[0.12em] text-[#8E8980]">
               © {new Date().getFullYear()} KOMA BOOTH
             </p>
