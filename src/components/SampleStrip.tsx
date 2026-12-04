@@ -102,7 +102,12 @@ export function SampleStrip() {
               <div key={frame.code} className="relative">
                 <div
                   className="relative aspect-[4/3] w-full overflow-hidden border bg-[#D8D1C4] transition-colors duration-300"
-                  style={{ borderColor: finish.photoBorderHex }}
+                  style={{
+                    borderColor: finish.photoBorderHex,
+                    boxShadow: finish.isDark
+                      ? 'inset 0 2px 6px rgba(0,0,0,0.45)'
+                      : 'inset 0 2px 5px rgba(24,18,12,0.16)',
+                  }}
                 >
                   <img
                     src={frame.src}

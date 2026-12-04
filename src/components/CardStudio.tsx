@@ -33,6 +33,7 @@ import type {
 import { HoverTip } from './HoverTip';
 import { SeasonalDepthOverlay } from './SeasonalDepthOverlay';
 import { SlidingTabUnderline } from './SlidingIndicator';
+import { ThemePreviewThumb } from './ThemePreviewThumb';
 
 interface CardStudioProps {
   layoutId: LayoutId;
@@ -172,7 +173,7 @@ export function CardStudio({
   };
 
   const renderSeasonalButtons = () => (
-    <div className="grid grid-cols-2 gap-2">
+    <div className="grid grid-cols-2 gap-2.5">
       {SEASONAL_FINISH_ORDER.map((id) => {
         const preset = PAPER_FINISHES[id];
         const active = finishId === id;
@@ -185,28 +186,20 @@ export function CardStudio({
             <button
               type="button"
               onClick={() => handlePickFinish(id)}
-              className={`flex min-h-[54px] w-full items-center gap-3 rounded-full border px-3.5 py-2 text-left transition-all duration-150 active:scale-[0.98] cursor-pointer ${
+              className={`group flex min-h-[64px] w-full items-center gap-3 rounded-2xl border px-3 py-2 text-left transition-all duration-150 active:scale-[0.98] cursor-pointer ${
                 active
                   ? 'border-[#181715] bg-[#EAE5DA] ring-1 ring-[#181715]'
                   : 'border-[#D6D0C4] bg-[#F4F1EA] hover:border-[#181715]'
               }`}
             >
-              <span
-                className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full border border-[#181715]/20"
-                style={{
-                  backgroundColor: preset.paperHex,
-                  color: preset.accentHex,
-                }}
-              >
-                {preset.seasonalMotif && (
-                  <ThemeIcon motif={preset.seasonalMotif} />
-                )}
-              </span>
-              <div className="min-w-0 pr-1">
+              {preset.seasonalMotif && (
+                <ThemePreviewThumb motif={preset.seasonalMotif} active={active} />
+              )}
+              <div className="min-w-0 flex-1 pr-0.5">
                 <div className="truncate text-[13px] font-medium text-[#181715]">
                   {preset.shortLabel}
                 </div>
-                <div className="truncate text-[11px] text-[#57534C]">
+                <div className="mt-0.5 line-clamp-1 text-[11px] text-[#57534C]">
                   {preset.tagline}
                 </div>
               </div>
@@ -405,6 +398,9 @@ export function CardStudio({
                       height: `${heightPct}%`,
                       borderColor: finish.photoBorderHex,
                       backgroundColor: finish.isDark ? '#201F1C' : '#DFD9CB',
+                      boxShadow: finish.isDark
+                        ? 'inset 0 2px 6px rgba(0,0,0,0.45)'
+                        : 'inset 0 2px 5px rgba(24,18,12,0.16)',
                     }}
                   >
                     {isLiveSlot && camPreviewOn ? (

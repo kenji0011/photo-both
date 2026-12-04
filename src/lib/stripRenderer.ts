@@ -201,10 +201,28 @@ function drawChristmasOrnament(
   ctx.fillStyle = '#E5C478';
   ctx.fillRect(x - r * 0.28, cy - r - 4, r * 0.56, 6);
 
-  // Bauble sphere
+  // 3D radial-shaded bauble sphere
+  const grad = ctx.createRadialGradient(
+    x - r * 0.34,
+    cy - r * 0.34,
+    r * 0.12,
+    x,
+    cy,
+    r,
+  );
+  if (color === '#C92D24') {
+    grad.addColorStop(0, '#F06458');
+    grad.addColorStop(0.5, '#C82820');
+    grad.addColorStop(1, '#6D100C');
+  } else {
+    grad.addColorStop(0, '#FFF0C2');
+    grad.addColorStop(0.5, '#D9AD4E');
+    grad.addColorStop(1, '#8A6118');
+  }
+
   ctx.beginPath();
   ctx.arc(x, cy, r, 0, Math.PI * 2);
-  ctx.fillStyle = color;
+  ctx.fillStyle = grad;
   ctx.fill();
   ctx.strokeStyle = 'rgba(229, 196, 120, 0.55)';
   ctx.lineWidth = 1.2;
@@ -306,6 +324,38 @@ function drawMapleLeaf(
   ctx.beginPath();
   ctx.moveTo(0, -18);
   ctx.lineTo(0, 34);
+  ctx.moveTo(0, -2);
+  ctx.lineTo(15, -10);
+  ctx.moveTo(0, -2);
+  ctx.lineTo(-15, -10);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawGinkgoLeaf(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  size: number,
+  angle: number,
+): void {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(angle);
+  const s = size / 28;
+  ctx.scale(s, s);
+  ctx.beginPath();
+  ctx.moveTo(0, 18);
+  ctx.lineTo(0, 3);
+  ctx.bezierCurveTo(-18, 0, -24, -18, -12, -22);
+  ctx.bezierCurveTo(-5, -24, -1, -18, 0, -13);
+  ctx.bezierCurveTo(1, -18, 5, -24, 12, -22);
+  ctx.bezierCurveTo(24, -18, 18, 0, 0, 3);
+  ctx.closePath();
+  ctx.fillStyle = '#E2A43C';
+  ctx.fill();
+  ctx.strokeStyle = '#855212';
+  ctx.lineWidth = 1.6;
   ctx.stroke();
   ctx.restore();
 }
@@ -326,6 +376,10 @@ function drawSakuraFlower(
   for (let i = 0; i < 5; i++) {
     ctx.save();
     ctx.rotate((i * Math.PI * 2) / 5);
+    const pGrad = ctx.createLinearGradient(0, 0, 0, -34);
+    pGrad.addColorStop(0, '#F2A4BC');
+    pGrad.addColorStop(0.6, '#FCE1EA');
+    pGrad.addColorStop(1, '#FFF7F9');
     ctx.beginPath();
     ctx.moveTo(0, 0);
     ctx.bezierCurveTo(-13, -8, -14, -28, -3.5, -34);
@@ -333,10 +387,10 @@ function drawSakuraFlower(
     ctx.lineTo(3.5, -34);
     ctx.bezierCurveTo(14, -28, 13, -8, 0, 0);
     ctx.closePath();
-    ctx.fillStyle = '#FCE1E9';
+    ctx.fillStyle = pGrad;
     ctx.fill();
-    ctx.strokeStyle = '#D47690';
-    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = '#CF718B';
+    ctx.lineWidth = 1.3;
     ctx.stroke();
     ctx.restore();
   }
@@ -524,7 +578,7 @@ function drawCinemaTicketBackdrop(
     ctx.fill();
   }
 
-  // 4. Vintage concave notched-corner double border
+  // 4. Vintage concave notched-corner double border + antique brass rivets
   const frameX = cardX + 16;
   const frameY = cardY + 14;
   const frameW = cardW - 32;
@@ -538,6 +592,20 @@ function drawCinemaTicketBackdrop(
   ctx.lineWidth = 1;
   drawNotchedCornerFrame(ctx, frameX + 5, frameY + 5, frameW - 10, frameH - 10, 15);
   ctx.stroke();
+
+  // Four antique brass-gold corner ticket rivets
+  const rivets = [
+    [frameX + 14, frameY + 14],
+    [frameX + frameW - 14, frameY + 14],
+    [frameX + 14, frameY + frameH - 14],
+    [frameX + frameW - 14, frameY + frameH - 14],
+  ];
+  ctx.fillStyle = '#C99846';
+  for (const [rx, ry] of rivets) {
+    ctx.beginPath();
+    ctx.arc(rx, ry, 3.6, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
   // 5. Dedicated "Theater Show" Vintage Ticket Stub Header above Frame 01
   if (headerOffset > 0) {
@@ -618,6 +686,17 @@ function drawCinemaTicketBackdrop(
     ctx.fillText(`${weekday}, ${monthDay}`, col3X + col3W / 2, tableY + 21, col3W - 14);
     ctx.font = '600 17px "IBM Plex Mono", monospace';
     ctx.fillText(hhmm, col3X + col3W / 2, tableY + 58);
+
+    // Subtle dashed tear-off perforation line right under the ticket stub table
+    ctx.save();
+    ctx.strokeStyle = 'rgba(99, 20, 24, 0.38)';
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash([5, 5]);
+    ctx.beginPath();
+    ctx.moveTo(frameX + 12, tableY + tableH + 14);
+    ctx.lineTo(frameX + frameW - 12, tableY + tableH + 14);
+    ctx.stroke();
+    ctx.restore();
   }
 
   ctx.restore();
@@ -864,10 +943,11 @@ function drawSeasonalForegroundDepth(
   ctx.shadowOffsetY = 4;
 
   if (motif === 'midnight') {
-    // Hand-drawn chalk/white-ink Y2K stars, butterflies, & hearts overlapping corners!
+    // Hand-drawn chalk/white-ink Y2K stars, chrome 4-point sparkles, butterflies, & hearts!
     drawSketchStar(ctx, firstSlot.x + 14, firstSlot.y - 4, 24, -0.2);
+    drawFourPointStar(ctx, firstSlot.x + 58, firstSlot.y - 16, 15, 3.6, '#F4F1EA');
     drawSketchStar(ctx, firstSlot.x - 10, firstSlot.y + 34, 16, 0.35);
-    drawSketchStar(ctx, firstSlot.x + 56, firstSlot.y - 24, 9, 0.1, true);
+    drawFourPointStar(ctx, width - 92, firstSlot.y - 12, 10, 2.5, '#E5C478');
 
     // Butterflies overlapping top-right & mid-left edges
     drawSketchButterfly(ctx, width - 58, firstSlot.y + 18, 44, 0.32);
@@ -889,10 +969,11 @@ function drawSeasonalForegroundDepth(
     drawSketchHeart(ctx, width - 78, midY - 2, 13, -0.25);
     drawSketchHeart(ctx, width - 54, Math.round(footerY * 0.68), 26, -0.18);
 
-    // Bottom-left star constellation & bottom-right heart
+    // Bottom-left star constellation & bottom-right heart + gold sparkle
     drawSketchStar(ctx, firstSlot.x + 14, lastSlot.y + lastSlot.height - 14, 24, -0.15);
-    drawSketchStar(ctx, firstSlot.x + 54, lastSlot.y + lastSlot.height + 6, 14, 0.3);
+    drawFourPointStar(ctx, firstSlot.x + 54, lastSlot.y + lastSlot.height + 6, 11, 2.8, '#F4F1EA');
     drawSketchHeart(ctx, width - 58, lastSlot.y + lastSlot.height - 6, 22, 0.15);
+    drawFourPointStar(ctx, width - 86, lastSlot.y + lastSlot.height - 28, 10, 2.5, '#E5C478');
   } else if (motif === 'christmas') {
     // Evergreen pine garlands draped over the top-left & top-right corners of Frame 01!
     drawPineBough(ctx, firstSlot.x - 28, firstSlot.y - 12, 165, 0.16);
@@ -924,19 +1005,20 @@ function drawSeasonalForegroundDepth(
     drawSnowflake(ctx, 64, footerY + 72, 15, accentHex, 1.8);
     drawSnowflake(ctx, width - 64, footerY + 72, 15, accentHex, 1.8);
   } else if (motif === 'autumn') {
-    // Layered pressed maple leaves physically overlapping photo corners!
-    drawMapleLeaf(ctx, firstSlot.x + 12, firstSlot.y + 10, 40, -0.45, '#C44A21', '#6E230E');
-    drawMapleLeaf(ctx, firstSlot.x + 42, firstSlot.y - 6, 26, 0.35, '#DE9C38', '#7D4C12');
-    drawMapleLeaf(ctx, firstSlot.x + firstSlot.width - 10, firstSlot.y + 14, 34, 0.55, '#D46A2E', '#6E230E');
+    // Layered pressed maple leaves & golden ginkgo fans physically overlapping photo corners!
+    drawGinkgoLeaf(ctx, firstSlot.x + 54, firstSlot.y - 4, 26, 0.45);
+    drawMapleLeaf(ctx, firstSlot.x + 12, firstSlot.y + 10, 42, -0.45, '#C44820', '#6B200B');
+    drawMapleLeaf(ctx, firstSlot.x + firstSlot.width - 10, firstSlot.y + 14, 34, 0.55, '#D4682A', '#6E240E');
 
     if (slots.length > 1) {
-      drawMapleLeaf(ctx, midSlot.x + midSlot.width - 8, midSlot.y + midSlot.height - 4, 36, 0.72, '#B54220', '#5E1E0B');
-      drawMapleLeaf(ctx, midSlot.x + 6, midSlot.y + midSlot.height + 6, 28, -0.8, '#D99B36', '#7A4B12');
+      drawMapleLeaf(ctx, midSlot.x + midSlot.width - 8, midSlot.y + midSlot.height - 4, 36, 0.72, '#B33E1D', '#5A1A09');
+      drawGinkgoLeaf(ctx, midSlot.x + 8, midSlot.y + midSlot.height + 6, 26, -0.75);
     }
 
-    drawMapleLeaf(ctx, lastSlot.x + 14, lastSlot.y + lastSlot.height - 6, 38, -0.35, '#C44A21', '#6E230E');
-    drawMapleLeaf(ctx, width - 64, footerY + 74, 22, 0.45, '#D46A2E', '#6E230E');
-    drawMapleLeaf(ctx, 64, footerY + 74, 22, -0.45, '#DE9C38', '#7D4C12');
+    drawGinkgoLeaf(ctx, lastSlot.x + 54, lastSlot.y + lastSlot.height + 4, 24, 0.6);
+    drawMapleLeaf(ctx, lastSlot.x + 14, lastSlot.y + lastSlot.height - 6, 38, -0.35, '#C44820', '#6B200B');
+    drawMapleLeaf(ctx, width - 64, footerY + 74, 22, 0.45, '#D4682A', '#6E240E');
+    drawGinkgoLeaf(ctx, 64, footerY + 74, 20, -0.45);
   } else if (motif === 'spring') {
     // Graceful sakura branch arching across top-left of Frame 01!
     ctx.save();
@@ -1254,6 +1336,27 @@ export function renderStripToCanvas(
       ctx.fillStyle = finish.isDark ? '#1E1D1B' : '#E6E0D3';
       ctx.fillRect(slot.x, slot.y, slot.width, slot.height);
     }
+
+    // Subtle recessed archival mat inner shadow inside each photo window for physical cardstock depth
+    ctx.save();
+    const topMat = ctx.createLinearGradient(slot.x, slot.y, slot.x, slot.y + 10);
+    topMat.addColorStop(
+      0,
+      finish.isDark ? 'rgba(0, 0, 0, 0.42)' : 'rgba(24, 18, 12, 0.2)',
+    );
+    topMat.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = topMat;
+    ctx.fillRect(slot.x, slot.y, slot.width, 10);
+
+    const leftMat = ctx.createLinearGradient(slot.x, slot.y, slot.x + 8, slot.y);
+    leftMat.addColorStop(
+      0,
+      finish.isDark ? 'rgba(0, 0, 0, 0.3)' : 'rgba(24, 18, 12, 0.12)',
+    );
+    leftMat.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = leftMat;
+    ctx.fillRect(slot.x, slot.y, 8, slot.height);
+    ctx.restore();
 
     ctx.strokeStyle = finish.photoBorderHex;
     ctx.lineWidth = finish.seasonalMotif === 'cinema' ? 2 : 1.5;

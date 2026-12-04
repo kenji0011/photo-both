@@ -5,11 +5,9 @@ import {
   CircleDot,
   Download,
   Film,
-  Flower2,
   Grip,
   Hash,
   Heart,
-  Leaf,
   Minus,
   Pause,
   PenLine,
@@ -19,11 +17,8 @@ import {
   RotateCcw,
   RotateCw,
   Share2,
-  Snowflake,
   Sparkles,
   Star,
-  Sun,
-  Ticket,
   Trash2,
   Video,
   X,
@@ -53,7 +48,6 @@ import {
   PAPER_FINISHES,
   SEASONAL_FINISH_ORDER,
   STUDIO_FINISH_ORDER,
-  type ThemeMotif,
 } from '../lib/finishes';
 import { LAYOUTS, getEffectiveLayout } from '../lib/layouts';
 import {
@@ -74,6 +68,7 @@ import type {
 import { HoverTip } from './HoverTip';
 import { SlidingPill, SlidingTabUnderline } from './SlidingIndicator';
 import { StickerSvg } from './StickerSvg';
+import { ThemePreviewThumb } from './ThemePreviewThumb';
 
 interface PrintDispenserProps {
   layoutId: LayoutId;
@@ -116,15 +111,6 @@ interface PlacedStickerDragState {
   startClientY: number;
   origX: number;
   origY: number;
-}
-
-function ThemeIcon({ motif }: { motif: ThemeMotif }) {
-  if (motif === 'cinema') return <Ticket className="h-3 w-3" />;
-  if (motif === 'midnight') return <Sparkles className="h-3 w-3" />;
-  if (motif === 'christmas') return <Snowflake className="h-3 w-3" />;
-  if (motif === 'autumn') return <Leaf className="h-3 w-3" />;
-  if (motif === 'spring') return <Flower2 className="h-3 w-3" />;
-  return <Sun className="h-3 w-3" />;
 }
 
 function clamp(v: number, min: number, max: number): number {
@@ -1087,23 +1073,19 @@ export function PrintDispenser({
                     playToggleClick(muted, true);
                     onChangeOptions({ finish: id });
                   }}
-                  className={`flex min-h-[40px] w-full items-center gap-2 rounded-full border px-3 py-1.5 text-left transition-all duration-150 active:scale-[0.98] cursor-pointer ${
+                  className={`group flex min-h-[48px] w-full items-center gap-2.5 rounded-2xl border px-2.5 py-1.5 text-left transition-all duration-150 active:scale-[0.98] cursor-pointer ${
                     active
                       ? 'border-[#181715] bg-[#EAE5DA] ring-1 ring-[#181715]'
                       : 'border-[#D6D0C4] bg-[#F4F1EA] hover:border-[#181715]'
                   }`}
                 >
-                  <span
-                    className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full border border-[#181715]/20"
-                    style={{
-                      backgroundColor: preset.paperHex,
-                      color: preset.accentHex,
-                    }}
-                  >
-                    {preset.seasonalMotif && (
-                      <ThemeIcon motif={preset.seasonalMotif} />
-                    )}
-                  </span>
+                  {preset.seasonalMotif && (
+                    <ThemePreviewThumb
+                      motif={preset.seasonalMotif}
+                      active={active}
+                      compact
+                    />
+                  )}
                   <span className="truncate text-xs font-medium text-[#181715]">
                     {preset.shortLabel}
                   </span>
