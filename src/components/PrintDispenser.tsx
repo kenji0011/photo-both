@@ -102,11 +102,23 @@ interface DecodedPreviewStore {
 
 interface LibraryDragState {
   stickerId: StickerId;
+  pointerType: string;
+  clientX: number;
+  clientY: number;
+  isOverCard: boolean;
+}
+
+interface PendingLibraryDrag {
+  stickerId: StickerId;
+  pointerId: number;
+  pointerType: string;
   startX: number;
   startY: number;
   clientX: number;
   clientY: number;
-  hasMoved: boolean;
+  lifted: boolean;
+  cancelled: boolean;
+  holdTimer: number | null;
 }
 
 interface PlacedStickerDragState {
@@ -273,6 +285,7 @@ export function PrintDispenser({
     null,
   );
   const [libraryDrag, setLibraryDrag] = useState<LibraryDragState | null>(null);
+  const pendingLibraryDragRef = useRef<PendingLibraryDrag | null>(null);
   const placedDragRef = useRef<PlacedStickerDragState | null>(null);
 
   const [mobileTab, setMobileTab] = useState<MobileDeskTab>('stickers');
@@ -559,73 +572,190 @@ export function PrintDispenser({
     [onChangeOptions],
   );
 
-  // Global drag tracking when dragging a sticker straight out of the pill library bar
+  const getGhostPoint = useCallback(
+    (clientX: number, clientY: number, pointerType: string) => ({
+      x: clientX,
+      // Lift touch ghost slightly above fingertip so users see exact drop position
+      y: pointerType === 'mouse' ? clientY : clientY - 38,
+    }),
+    [],
+  );
+
+  const checkOverCard = useCallback((x: number, y: number): boolean => {
+    const cardEl = cardSurfaceRef.current;
+    if (!cardEl) return false;
+    const rect = cardEl.getBoundingClientRect();
+    const nx = (x - rect.left) / rect.width;
+    const ny = (y - rect.top) / rect.height;
+    return nx >= -0.06 && nx <= 1.06 && ny >= -0.06 && ny <= 1.06;
+  }, []);
+
+  // Prevent page/carousel scroll ONLY after a touch hold has lifted a sticker into drag mode
   useEffect(() => {
     if (!libraryDrag) return;
-
-    const onMove = (e: PointerEvent) => {
-      const dx = e.clientX - libraryDrag.startX;
-      const dy = e.clientY - libraryDrag.startY;
-      const moved = libraryDrag.hasMoved || Math.hypot(dx, dy) > 8;
-      setLibraryDrag((prev) =>
-        prev
-          ? {
-              ...prev,
-              clientX: e.clientX,
-              clientY: e.clientY,
-              hasMoved: moved,
-            }
-          : null,
-      );
+    const preventScroll = (ev: TouchEvent) => {
+      ev.preventDefault();
     };
+    window.addEventListener('touchmove', preventScroll, { passive: false });
+    return () => {
+      window.removeEventListener('touchmove', preventScroll);
+    };
+  }, [libraryDrag]);
 
-    const onUp = (e: PointerEvent) => {
-      const current = libraryDrag;
-      setLibraryDrag(null);
+  // Global hold-and-drag + scroll-friendly tap lifecycle for the sticker library
+  useEffect(() => {
+    const onMove = (e: PointerEvent) => {
+      const pending = pendingLibraryDragRef.current;
+      if (!pending || e.pointerId !== pending.pointerId) return;
 
-      const cardEl = cardSurfaceRef.current;
-      if (current.hasMoved && cardEl) {
-        const rect = cardEl.getBoundingClientRect();
-        const nx = (e.clientX - rect.left) / rect.width;
-        const ny = (e.clientY - rect.top) / rect.height;
-        if (nx >= -0.05 && nx <= 1.05 && ny >= -0.05 && ny <= 1.05) {
-          addStickerAt(current.stickerId, nx, ny);
-          return;
+      pending.clientX = e.clientX;
+      pending.clientY = e.clientY;
+
+      if (!pending.lifted) {
+        const dist = Math.hypot(
+          e.clientX - pending.startX,
+          e.clientY - pending.startY,
+        );
+
+        if (pending.pointerType === 'mouse') {
+          if (dist > 6) {
+            if (pending.holdTimer !== null) {
+              window.clearTimeout(pending.holdTimer);
+              pending.holdTimer = null;
+            }
+            pending.lifted = true;
+            playToggleClick(mutedRef.current, true);
+            const pt = getGhostPoint(e.clientX, e.clientY, pending.pointerType);
+            setLibraryDrag({
+              stickerId: pending.stickerId,
+              pointerType: pending.pointerType,
+              clientX: pt.x,
+              clientY: pt.y,
+              isOverCard: checkOverCard(pt.x, pt.y),
+            });
+          }
+        } else if (dist > 9) {
+          // User is swiping horizontally through the mobile sticker tray — yield cleanly to native scroll!
+          if (pending.holdTimer !== null) {
+            window.clearTimeout(pending.holdTimer);
+            pending.holdTimer = null;
+          }
+          pending.cancelled = true;
+          pendingLibraryDragRef.current = null;
         }
+        return;
       }
 
-      // Quick click/tap on pill library item -> smart staggered placement on card
-      if (!current.hasMoved) {
+      const pt = getGhostPoint(e.clientX, e.clientY, pending.pointerType);
+      setLibraryDrag({
+        stickerId: pending.stickerId,
+        pointerType: pending.pointerType,
+        clientX: pt.x,
+        clientY: pt.y,
+        isOverCard: checkOverCard(pt.x, pt.y),
+      });
+    };
+
+    const finishGesture = (e: PointerEvent) => {
+      const pending = pendingLibraryDragRef.current;
+      if (!pending || e.pointerId !== pending.pointerId) return;
+
+      if (pending.holdTimer !== null) {
+        window.clearTimeout(pending.holdTimer);
+        pending.holdTimer = null;
+      }
+      pendingLibraryDragRef.current = null;
+
+      if (pending.lifted) {
+        setLibraryDrag(null);
+        if (e.type === 'pointerup') {
+          const cardEl = cardSurfaceRef.current;
+          const pt = getGhostPoint(e.clientX, e.clientY, pending.pointerType);
+          if (cardEl) {
+            const rect = cardEl.getBoundingClientRect();
+            const nx = (pt.x - rect.left) / rect.width;
+            const ny = (pt.y - rect.top) / rect.height;
+            if (nx >= -0.06 && nx <= 1.06 && ny >= -0.06 && ny <= 1.06) {
+              addStickerAt(pending.stickerId, nx, ny);
+            }
+          }
+        }
+        return;
+      }
+
+      // Quick tap/click without swiping -> smart staggered placement on the photocard
+      if (!pending.cancelled && e.type === 'pointerup') {
         const count = optionsRef.current.stickers.length;
         const defaultX = 0.25 + ((count * 23) % 52) / 100;
         const defaultY = 0.16 + ((count * 17) % 62) / 100;
-        addStickerAt(current.stickerId, defaultX, defaultY);
+        addStickerAt(pending.stickerId, defaultX, defaultY);
       }
     };
 
     window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
-    window.addEventListener('pointercancel', onUp);
+    window.addEventListener('pointerup', finishGesture);
+    window.addEventListener('pointercancel', finishGesture);
     return () => {
       window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-      window.removeEventListener('pointercancel', onUp);
+      window.removeEventListener('pointerup', finishGesture);
+      window.removeEventListener('pointercancel', finishGesture);
+      const active = pendingLibraryDragRef.current;
+      if (active?.holdTimer !== null && active?.holdTimer !== undefined) {
+        window.clearTimeout(active.holdTimer);
+      }
     };
-  }, [addStickerAt, libraryDrag]);
+  }, [addStickerAt, checkOverCard, getGhostPoint]);
 
   const handleLibraryStickerPointerDown = (
     e: React.PointerEvent,
     stickerId: StickerId,
   ) => {
-    if (e.button !== 0 && e.pointerType === 'mouse') return;
-    setLibraryDrag({
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+
+    const prev = pendingLibraryDragRef.current;
+    if (prev?.holdTimer !== null && prev?.holdTimer !== undefined) {
+      window.clearTimeout(prev.holdTimer);
+    }
+
+    const pointerType = e.pointerType;
+    const holdDelayMs = pointerType === 'mouse' ? 180 : 220;
+
+    const pending: PendingLibraryDrag = {
       stickerId,
+      pointerId: e.pointerId,
+      pointerType,
       startX: e.clientX,
       startY: e.clientY,
       clientX: e.clientX,
       clientY: e.clientY,
-      hasMoved: false,
-    });
+      lifted: false,
+      cancelled: false,
+      holdTimer: null,
+    };
+
+    pending.holdTimer = window.setTimeout(() => {
+      if (pendingLibraryDragRef.current !== pending || pending.cancelled) return;
+      pending.holdTimer = null;
+      pending.lifted = true;
+      playToggleClick(mutedRef.current, true);
+      if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+        try {
+          navigator.vibrate(12);
+        } catch {
+          // Ignore unsupported haptic environments
+        }
+      }
+      const pt = getGhostPoint(pending.clientX, pending.clientY, pending.pointerType);
+      setLibraryDrag({
+        stickerId: pending.stickerId,
+        pointerType: pending.pointerType,
+        clientX: pt.x,
+        clientY: pt.y,
+        isOverCard: checkOverCard(pt.x, pt.y),
+      });
+    }, holdDelayMs);
+
+    pendingLibraryDragRef.current = pending;
   };
 
   const handlePlacedStickerPointerDown = (
@@ -923,11 +1053,13 @@ export function PrintDispenser({
 
   /* ---------------- REUSABLE STUDIO DESK SECTIONS ---------------- */
 
-  const renderStickerLibraryPillBar = () => (
+  const renderStickerLibraryPillBar = (variant: 'mobile' | 'desktop') => (
     <div className="space-y-2.5">
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs text-[#57534C]">
-          Drag onto the photocard or tap to place
+          {variant === 'mobile'
+            ? 'Swipe to browse · Hold to drag or tap'
+            : 'Hold & drag onto your photocard, or click to place'}
         </span>
         {options.stickers.length > 0 && (
           <button
@@ -937,7 +1069,7 @@ export function PrintDispenser({
               onChangeOptions({ stickers: [] });
               setSelectedStickerId(null);
             }}
-            className="inline-flex items-center gap-1 rounded-full border border-[#D6D0C4] bg-[#EAE5DA] px-2.5 py-0.5 text-[11px] font-medium text-[#57534C] hover:border-[#181715] hover:text-[#181715] cursor-pointer"
+            className="inline-flex items-center gap-1 rounded-full border border-[#D6D0C4] bg-[#EAE5DA] px-2.5 py-0.5 text-[11px] font-medium text-[#57534C] transition-colors hover:border-[#181715] hover:text-[#181715] cursor-pointer"
           >
             <Trash2 className="h-3 w-3" />
             <span>Clear ({options.stickers.length})</span>
@@ -945,31 +1077,77 @@ export function PrintDispenser({
         )}
       </div>
 
-      {/* Pill-Shaped Sticker Library Bar */}
-      <div className="rounded-full border border-[#D6D0C4] bg-[#EAE5DA] p-1.5 shadow-[inset_0_1px_2px_rgba(24,23,21,0.06)]">
-        <div className="flex items-center gap-1.5 overflow-x-auto px-1 py-0.5 koma-scroll">
-          {STICKER_ORDER.map((id) => {
-            const preset = STICKERS[id];
-            return (
-              <HoverTip
-                key={id}
-                text={`${preset.label} — ${preset.description}`}
-                className="inline-flex flex-shrink-0"
-              >
+      {variant === 'mobile' ? (
+        /* Mobile: Effortlessly Swipeable Horizontal Pill Bar (touch-action: pan-x + Hold 220ms to Lift & Drag) */
+        <div className="relative overflow-hidden rounded-full border border-[#D6D0C4] bg-[#EAE5DA] p-1.5">
+          <div
+            className="flex items-center gap-1.5 overflow-x-auto px-1 py-0.5 koma-scroll"
+            style={{ touchAction: 'pan-x', WebkitOverflowScrolling: 'touch' }}
+          >
+            {STICKER_ORDER.map((id) => {
+              const preset = STICKERS[id];
+              const isLifted = libraryDrag?.stickerId === id;
+              return (
                 <button
+                  key={id}
                   type="button"
                   onPointerDown={(e) => handleLibraryStickerPointerDown(e, id)}
-                  aria-label={`Add ${preset.label} sticker`}
-                  className="flex h-11 w-11 flex-shrink-0 select-none items-center justify-center rounded-full border border-[#D6D0C4] bg-[#F4F1EA] transition-transform hover:scale-105 hover:border-[#181715] active:scale-95 cursor-grab active:cursor-grabbing"
-                  style={{ touchAction: 'none' }}
+                  onContextMenu={(e) => e.preventDefault()}
+                  aria-label={`Hold to drag or tap to add ${preset.label} sticker`}
+                  className={`flex h-11 w-11 flex-shrink-0 select-none items-center justify-center rounded-full border border-[#D6D0C4] bg-[#F4F1EA] transition-all duration-150 cursor-grab active:cursor-grabbing ${
+                    isLifted ? 'scale-90 opacity-40' : 'active:scale-95'
+                  }`}
+                  style={{
+                    touchAction: 'pan-x',
+                    WebkitTouchCallout: 'none',
+                  }}
                 >
-                  <StickerSvg stickerId={id} className="h-7 w-7" />
+                  <StickerSvg stickerId={id} className="pointer-events-none h-7 w-7" />
                 </button>
-              </HoverTip>
-            );
-          })}
+              );
+            })}
+          </div>
+          {/* Subtle right edge scroll cue fade */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-1 right-1 w-6 rounded-r-full bg-gradient-to-l from-[#EAE5DA] to-transparent"
+          />
         </div>
-      </div>
+      ) : (
+        /* Desktop: Clean 7×2 Studio Sticker Sheet (All 14 stickers visible at once, zero horizontal scrolling!) */
+        <div className="rounded-2xl border border-[#D6D0C4] bg-[#EAE5DA]/45 p-2.5">
+          <div className="grid grid-cols-7 gap-1.5">
+            {STICKER_ORDER.map((id) => {
+              const preset = STICKERS[id];
+              const isLifted = libraryDrag?.stickerId === id;
+              return (
+                <HoverTip
+                  key={id}
+                  text={`${preset.label} — ${preset.description}`}
+                  className="flex w-full"
+                >
+                  <button
+                    type="button"
+                    onPointerDown={(e) => handleLibraryStickerPointerDown(e, id)}
+                    onContextMenu={(e) => e.preventDefault()}
+                    aria-label={`Hold and drag or click to add ${preset.label} sticker`}
+                    className={`group flex aspect-square w-full select-none flex-col items-center justify-center rounded-2xl border bg-[#F4F1EA] p-1.5 transition-all duration-150 cursor-grab active:cursor-grabbing ${
+                      isLifted
+                        ? 'scale-90 border-[#181715] opacity-40'
+                        : 'border-[#D6D0C4] hover:-translate-y-0.5 hover:border-[#181715] active:scale-95'
+                    }`}
+                  >
+                    <StickerSvg
+                      stickerId={id}
+                      className="pointer-events-none h-7 w-7 transition-transform duration-150 group-hover:scale-110"
+                    />
+                  </button>
+                </HoverTip>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Selected Sticker Quick-Edit Pill Bar (Resize / Rotate / Delete) */}
       {selectedSticker && (
@@ -1502,7 +1680,13 @@ export function PrintDispenser({
                 {/* Physical Card Surface (True native zoomed dimensions + sharp HiDPI Canvas + SVG Stickers) */}
                 <div
                   ref={cardSurfaceRef}
-                  className="strip-paper-lift relative flex-shrink-0 rounded-[2px] bg-[#FAF9F6]"
+                  className={`strip-paper-lift relative flex-shrink-0 rounded-[2px] bg-[#FAF9F6] ${
+                    libraryDrag
+                      ? libraryDrag.isOverCard
+                        ? 'ring-2 ring-[#181715] ring-offset-2 ring-offset-[#EAE5DA]'
+                        : 'ring-1 ring-dashed ring-[#181715]/45 ring-offset-2 ring-offset-[#EAE5DA]'
+                      : ''
+                  }`}
                   style={{
                     width: `${displayWidth}px`,
                     height: `${displayHeight}px`,
@@ -1719,7 +1903,7 @@ export function PrintDispenser({
 
           <div className="h-[196px] overflow-y-auto px-4 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] koma-scroll">
             <div key={mobileTab} className="animate-panel-swap">
-              {mobileTab === 'stickers' && renderStickerLibraryPillBar()}
+              {mobileTab === 'stickers' && renderStickerLibraryPillBar('mobile')}
               {mobileTab === 'detail' && renderDetailsAndStamps()}
               {mobileTab === 'swap' && (
                 <div className="space-y-3">
@@ -1880,7 +2064,7 @@ export function PrintDispenser({
               <h2 className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#57534C]">
                 Stickers Library
               </h2>
-              {renderStickerLibraryPillBar()}
+              {renderStickerLibraryPillBar('desktop')}
             </div>
 
             <div>
@@ -1912,19 +2096,28 @@ export function PrintDispenser({
         </aside>
       </div>
 
-      {/* Floating Portal Drag Ghost when dragging a sticker out of the pill library bar */}
-      {libraryDrag?.hasMoved &&
+      {/* Floating Portal Drag Ghost when holding & dragging a sticker out of the library */}
+      {libraryDrag &&
         typeof document !== 'undefined' &&
         createPortal(
           <div
             aria-hidden="true"
-            className="pointer-events-none fixed z-[80] -translate-x-1/2 -translate-y-1/2 drop-shadow-[0_8px_16px_rgba(22,21,19,0.3)]"
+            className="pointer-events-none fixed z-[80] -translate-x-1/2 -translate-y-1/2"
             style={{
               left: `${libraryDrag.clientX}px`,
               top: `${libraryDrag.clientY}px`,
             }}
           >
-            <StickerSvg stickerId={libraryDrag.stickerId} className="h-14 w-14" />
+            <div
+              className={`animate-sticker-pop flex h-16 w-16 items-center justify-center rounded-full transition-transform duration-150 ${
+                libraryDrag.isOverCard ? 'scale-110' : 'scale-95 opacity-85'
+              }`}
+              style={{
+                filter: 'drop-shadow(0 8px 16px rgba(22, 21, 19, 0.32))',
+              }}
+            >
+              <StickerSvg stickerId={libraryDrag.stickerId} className="h-14 w-14" />
+            </div>
           </div>,
           document.body,
         )}
