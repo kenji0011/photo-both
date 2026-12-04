@@ -1,5 +1,4 @@
 import {
-  ArrowLeft,
   Check,
   Download,
   Film,
@@ -7,10 +6,7 @@ import {
   Play,
   RotateCcw,
   Share2,
-  Sparkles,
   Video,
-  Volume2,
-  VolumeX,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -40,6 +36,7 @@ import type {
   LayoutId,
   StampId,
 } from '../types/booth';
+import { StudioHeader } from './StudioHeader';
 
 interface PrintDispenserProps {
   layoutId: LayoutId;
@@ -52,12 +49,14 @@ interface PrintDispenserProps {
   onStartNewSession: () => void;
 }
 
+type MobileDeskTab = 'finish' | 'film' | 'detail' | 'save';
+
 const STAMP_ITEMS: { id: StampId; label: string }[] = [
-  { id: 'tape', label: 'MATTE TAPE' },
-  { id: 'star', label: 'TINY STAR' },
-  { id: 'heart', label: 'HEART' },
-  { id: 'sparkle', label: 'SPARKLE' },
-  { id: 'approved', label: 'APPROVED' },
+  { id: 'tape', label: 'Tape' },
+  { id: 'star', label: 'Star' },
+  { id: 'heart', label: 'Heart' },
+  { id: 'sparkle', label: 'Sparkle' },
+  { id: 'approved', label: 'Approved' },
 ];
 
 interface DecodedPreviewStore {
@@ -84,6 +83,7 @@ export function PrintDispenser({
   const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const decodedRef = useRef<DecodedPreviewStore | null>(null);
 
+  const [mobileTab, setMobileTab] = useState<MobileDeskTab>('finish');
   const [isReadyToRender, setIsReadyToRender] = useState(false);
   const [fontsLoadedTick, setFontsLoadedTick] = useState(0);
   const [playLive, setPlayLive] = useState(liveAvailable);
@@ -96,14 +96,11 @@ export function PrintDispenser({
   const [exportNotice, setExportNotice] = useState<string | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
 
-  // Play soft analog paper-feed sound on entering State 3
   useEffect(() => {
     playDispenserFeed(muted);
-    // Intentionally run once on dispenser entrance
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Re-render once Google Fonts finish loading so Canvas text uses Instrument Serif & IBM Plex Mono
   useEffect(() => {
     if (typeof document === 'undefined' || !('fonts' in document)) return;
     let active = true;
@@ -115,7 +112,6 @@ export function PrintDispenser({
     };
   }, []);
 
-  // Decode all captured stills + live bursts once for fast real-time Canvas preview
   useEffect(() => {
     let cancelled = false;
     setIsReadyToRender(false);
@@ -157,7 +153,6 @@ export function PrintDispenser({
 
         if (cancelled) return;
 
-        // Release any previous decoded bitmaps
         if (decodedRef.current) {
           decodedRef.current.stills.forEach((s) => s?.cleanup());
           decodedRef.current.bursts.forEach((arr) =>
@@ -189,7 +184,6 @@ export function PrintDispenser({
     };
   }, [layout.slotCount, shots]);
 
-  // Synchronized Live Burst playback timer on the printed strip preview
   useEffect(() => {
     if (!isReadyToRender || !liveAvailable || !playLive) return;
     const store = decodedRef.current;
@@ -205,7 +199,6 @@ export function PrintDispenser({
     return () => window.clearTimeout(timerId);
   }, [isReadyToRender, liveAvailable, playLive, playbackStep]);
 
-  // Render preview canvas whenever options, fonts, or playback step change
   useEffect(() => {
     const canvas = previewCanvasRef.current;
     const store = decodedRef.current;
@@ -247,7 +240,6 @@ export function PrintDispenser({
       }
     }
 
-    // Crisp retina-ready preview scale (fast enough for smooth 10fps live playback)
     const previewScale = layout.canvasWidth >= 900 ? 0.56 : 0.72;
     renderStripToCanvas(
       canvas,
@@ -292,14 +284,12 @@ export function PrintDispenser({
     setActiveExport('png');
     setExportError(null);
     setExportNotice(null);
-    setExportProgress({ phase: 'RENDERING PRINT PNG', percent: 50 });
+    setExportProgress({ phase: 'RENDERING PNG', percent: 55 });
 
     try {
       const blob = await exportHighResPng(shots, layoutId, options);
       triggerBlobDownload(blob, `${makeFilenameBase()}.png`);
-      setExportNotice(
-        `Saved high-res PNG (${layout.canvasWidth}×${layout.canvasHeight}px).`,
-      );
+      setExportNotice('Saved high-resolution PNG.');
     } catch (err) {
       setExportError(
         err instanceof Error ? err.message : 'Failed to export PNG.',
@@ -315,7 +305,7 @@ export function PrintDispenser({
     setActiveExport('png');
     setExportError(null);
     setExportNotice(null);
-    setExportProgress({ phase: 'PREPARING SHARE FILE', percent: 60 });
+    setExportProgress({ phase: 'PREPARING SHARE', percent: 60 });
 
     try {
       const blob = await exportHighResPng(shots, layoutId, options);
@@ -326,13 +316,12 @@ export function PrintDispenser({
       );
       if (!shared) {
         triggerBlobDownload(blob, `${makeFilenameBase()}.png`);
-        setExportNotice('Saved PNG to your device.');
+        setExportNotice('Saved PNG to device.');
       }
     } catch (err) {
-      // Ignore user-cancelled share dialog
       const domErr = err as DOMException | undefined;
       if (domErr?.name !== 'AbortError') {
-        setExportError('Could not open native share sheet. Try Download PNG.');
+        setExportError('Share unavailable—use Download PNG instead.');
       }
     } finally {
       setActiveExport(null);
@@ -345,7 +334,7 @@ export function PrintDispenser({
     setActiveExport('gif');
     setExportError(null);
     setExportNotice(null);
-    setExportProgress({ phase: 'INITIALIZING GIF', percent: 4 });
+    setExportProgress({ phase: 'DEVELOPING GIF', percent: 6 });
 
     try {
       const blob = await exportAnimatedGif(
@@ -355,10 +344,10 @@ export function PrintDispenser({
         (progress) => setExportProgress(progress),
       );
       triggerBlobDownload(blob, `${makeFilenameBase()}-live.gif`);
-      setExportNotice('Saved 1.5s Live Burst Animated GIF.');
+      setExportNotice('Saved animated Live Burst GIF.');
     } catch (err) {
       setExportError(
-        err instanceof Error ? err.message : 'Failed to encode Animated GIF.',
+        err instanceof Error ? err.message : 'Failed to encode GIF.',
       );
     } finally {
       setActiveExport(null);
@@ -371,7 +360,7 @@ export function PrintDispenser({
     setActiveExport('video');
     setExportError(null);
     setExportNotice(null);
-    setExportProgress({ phase: 'PREPARING STORY VIDEO', percent: 4 });
+    setExportProgress({ phase: 'RECORDING STORY', percent: 6 });
 
     try {
       const result = await exportStoryVideo(
@@ -384,14 +373,12 @@ export function PrintDispenser({
         result.blob,
         `${makeFilenameBase()}-story.${result.extension}`,
       );
-      setExportNotice(
-        `Saved 9:16 Story Video (.${result.extension.toUpperCase()}) ready for IG/TikTok.`,
-      );
+      setExportNotice(`Saved 9:16 Story Video (.${result.extension}).`);
     } catch (err) {
       setExportError(
         err instanceof Error
           ? err.message
-          : 'Failed to record Story Video. Try Animated GIF.',
+          : 'Failed to record video. Try Animated GIF.',
       );
     } finally {
       setActiveExport(null);
@@ -399,494 +386,441 @@ export function PrintDispenser({
     }
   };
 
-  const isWideStrip = layoutId === 'grid-2x2' || layoutId === 'polaroid';
+  const renderPaperSwatches = () => (
+    <div className="grid grid-cols-3 gap-2">
+      {FINISH_ORDER.map((id) => {
+        const preset = PAPER_FINISHES[id];
+        const active = options.finish === id;
+        return (
+          <button
+            key={id}
+            type="button"
+            onClick={() => onChangeOptions({ finish: id })}
+            className={`flex min-h-[42px] items-center gap-2 rounded-[3px] border px-2.5 py-2 text-left transition-colors cursor-pointer ${
+              active
+                ? 'border-[#181715] bg-[#EAE5DA] shadow-[0_1.5px_0_#181715]'
+                : 'border-[#D6D0C4] bg-[#F4F1EA] hover:border-[#181715]'
+            }`}
+          >
+            <span
+              className="relative flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-[2px] border border-[#181715]/25"
+              style={{ backgroundColor: preset.paperHex }}
+            >
+              {preset.hasSprockets && (
+                <span className="h-2 w-0.5 bg-[#121410]" />
+              )}
+            </span>
+            <span className="truncate font-mono text-[10px] uppercase tracking-[0.1em] text-[#181715]">
+              {preset.shortLabel}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  const renderFilmAndTexture = () => (
+    <div className="space-y-3">
+      <div className="flex flex-wrap gap-1.5">
+        {FILTER_ORDER.map((id) => {
+          const preset = FILM_FILTERS[id];
+          const active = options.filter === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => onChangeOptions({ filter: id })}
+              className={`min-h-[36px] rounded-[2px] border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.13em] transition-colors cursor-pointer ${
+                active
+                  ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
+                  : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#6E6A63] hover:border-[#181715] hover:text-[#181715]'
+              }`}
+            >
+              {preset.label}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => onChangeOptions({ filmGrain: !options.filmGrain })}
+          className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3 font-mono text-[10px] uppercase tracking-[0.13em] cursor-pointer ${
+            options.filmGrain
+              ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
+              : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#6E6A63]'
+          }`}
+        >
+          {options.filmGrain && <Check className="h-3 w-3" />}
+          <span>Film Grain</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onChangeOptions({ lightDust: !options.lightDust })}
+          className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3 font-mono text-[10px] uppercase tracking-[0.13em] cursor-pointer ${
+            options.lightDust
+              ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
+              : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#6E6A63]'
+          }`}
+        >
+          {options.lightDust && <Check className="h-3 w-3" />}
+          <span>Light Dust</span>
+        </button>
+      </div>
+    </div>
+  );
+
+  const renderDetailsAndStamps = () => (
+    <div className="space-y-3">
+      <input
+        id="koma-caption-input"
+        type="text"
+        maxLength={28}
+        value={options.caption}
+        onChange={(e) => onChangeOptions({ caption: e.target.value })}
+        placeholder="Add footer note (e.g. NAGCARLAN · 2026)"
+        aria-label="Footer note"
+        className="w-full rounded-[2px] border border-[#D6D0C4] bg-[#FAF9F6] px-3 py-2 font-mono text-xs tracking-wide text-[#181715] placeholder:text-[#6E6A63]/65 focus:border-[#181715] focus:outline-none"
+      />
+
+      <div className="flex flex-wrap items-center gap-1.5">
+        <button
+          type="button"
+          onClick={() =>
+            onChangeOptions({ showDateStamp: !options.showDateStamp })
+          }
+          className={`inline-flex min-h-[32px] items-center gap-1 rounded-full border px-3 font-mono text-[10px] uppercase tracking-[0.12em] cursor-pointer ${
+            options.showDateStamp
+              ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
+              : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#6E6A63]'
+          }`}
+        >
+          {options.showDateStamp && <Check className="h-3 w-3" />}
+          <span>Date</span>
+        </button>
+
+        {options.showDateStamp && (
+          <div className="inline-flex overflow-hidden rounded-full border border-[#D6D0C4] bg-[#EAE5DA]">
+            <button
+              type="button"
+              onClick={() => onChangeOptions({ dateStyle: 'quartz' })}
+              className={`min-h-[32px] px-2.5 font-mono text-[10px] uppercase tracking-[0.1em] cursor-pointer ${
+                options.dateStyle === 'quartz'
+                  ? 'bg-[#D9381E] text-[#FAF9F6]'
+                  : 'text-[#6E6A63]'
+              }`}
+            >
+              Orange
+            </button>
+            <button
+              type="button"
+              onClick={() => onChangeOptions({ dateStyle: 'mono' })}
+              className={`min-h-[32px] px-2.5 font-mono text-[10px] uppercase tracking-[0.1em] cursor-pointer ${
+                options.dateStyle === 'mono'
+                  ? 'bg-[#181715] text-[#F4F1EA]'
+                  : 'text-[#6E6A63]'
+              }`}
+            >
+              Mono
+            </button>
+          </div>
+        )}
+
+        <button
+          type="button"
+          onClick={() =>
+            onChangeOptions({ showFrameNumbers: !options.showFrameNumbers })
+          }
+          className={`inline-flex min-h-[32px] items-center gap-1 rounded-full border px-3 font-mono text-[10px] uppercase tracking-[0.12em] cursor-pointer ${
+            options.showFrameNumbers
+              ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
+              : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#6E6A63]'
+          }`}
+        >
+          {options.showFrameNumbers && <Check className="h-3 w-3" />}
+          <span>Numbers</span>
+        </button>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-1.5">
+        {STAMP_ITEMS.map((item) => {
+          const selected = options.stamps.includes(item.id);
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => toggleStamp(item.id)}
+              className={`min-h-[32px] rounded-[2px] border px-2.5 font-mono text-[10px] uppercase tracking-[0.12em] transition-colors cursor-pointer ${
+                selected
+                  ? 'border-[#181715] bg-[#EAE5DA] text-[#181715] shadow-[0_1.5px_0_#181715]'
+                  : 'border-[#D6D0C4] bg-[#F4F1EA] text-[#6E6A63] hover:border-[#181715] hover:text-[#181715]'
+              }`}
+            >
+              {item.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+
+  const renderExportActions = () => (
+    <div className="space-y-2.5">
+      <div className="flex gap-2">
+        <button
+          type="button"
+          onClick={() => void handleDownloadPng()}
+          disabled={activeExport !== null}
+          className="tactile-btn flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-[3px] border border-[#181715] bg-[#181715] px-4 font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-[#F4F1EA] hover:bg-[#262421] cursor-pointer disabled:opacity-50"
+        >
+          <Download className="h-4 w-4" />
+          <span>
+            {activeExport === 'png' ? 'RENDERING…' : 'DOWNLOAD PNG'}
+          </span>
+        </button>
+
+        {nativeShareAvailable && (
+          <button
+            type="button"
+            onClick={() => void handleSharePng()}
+            disabled={activeExport !== null}
+            aria-label="Share print"
+            title="Share or save to Photos"
+            className="tactile-btn inline-flex min-h-[44px] w-12 items-center justify-center rounded-[3px] border border-[#181715] bg-[#F4F1EA] text-[#181715] hover:bg-[#EAE5DA] cursor-pointer disabled:opacity-50"
+          >
+            <Share2 className="h-4 w-4" />
+          </button>
+        )}
+      </div>
+
+      {liveAvailable && (
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => void handleDownloadGif()}
+            disabled={activeExport !== null}
+            className="tactile-btn inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-[2px] border border-[#181715] bg-[#F4F1EA] px-3 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-[#181715] hover:bg-[#FAF9F6] cursor-pointer disabled:opacity-50"
+          >
+            <Film className="h-3.5 w-3.5 text-[#D9381E]" />
+            <span>{activeExport === 'gif' ? 'ENCODING…' : 'LIVE GIF'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => void handleDownloadStoryVideo()}
+            disabled={activeExport !== null || !videoCodec}
+            title={
+              videoCodec
+                ? 'Export 9:16 Stories video'
+                : 'Video recording unavailable in this browser'
+            }
+            className="tactile-btn inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-[2px] border border-[#181715] bg-[#F4F1EA] px-3 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-[#181715] hover:bg-[#FAF9F6] cursor-pointer disabled:cursor-not-allowed disabled:opacity-45"
+          >
+            <Video className="h-3.5 w-3.5 text-[#D9381E]" />
+            <span>
+              {activeExport === 'video' ? 'RECORDING…' : '9:16 STORY'}
+            </span>
+          </button>
+        </div>
+      )}
+
+      {exportProgress && (
+        <div className="space-y-1 pt-0.5">
+          <div className="flex items-center justify-between font-mono text-[9px] uppercase tracking-[0.14em] text-[#181715] tabular-nums">
+            <span>{exportProgress.phase}</span>
+            <span>{exportProgress.percent}%</span>
+          </div>
+          <div className="h-1 w-full overflow-hidden rounded-[1px] bg-[#D6D0C4]">
+            <div
+              className="h-full bg-[#D9381E] transition-all duration-150"
+              style={{ width: `${exportProgress.percent}%` }}
+            />
+          </div>
+        </div>
+      )}
+
+      {(exportNotice || exportError) && (
+        <p
+          className={`font-mono text-[10px] ${
+            exportError ? 'text-[#B8251E]' : 'text-[#6E6A63]'
+          }`}
+        >
+          {exportError ?? exportNotice}
+        </p>
+      )}
+    </div>
+  );
 
   return (
-    <div className="relative flex min-h-[100dvh] w-full flex-col bg-[#F4F1EA] text-[#181715] lg:h-[100dvh] lg:overflow-hidden">
-      {/* Top Studio Header Bar */}
-      <header className="flex h-12 flex-shrink-0 items-center justify-between border-b border-[#D6D0C4] bg-[#F4F1EA] px-3 sm:px-5">
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={onBackToBooth}
-            disabled={activeExport !== null}
-            className="inline-flex items-center gap-1.5 rounded-[2px] border border-[#D6D0C4] bg-[#EAE5DA] px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.14em] text-[#181715] transition-colors hover:border-[#181715] cursor-pointer disabled:opacity-40"
-          >
-            <ArrowLeft className="h-3 w-3" />
-            <span>BOOTH</span>
-          </button>
-          <span className="font-editorial text-xl leading-none sm:text-2xl">
-            Print <span className="italic">Desk</span>
-          </span>
-        </div>
+    <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden bg-[#F4F1EA] text-[#181715]">
+      {/* Unified Top Studio Navigation */}
+      <StudioHeader
+        activeStep="dispenser"
+        canAccessPrint
+        disabled={activeExport !== null}
+        muted={muted}
+        onToggleMute={onToggleMute}
+        onGoHome={onStartNewSession}
+        onSelectStep={(step) => {
+          if (step === 'capture') onBackToBooth();
+        }}
+      />
 
-        <div className="flex items-center gap-2">
-          <span className="hidden font-mono text-[10px] uppercase tracking-[0.16em] text-[#6E6A63] sm:inline tabular-nums">
-            {layout.canvasWidth}×{layout.canvasHeight}PX · {layout.shortLabel}
-          </span>
-          <button
-            type="button"
-            onClick={onToggleMute}
-            aria-label={muted ? 'Unmute audio' : 'Mute audio'}
-            className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[#D6D0C4] bg-[#EAE5DA] text-[#181715] hover:border-[#181715] cursor-pointer"
-          >
-            {muted ? (
-              <VolumeX className="h-3.5 w-3.5 text-[#6E6A63]" />
-            ) : (
-              <Volume2 className="h-3.5 w-3.5" />
-            )}
-          </button>
-        </div>
-      </header>
-
-      {/* Main Two-Column Dispenser & Customization Desk */}
-      <div className="flex flex-1 flex-col lg:min-h-0 lg:flex-row">
-        {/* LEFT / TOP STAGE: Physical Photo Dispenser Slot & Animated Strip Output */}
-        <section className="flex flex-col items-center justify-start bg-[#EAE5DA]/65 px-4 pt-5 pb-8 lg:w-[54%] lg:overflow-y-auto lg:px-8 lg:pt-7 koma-scroll">
-          {/* Hardware Photo Dispenser Bezel */}
-          <div className="w-full max-w-[380px]">
-            <div className="rounded-[3px] border border-[#181715] bg-[#161513] px-4 pt-2.5 pb-3 text-[#F4F1EA] shadow-[0_3px_0_#0A0908]">
-              <div className="flex items-center justify-between font-mono text-[9px] uppercase tracking-[0.2em] text-[#A6A096]">
+      {/* Main Split: Pinned Preview Stage + Clean Customization Desk */}
+      <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+        {/* PINNED PREVIEW STAGE (Always Visible on Mobile & Desktop) */}
+        <section className="relative flex min-h-0 flex-1 flex-col items-center bg-[#EAE5DA]/75 px-4 pt-3 pb-3 sm:pt-5 sm:pb-5 lg:w-[52%] lg:px-10 lg:pt-7 lg:pb-7">
+          {/* Sleek Matte Hardware Photo Dispenser Slot */}
+          <div className="w-full max-w-[260px] flex-shrink-0 sm:max-w-[320px]">
+            <div className="rounded-[3px] border border-[#181715] bg-[#161513] px-3.5 pt-2 pb-2.5 shadow-[0_2px_0_#0A0908]">
+              <div className="flex items-center justify-between font-mono text-[9px] uppercase tracking-[0.18em] text-[#A6A096]">
                 <span className="inline-flex items-center gap-1.5">
                   <span className="h-1.5 w-1.5 rounded-full bg-[#D9381E]" />
                   <span>PHOTO DISPENSER</span>
                 </span>
-                <span>35MM ARCHIVAL PRINT</span>
               </div>
-              {/* Recessed mechanical dispenser slit */}
-              <div className="mt-2 h-2.5 w-full rounded-[1px] border border-[#F4F1EA]/10 bg-[#080706] shadow-inner" />
+              <div className="mt-1.5 h-2 w-full rounded-[1px] bg-[#080706]" />
             </div>
           </div>
 
-          {/* Overflow-hidden slide-out tray immediately below the dispenser slit */}
-          <div className="relative -mt-1.5 flex w-full max-w-[420px] flex-col items-center overflow-hidden px-4 pt-2 pb-6">
-            <div className="animate-dispense-strip flex flex-col items-center">
+          {/* Mathematically Aspect-Fitted Print Canvas (Zero Clipping on Any Screen Size) */}
+          <div
+            className="relative -mt-1 flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden px-3 pt-2 pb-3"
+            style={{ containerType: 'size' }}
+          >
+            <div className="animate-dispense-strip flex items-center justify-center">
               <canvas
                 ref={previewCanvasRef}
-                className={`strip-paper-lift block h-auto rounded-[2px] bg-[#FAF9F6] ${
-                  isWideStrip
-                    ? 'w-[288px] sm:w-[336px]'
-                    : 'w-[216px] sm:w-[244px]'
-                }`}
+                className="strip-paper-lift block rounded-[2px] bg-[#FAF9F6]"
+                style={{
+                  width: `min(calc(100cqw - 24px), calc((100cqh - 24px) * ${layout.canvasWidth} / ${layout.canvasHeight}))`,
+                  height: `min(calc(100cqh - 24px), calc((100cqw - 24px) * ${layout.canvasHeight} / ${layout.canvasWidth}))`,
+                }}
               />
             </div>
           </div>
 
-          {/* Live Motion Playback Toggle Pill (when camera live bursts were captured) */}
-          <div className="mt-1 flex items-center gap-2">
-            {liveAvailable ? (
-              <button
-                type="button"
-                onClick={() => setPlayLive((p) => !p)}
-                className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.16em] transition-colors cursor-pointer ${
-                  playLive
-                    ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
-                    : 'border-[#D6D0C4] bg-[#F4F1EA] text-[#181715] hover:border-[#181715]'
-                }`}
-              >
-                {playLive ? (
-                  <>
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#D9381E] animate-rec-pulse" />
-                    <Pause className="h-3 w-3" />
-                    <span>LIVE MOTION: PLAYING</span>
-                  </>
-                ) : (
-                  <>
-                    <Play className="h-3 w-3" />
-                    <span>STILL PRINT · PLAY LIVE</span>
-                  </>
-                )}
-              </button>
-            ) : (
-              <span className="rounded-full border border-[#D6D0C4] bg-[#F4F1EA] px-3 py-1 font-mono text-[10px] uppercase tracking-[0.16em] text-[#6E6A63]">
-                STATIC PRINT PREVIEW
-              </span>
+          {/* Single Quiet Live Motion Pill (Only when camera captured live bursts) */}
+          {liveAvailable && (
+            <button
+              type="button"
+              onClick={() => setPlayLive((p) => !p)}
+              className={`absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] transition-colors cursor-pointer sm:right-5 sm:bottom-5 ${
+                playLive
+                  ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
+                  : 'border-[#D6D0C4] bg-[#F4F1EA] text-[#181715]'
+              }`}
+            >
+              {playLive ? (
+                <>
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#D9381E] animate-rec-pulse" />
+                  <Pause className="h-3 w-3" />
+                  <span>LIVE</span>
+                </>
+              ) : (
+                <>
+                  <Play className="h-3 w-3" />
+                  <span>STILL</span>
+                </>
+              )}
+            </button>
+          )}
+        </section>
+
+        {/* MOBILE: Compact Tabbed Customization & Export Tray (< lg) */}
+        <section className="flex flex-shrink-0 flex-col border-t border-[#D6D0C4] bg-[#F4F1EA] lg:hidden">
+          <div className="grid grid-cols-4 border-b border-[#D6D0C4]">
+            {(
+              [
+                { id: 'finish', label: 'Finish' },
+                { id: 'film', label: 'Film' },
+                { id: 'detail', label: 'Detail' },
+                { id: 'save', label: 'Save' },
+              ] as const
+            ).map((tab) => {
+              const active = mobileTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setMobileTab(tab.id)}
+                  className={`min-h-[42px] font-mono text-[10px] uppercase tracking-[0.15em] transition-colors cursor-pointer ${
+                    active
+                      ? 'border-b-2 border-[#181715] font-semibold text-[#181715]'
+                      : 'text-[#6E6A63]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="h-[176px] overflow-y-auto px-4 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] koma-scroll">
+            {mobileTab === 'finish' && renderPaperSwatches()}
+            {mobileTab === 'film' && renderFilmAndTexture()}
+            {mobileTab === 'detail' && renderDetailsAndStamps()}
+            {mobileTab === 'save' && (
+              <div className="space-y-3">
+                {renderExportActions()}
+                <div className="flex justify-center pt-1">
+                  <button
+                    type="button"
+                    onClick={onStartNewSession}
+                    disabled={activeExport !== null}
+                    className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[#6E6A63] underline hover:text-[#181715] cursor-pointer disabled:opacity-40"
+                  >
+                    <RotateCcw className="h-3 w-3" />
+                    <span>Start New Session</span>
+                  </button>
+                </div>
+              </div>
             )}
           </div>
         </section>
 
-        {/* RIGHT / BOTTOM PANEL: Tactile Studio Customization & Export Desk */}
-        <aside className="flex flex-1 flex-col border-t border-[#D6D0C4] bg-[#F4F1EA] lg:w-[46%] lg:min-h-0 lg:border-t-0 lg:border-l">
-          <div className="flex-1 space-y-6 overflow-y-auto p-5 sm:p-6 koma-scroll">
-            {/* 1. Paper / Frame Finish */}
+        {/* DESKTOP: Calm, Spacious Studio Customization Desk (lg+) */}
+        <aside className="hidden w-[48%] flex-col border-l border-[#D6D0C4] bg-[#F4F1EA] lg:flex lg:min-h-0">
+          <div className="flex-1 space-y-6 overflow-y-auto px-7 py-6 koma-scroll">
             <div>
-              <div className="mb-2.5 flex items-center justify-between">
-                <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-[#181715]">
-                  01 · PAPER FINISH
-                </h2>
-                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#6E6A63]">
-                  {PAPER_FINISHES[options.finish].label}
-                </span>
-              </div>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                {FINISH_ORDER.map((id) => {
-                  const preset = PAPER_FINISHES[id];
-                  const active = options.finish === id;
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => onChangeOptions({ finish: id })}
-                      className={`flex items-center gap-2.5 rounded-[3px] border px-2.5 py-2 text-left transition-colors cursor-pointer ${
-                        active
-                          ? 'border-[#181715] bg-[#EAE5DA] shadow-[0_1.5px_0_#181715]'
-                          : 'border-[#D6D0C4] bg-[#F4F1EA] hover:border-[#181715]'
-                      }`}
-                    >
-                      <span
-                        className="relative flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-[2px] border border-[#181715]/25"
-                        style={{ backgroundColor: preset.paperHex }}
-                      >
-                        {preset.hasSprockets && (
-                          <span className="h-2.5 w-1 rounded-[1px] bg-[#121410]" />
-                        )}
-                      </span>
-                      <span className="truncate font-mono text-[10px] uppercase tracking-[0.12em] text-[#181715]">
-                        {preset.shortLabel}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+              <h2 className="mb-2.5 font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-[#6E6A63]">
+                Paper Finish
+              </h2>
+              {renderPaperSwatches()}
             </div>
 
-            {/* 2. Non-destructive Film Stock Switcher */}
             <div>
-              <div className="mb-2.5 flex items-center justify-between">
-                <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-[#181715]">
-                  02 · FILM STOCK
-                </h2>
-                <span className="font-mono text-[10px] text-[#6E6A63]">
-                  {FILM_FILTERS[options.filter].description}
-                </span>
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {FILTER_ORDER.map((id) => {
-                  const preset = FILM_FILTERS[id];
-                  const active = options.filter === id;
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => onChangeOptions({ filter: id })}
-                      className={`rounded-[2px] border px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] transition-colors cursor-pointer ${
-                        active
-                          ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
-                          : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#6E6A63] hover:border-[#181715] hover:text-[#181715]'
-                      }`}
-                    >
-                      {preset.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* 3. Custom Footer Note & Analog Metadata */}
-            <div className="space-y-3">
-              <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-[#181715]">
-                03 · ARCHIVAL STAMP &amp; CAPTION
+              <h2 className="mb-2.5 font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-[#6E6A63]">
+                Film Stock &amp; Texture
               </h2>
-              <div>
-                <label
-                  htmlFor="koma-caption-input"
-                  className="mb-1 block font-mono text-[10px] uppercase tracking-[0.14em] text-[#6E6A63]"
-                >
-                  FOOTER NOTE (OPTIONAL)
-                </label>
-                <input
-                  id="koma-caption-input"
-                  type="text"
-                  maxLength={28}
-                  value={options.caption}
-                  onChange={(e) => onChangeOptions({ caption: e.target.value })}
-                  placeholder="E.G. NAGCARLAN · 2026"
-                  className="w-full rounded-[2px] border border-[#D6D0C4] bg-[#FAF9F6] px-3 py-2 font-mono text-xs tracking-wider text-[#181715] placeholder:text-[#6E6A63]/60 focus:border-[#181715] focus:outline-none"
-                />
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() =>
-                    onChangeOptions({ showDateStamp: !options.showDateStamp })
-                  }
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] cursor-pointer ${
-                    options.showDateStamp
-                      ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
-                      : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#6E6A63]'
-                  }`}
-                >
-                  {options.showDateStamp && <Check className="h-3 w-3" />}
-                  <span>DATE STAMP</span>
-                </button>
-
-                {options.showDateStamp && (
-                  <div className="inline-flex overflow-hidden rounded-full border border-[#D6D0C4] bg-[#EAE5DA]">
-                    <button
-                      type="button"
-                      onClick={() => onChangeOptions({ dateStyle: 'quartz' })}
-                      className={`px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] cursor-pointer ${
-                        options.dateStyle === 'quartz'
-                          ? 'bg-[#D9381E] text-[#FAF9F6]'
-                          : 'text-[#6E6A63]'
-                      }`}
-                    >
-                      &apos;26 ORANGE
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onChangeOptions({ dateStyle: 'mono' })}
-                      className={`px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] cursor-pointer ${
-                        options.dateStyle === 'mono'
-                          ? 'bg-[#181715] text-[#F4F1EA]'
-                          : 'text-[#6E6A63]'
-                      }`}
-                    >
-                      MONO
-                    </button>
-                  </div>
-                )}
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    onChangeOptions({
-                      showFrameNumbers: !options.showFrameNumbers,
-                    })
-                  }
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] cursor-pointer ${
-                    options.showFrameNumbers
-                      ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
-                      : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#6E6A63]'
-                  }`}
-                >
-                  {options.showFrameNumbers && <Check className="h-3 w-3" />}
-                  <span>01A–0{layout.slotCount}A NUMBERS</span>
-                </button>
-              </div>
+              {renderFilmAndTexture()}
             </div>
 
-            {/* 4. Analog Textures & Minimalist Vector Stamps */}
-            <div className="space-y-3">
-              <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-[#181715]">
-                04 · TEXTURE &amp; INK STAMPS
+            <div>
+              <h2 className="mb-2.5 font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-[#6E6A63]">
+                Caption, Date &amp; Stamps
               </h2>
-
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() =>
-                    onChangeOptions({ filmGrain: !options.filmGrain })
-                  }
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] cursor-pointer ${
-                    options.filmGrain
-                      ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
-                      : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#6E6A63]'
-                  }`}
-                >
-                  {options.filmGrain && <Check className="h-3 w-3" />}
-                  <span>FILM GRAIN</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    onChangeOptions({ lightDust: !options.lightDust })
-                  }
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] cursor-pointer ${
-                    options.lightDust
-                      ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
-                      : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#6E6A63]'
-                  }`}
-                >
-                  {options.lightDust && <Check className="h-3 w-3" />}
-                  <span>LIGHT DUST</span>
-                </button>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                {STAMP_ITEMS.map((item) => {
-                  const selected = options.stamps.includes(item.id);
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => toggleStamp(item.id)}
-                      className={`inline-flex items-center gap-1 rounded-[2px] border px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] transition-colors cursor-pointer ${
-                        selected
-                          ? 'border-[#181715] bg-[#EAE5DA] text-[#181715] shadow-[0_1.5px_0_#181715]'
-                          : 'border-[#D6D0C4] bg-[#F4F1EA] text-[#6E6A63] hover:border-[#181715] hover:text-[#181715]'
-                      }`}
-                    >
-                      <Sparkles className="h-2.5 w-2.5" />
-                      <span>{item.label}</span>
-                    </button>
-                  );
-                })}
-                {options.stamps.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => onChangeOptions({ stamps: [] })}
-                    className="px-2 py-1 font-mono text-[10px] uppercase tracking-[0.14em] text-[#6E6A63] underline hover:text-[#181715] cursor-pointer"
-                  >
-                    CLEAR
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {/* 5. Export Desk: High-Res PNG + Signature 1.5s Live Motion Strip */}
-            <div className="space-y-3 border-t border-[#D6D0C4] pt-5">
-              {/* Primary High-Res PNG Export */}
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => void handleDownloadPng()}
-                  disabled={activeExport !== null}
-                  className="tactile-btn flex flex-1 items-center justify-center gap-2 rounded-[3px] border border-[#181715] bg-[#181715] px-4 py-3.5 font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-[#F4F1EA] hover:bg-[#262421] cursor-pointer disabled:opacity-50"
-                >
-                  <Download className="h-4 w-4" />
-                  <span>
-                    {activeExport === 'png'
-                      ? 'RENDERING PNG…'
-                      : 'DOWNLOAD HIGH-RES PNG'}
-                  </span>
-                </button>
-
-                {nativeShareAvailable && (
-                  <button
-                    type="button"
-                    onClick={() => void handleSharePng()}
-                    disabled={activeExport !== null}
-                    title="Share or Save to Photos"
-                    aria-label="Share or Save PNG"
-                    className="tactile-btn inline-flex items-center justify-center rounded-[3px] border border-[#181715] bg-[#EAE5DA] px-3.5 text-[#181715] hover:bg-[#DFD9CC] cursor-pointer disabled:opacity-50"
-                  >
-                    <Share2 className="h-4 w-4" />
-                  </button>
-                )}
-              </div>
-
-              {/* Signature Live Burst Animated Strip Export Box */}
-              <div className="rounded-[3px] border border-[#D6D0C4] bg-[#EAE5DA] p-3.5">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-[#181715]">
-                    <span
-                      className={`h-2 w-2 rounded-full ${
-                        liveAvailable ? 'bg-[#D9381E]' : 'bg-[#6E6A63]/40'
-                      }`}
-                    />
-                    <span>ANIMATED STRIP · 1.5S LIVE BURST</span>
-                  </div>
-                  <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-[#6E6A63]">
-                    IG / TIKTOK READY
-                  </span>
-                </div>
-
-                {liveAvailable ? (
-                  <>
-                    <p className="mt-1.5 font-mono text-[10px] leading-relaxed text-[#6E6A63]">
-                      Combines the 1.5-second motion burst captured before each
-                      snap into a looping strip.
-                    </p>
-                    <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                      <button
-                        type="button"
-                        onClick={() => void handleDownloadGif()}
-                        disabled={activeExport !== null}
-                        className="tactile-btn inline-flex items-center justify-center gap-2 rounded-[2px] border border-[#181715] bg-[#F4F1EA] px-3 py-2.5 font-mono text-[10px] font-medium uppercase tracking-[0.15em] text-[#181715] hover:bg-[#FAF9F6] cursor-pointer disabled:opacity-50"
-                      >
-                        <Film className="h-3.5 w-3.5 text-[#D9381E]" />
-                        <span>
-                          {activeExport === 'gif'
-                            ? 'DEVELOPING GIF…'
-                            : 'ANIMATED GIF'}
-                        </span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => void handleDownloadStoryVideo()}
-                        disabled={activeExport !== null || !videoCodec}
-                        title={
-                          videoCodec
-                            ? `Export 9:16 vertical Story clip (.${videoCodec.extension})`
-                            : 'Video recording is unsupported in this browser; use Animated GIF.'
-                        }
-                        className="tactile-btn inline-flex items-center justify-center gap-2 rounded-[2px] border border-[#181715] bg-[#F4F1EA] px-3 py-2.5 font-mono text-[10px] font-medium uppercase tracking-[0.15em] text-[#181715] hover:bg-[#FAF9F6] cursor-pointer disabled:cursor-not-allowed disabled:opacity-45"
-                      >
-                        <Video className="h-3.5 w-3.5 text-[#D9381E]" />
-                        <span>
-                          {activeExport === 'video'
-                            ? 'RECORDING STORY…'
-                            : videoCodec
-                              ? `9:16 STORY (.${videoCodec.extension.toUpperCase()})`
-                              : 'VIDEO N/A'}
-                        </span>
-                      </button>
-                    </div>
-                  </>
-                ) : (
-                  <p className="mt-1.5 font-mono text-[10px] leading-relaxed text-[#6E6A63]">
-                    Captured from static uploads. Shoot with your live camera
-                    (LIVE toggle ON) to unlock 1.5s Live Burst GIF &amp; 9:16
-                    Story Video exports.
-                  </p>
-                )}
-
-                {/* Progress bar during client-side GIF / Video rendering */}
-                {exportProgress && (
-                  <div className="mt-3 space-y-1">
-                    <div className="flex items-center justify-between font-mono text-[9px] uppercase tracking-[0.16em] text-[#181715] tabular-nums">
-                      <span>{exportProgress.phase}</span>
-                      <span>{exportProgress.percent}%</span>
-                    </div>
-                    <div className="h-1.5 w-full overflow-hidden rounded-[1px] bg-[#D6D0C4]">
-                      <div
-                        className="h-full bg-[#D9381E] transition-all duration-150"
-                        style={{ width: `${exportProgress.percent}%` }}
-                      />
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {exportNotice && (
-                <p className="rounded-[2px] border border-[#181715]/20 bg-[#EAE5DA] px-3 py-2 font-mono text-[10px] text-[#181715]">
-                  {exportNotice}
-                </p>
-              )}
-
-              {exportError && (
-                <p className="rounded-[2px] border border-[#D9381E]/40 bg-[#D9381E]/10 px-3 py-2 font-mono text-[10px] text-[#B8251E]">
-                  {exportError}
-                </p>
-              )}
+              {renderDetailsAndStamps()}
             </div>
           </div>
 
-          {/* Sticky Bottom Session Footer */}
-          <div className="flex items-center justify-between gap-2 border-t border-[#D6D0C4] bg-[#EAE5DA] px-5 py-3">
-            <button
-              type="button"
-              onClick={onBackToBooth}
-              disabled={activeExport !== null}
-              className="inline-flex items-center gap-1.5 rounded-[2px] border border-[#D6D0C4] bg-[#F4F1EA] px-3 py-2 font-mono text-[10px] uppercase tracking-[0.14em] text-[#181715] hover:border-[#181715] cursor-pointer disabled:opacity-40"
-            >
-              <ArrowLeft className="h-3 w-3" />
-              <span>RETAKE SHOT</span>
-            </button>
+          {/* Fixed Bottom Export Desk */}
+          <div className="border-t border-[#D6D0C4] bg-[#EAE5DA] px-7 py-4">
+            {renderExportActions()}
 
-            <button
-              type="button"
-              onClick={onStartNewSession}
-              disabled={activeExport !== null}
-              className="inline-flex items-center gap-1.5 rounded-[2px] border border-[#181715] bg-[#F4F1EA] px-3.5 py-2 font-mono text-[10px] uppercase tracking-[0.14em] text-[#181715] hover:bg-[#181715] hover:text-[#F4F1EA] transition-colors cursor-pointer disabled:opacity-40"
-            >
-              <RotateCcw className="h-3 w-3" />
-              <span>START NEW SESSION</span>
-            </button>
+            <div className="mt-3 flex items-center justify-end">
+              <button
+                type="button"
+                onClick={onStartNewSession}
+                disabled={activeExport !== null}
+                className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[#6E6A63] transition-colors hover:text-[#181715] cursor-pointer disabled:opacity-40"
+              >
+                <RotateCcw className="h-3 w-3" />
+                <span>Start New Session</span>
+              </button>
+            </div>
           </div>
         </aside>
       </div>

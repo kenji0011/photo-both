@@ -189,35 +189,19 @@
   border-radius: 2px;
 }
 
-/* Responsive viewfinder aspect framing (intrinsic on mobile, container-fitted on desktop) */
+/* Responsive viewfinder aspect framing inside 100dvh single-viewport studio bay */
+.viewfinder-bay {
+  container-type: size;
+}
+
 .viewfinder-frame-4-3 {
-  width: 100%;
-  max-width: 520px;
-  aspect-ratio: 4 / 3;
+  width: min(100cqw, calc(100cqh * 4 / 3));
+  height: min(100cqh, calc(100cqw * 3 / 4));
 }
 
 .viewfinder-frame-1-1 {
-  width: 100%;
-  max-width: 340px;
-  aspect-ratio: 1 / 1;
-}
-
-@media (min-width: 1024px) {
-  .viewfinder-bay {
-    container-type: size;
-  }
-
-  .viewfinder-frame-4-3 {
-    max-width: none;
-    width: min(100cqw, calc(100cqh * 4 / 3));
-    height: min(100cqh, calc(100cqw * 3 / 4));
-  }
-
-  .viewfinder-frame-1-1 {
-    max-width: none;
-    width: min(100cqw, 100cqh);
-    height: min(100cqw, 100cqh);
-  }
+  width: min(100cqw, 100cqh);
+  height: min(100cqw, 100cqh);
 }
 
 @media (prefers-reduced-motion: reduce) {
