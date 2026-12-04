@@ -216,7 +216,7 @@ export function SiteFooter({
       const rect = runwayEl.getBoundingClientRect();
       const vh = window.innerHeight || 800;
       const stickyOffset =
-        headerVariant === 'info' ? 106 : window.innerWidth >= 768 ? 56 : 88;
+        headerVariant === 'info' ? 106 : window.innerWidth >= 640 ? 56 : 52;
       const stickyHeight = Math.max(360, vh - stickyOffset);
       const runwayTravel = Math.max(1, rect.height - stickyHeight);
       const scrolledIntoRunway = stickyOffset - rect.top;
@@ -466,7 +466,7 @@ export function SiteFooter({
             ? 'mx-auto flex w-full max-w-5xl flex-col justify-between px-6 pt-10 pb-6 sm:pt-14 sm:pb-8 lg:px-8'
             : headerVariant === 'info'
               ? 'sticky top-[106px] mx-auto flex h-[calc(100svh-106px)] min-h-[460px] w-full max-w-5xl flex-col justify-between overflow-hidden px-5 pt-6 pb-5 sm:px-8 md:pt-8 md:pb-7'
-              : 'sticky top-[88px] mx-auto flex h-[calc(100svh-88px)] min-h-[480px] w-full max-w-5xl flex-col justify-between overflow-hidden px-5 pt-7 pb-5 sm:px-8 md:top-14 md:h-[calc(100svh-56px)] md:pt-10 md:pb-7'
+              : 'sticky top-13 mx-auto flex h-[calc(100svh-52px)] min-h-[480px] w-full max-w-5xl flex-col justify-between overflow-hidden px-5 pt-7 pb-5 sm:top-14 sm:h-[calc(100svh-56px)] sm:px-8 md:pt-10 md:pb-7'
         }
       >
         {/* Top Row: Open Booth Action + Clean 3-Column Studio Link Directory */}

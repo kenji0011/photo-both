@@ -1,9 +1,11 @@
 import { ArrowRight, Camera } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { INFO_PAGES } from '../lib/infoPages';
 import { playToggleClick } from '../lib/sound';
 import type { InfoPageId } from '../types/booth';
 import { HeritageShowcase } from './HeritageShowcase';
 import { HoverTip } from './HoverTip';
+import { PolaroidIcon } from './PolaroidIcon';
 import { Reveal } from './Reveal';
 import { RitualPolaroids } from './RitualPolaroids';
 import { SampleStrip } from './SampleStrip';
@@ -14,11 +16,36 @@ interface KioskEntranceProps {
   onOpenInfoPage: (page: InfoPageId) => void;
 }
 
-const HEADER_NAV_ITEMS: { id: InfoPageId; label: string; mobileLabel: string }[] = [
-  { id: 'tips', label: 'Tips', mobileLabel: 'Tips' },
-  { id: 'how-to-guide', label: 'How to Guide', mobileLabel: 'Guide' },
-  { id: 'our-story', label: 'Our Story', mobileLabel: 'Our Story' },
-  { id: 'contact', label: 'Contact Us', mobileLabel: 'Contact' },
+const HEADER_NAV_ITEMS: {
+  id: InfoPageId;
+  code: string;
+  label: string;
+  subtitle: string;
+}[] = [
+  {
+    id: 'tips',
+    code: '01',
+    label: 'Tips',
+    subtitle: 'Lighting, poses & film pairings',
+  },
+  {
+    id: 'how-to-guide',
+    code: '02',
+    label: 'How to Guide',
+    subtitle: 'Step-by-step from card to print',
+  },
+  {
+    id: 'our-story',
+    code: '03',
+    label: 'Our Story',
+    subtitle: 'The analog craft behind KOMA',
+  },
+  {
+    id: 'contact',
+    code: '04',
+    label: 'Contact Us',
+    subtitle: 'Frame ideas, feedback & collabs',
+  },
 ];
 
 /**
@@ -29,16 +56,37 @@ export function KioskEntrance({
   onEnter,
   onOpenInfoPage,
 }: KioskEntranceProps) {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    const onResize = () => {
+      if (window.innerWidth >= 768) setMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('resize', onResize);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('resize', onResize);
+    };
+  }, [mobileMenuOpen]);
+
   return (
     <div className="relative flex min-h-[100dvh] w-full flex-col bg-[#F4F1EA] text-[#181715]">
-      {/* Sticky Editorial Masthead + Curated Studio Categories */}
+      {/* Sticky Editorial Masthead + Desktop Categories + Mobile Smooth Hamburger Dropdown */}
       <header className="sticky top-0 z-30 border-b border-[#D6D0C4] bg-[#F4F1EA]">
         <div className="mx-auto grid h-13 w-full max-w-5xl grid-cols-[1fr_auto] items-center gap-3 px-4 sm:h-14 sm:px-8 md:grid-cols-[1fr_auto_1fr]">
           {/* Left: Brand Wordmark (scrolls smoothly to top) */}
           <div className="justify-self-start">
             <button
               type="button"
-              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+              onClick={() => {
+                setMobileMenuOpen(false);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
               className="whitespace-nowrap font-editorial text-2xl leading-none text-[#181715] transition-opacity hover:opacity-70 cursor-pointer"
             >
               KOMA <span className="italic">Booth</span>
@@ -66,11 +114,12 @@ export function KioskEntrance({
             ))}
           </nav>
 
-          {/* Right: Direct Booth Launch */}
-          <div className="justify-self-end">
+          {/* Right: Direct Booth Launch + Mobile Hamburger Trigger */}
+          <div className="flex items-center gap-2 justify-self-end">
             <button
               type="button"
               onClick={() => {
+                setMobileMenuOpen(false);
                 playToggleClick(false);
                 onEnter();
               }}
@@ -79,30 +128,110 @@ export function KioskEntrance({
               <Camera className="h-3.5 w-3.5" strokeWidth={1.75} />
               <span>Open Booth</span>
             </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                playToggleClick(false);
+                setMobileMenuOpen((open) => !open);
+              }}
+              aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-landing-nav"
+              className={`inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border transition-colors duration-200 cursor-pointer md:hidden ${
+                mobileMenuOpen
+                  ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
+                  : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#181715]'
+              }`}
+            >
+              <span
+                aria-hidden="true"
+                className="relative flex h-3.5 w-4 flex-col items-center justify-center"
+              >
+                <span
+                  className={`absolute h-[1.5px] w-4 rounded-full bg-current transition-transform duration-250 ease-out ${
+                    mobileMenuOpen ? 'rotate-45' : '-translate-y-[4.5px]'
+                  }`}
+                />
+                <span
+                  className={`absolute h-[1.5px] w-4 rounded-full bg-current transition-opacity duration-200 ${
+                    mobileMenuOpen ? 'opacity-0' : 'opacity-100'
+                  }`}
+                />
+                <span
+                  className={`absolute h-[1.5px] w-4 rounded-full bg-current transition-transform duration-250 ease-out ${
+                    mobileMenuOpen ? '-rotate-45' : 'translate-y-[4.5px]'
+                  }`}
+                />
+              </span>
+            </button>
           </div>
         </div>
 
-        {/* Mobile (< md): Clean Centered Editorial Category Strip */}
-        <nav
-          aria-label="Primary navigation"
-          className="flex h-9 items-center justify-center gap-5 border-t border-[#D6D0C4]/75 bg-[#EAE5DA]/55 px-4 md:hidden"
+        {/* Mobile Smooth Animated Dropdown Overlay (< md) */}
+        <div
+          id="mobile-landing-nav"
+          className={`drawer-collapse absolute inset-x-0 top-full z-30 border-b bg-[#F4F1EA] md:hidden ${
+            mobileMenuOpen
+              ? 'is-open border-[#D6D0C4]'
+              : 'pointer-events-none border-transparent'
+          }`}
         >
-          {HEADER_NAV_ITEMS.map((item) => (
-            <a
-              key={item.id}
-              href={INFO_PAGES[item.id].hash}
-              onClick={(e) => {
-                e.preventDefault();
-                playToggleClick(false);
-                onOpenInfoPage(item.id);
-              }}
-              className="whitespace-nowrap text-xs font-medium text-[#57534C] active:text-[#181715]"
+          <div className="drawer-collapse-inner">
+            <nav
+              aria-label="Mobile navigation"
+              className="mx-auto max-w-5xl divide-y divide-[#D6D0C4]/75 px-4 py-2"
             >
-              {item.mobileLabel}
-            </a>
-          ))}
-        </nav>
+              {HEADER_NAV_ITEMS.map((item, idx) => (
+                <a
+                  key={item.id}
+                  href={INFO_PAGES[item.id].hash}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    playToggleClick(false);
+                    setMobileMenuOpen(false);
+                    onOpenInfoPage(item.id);
+                  }}
+                  className="flex items-center justify-between gap-3 py-3 transition-all duration-250 ease-out active:opacity-70"
+                  style={{
+                    opacity: mobileMenuOpen ? 1 : 0,
+                    transform: mobileMenuOpen
+                      ? 'translateY(0px)'
+                      : 'translateY(-6px)',
+                    transitionDelay: mobileMenuOpen ? `${idx * 35}ms` : '0ms',
+                  }}
+                >
+                  <div className="flex items-baseline gap-3">
+                    <span className="font-mono text-[10px] font-medium tracking-[0.14em] text-[#8E8980]">
+                      {item.code}
+                    </span>
+                    <div>
+                      <div className="text-sm font-medium text-[#181715]">
+                        {item.label}
+                      </div>
+                      <div className="text-[11px] text-[#57534C]">
+                        {item.subtitle}
+                      </div>
+                    </div>
+                  </div>
+                  <ArrowRight className="h-3.5 w-3.5 flex-shrink-0 text-[#57534C]" />
+                </a>
+              ))}
+            </nav>
+          </div>
+        </div>
       </header>
+
+      {/* Subtle Tap-Outside Scrim When Mobile Menu Is Open */}
+      <div
+        aria-hidden="true"
+        onClick={() => setMobileMenuOpen(false)}
+        className={`fixed inset-x-0 top-13 bottom-0 z-20 bg-[#161513]/25 transition-opacity duration-250 md:hidden ${
+          mobileMenuOpen
+            ? 'pointer-events-auto opacity-100'
+            : 'pointer-events-none opacity-0'
+        }`}
+      />
 
       {/* Hero Section */}
       <section className="mx-auto flex w-full max-w-5xl flex-col items-center justify-between gap-10 px-5 py-10 sm:px-6 sm:py-16 lg:flex-row lg:gap-16 lg:px-8 lg:py-20">
@@ -128,13 +257,10 @@ export function KioskEntrance({
               <button
                 type="button"
                 onClick={onEnter}
-                className="group tactile-btn inline-flex min-h-[48px] items-center justify-center gap-2 whitespace-nowrap rounded-full border border-[#181715] bg-[#181715] px-5 py-3 text-[13px] font-medium tracking-wide text-[#F4F1EA] hover:bg-[#262421] cursor-pointer sm:min-h-[50px] sm:gap-3 sm:px-7 sm:text-sm"
+                className="group tactile-btn inline-flex min-h-[48px] items-center justify-center gap-2 whitespace-nowrap rounded-full border border-[#181715] bg-[#181715] px-5 py-3 text-[13px] font-medium tracking-wide text-[#F4F1EA] hover:bg-[#262421] cursor-pointer sm:min-h-[50px] sm:gap-2.5 sm:px-7 sm:text-sm"
               >
+                <PolaroidIcon className="h-4 w-4 flex-shrink-0" />
                 <span>Choose Your Photocard</span>
-                <ArrowRight
-                  className="h-4 w-4 flex-shrink-0 transition-transform duration-200 group-hover:translate-x-0.5"
-                  strokeWidth={1.75}
-                />
               </button>
             </HoverTip>
 
@@ -160,7 +286,7 @@ export function KioskEntrance({
       {/* Visual 35mm Filmstrip Story & Photo Booth History */}
       <section
         id="story"
-        className="scroll-mt-24 border-t border-[#D6D0C4] bg-[#EAE5DA]/75 py-16 sm:py-22 md:scroll-mt-16"
+        className="scroll-mt-14 border-t border-[#D6D0C4] bg-[#EAE5DA]/75 py-16 sm:py-22"
       >
         <Reveal>
           <HeritageShowcase />
@@ -170,7 +296,7 @@ export function KioskEntrance({
       {/* The 3-Step Studio Ritual (Interactive Polaroid Prints) */}
       <section
         id="ritual"
-        className="scroll-mt-24 border-t border-[#D6D0C4] bg-[#F4F1EA] py-16 sm:py-24 md:scroll-mt-16"
+        className="scroll-mt-14 border-t border-[#D6D0C4] bg-[#F4F1EA] py-16 sm:py-24"
       >
         <div className="mx-auto w-full max-w-5xl px-6 lg:px-8">
           <Reveal>

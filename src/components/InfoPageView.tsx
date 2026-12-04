@@ -27,6 +27,7 @@ import {
 } from '../lib/infoPages';
 import { playToggleClick } from '../lib/sound';
 import type { InfoPageId } from '../types/booth';
+import { PolaroidIcon } from './PolaroidIcon';
 import { SiteFooter } from './SiteFooter';
 import { SlidingPill } from './SlidingIndicator';
 
@@ -300,10 +301,10 @@ export function InfoPageView({
               <button
                 type="button"
                 onClick={onEnterBooth}
-                className="group tactile-btn inline-flex min-h-[44px] flex-shrink-0 items-center gap-2 rounded-full border border-[#181715] bg-[#181715] px-5 text-xs font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer"
+                className="tactile-btn inline-flex min-h-[44px] flex-shrink-0 items-center gap-2 rounded-full border border-[#181715] bg-[#181715] px-5 text-xs font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer"
               >
+                <PolaroidIcon className="h-4 w-4 flex-shrink-0" />
                 <span>Choose Your Photocard</span>
-                <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
               </button>
             </div>
           </div>
