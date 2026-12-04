@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest';
+import { computeFittedSize } from '../../hooks/useMeasuredSize';
 import {
   FILM_FILTERS,
   FILTER_ORDER,
   applyFilmFilterToRegion,
 } from '../filters';
-import { FINISH_ORDER, PAPER_FINISHES } from '../finishes';
+import {
+  FINISH_ORDER,
+  PAPER_FINISHES,
+  SEASONAL_FINISH_ORDER,
+  STUDIO_FINISH_ORDER,
+} from '../finishes';
 
 function createMockContext(pixels: number[]) {
   const data = new Uint8ClampedArray(pixels);
@@ -21,21 +27,25 @@ function createMockContext(pixels: number[]) {
   return { ctx, data, wasPutCalled: () => putCalled };
 }
 
-describe('FILM_FILTERS and PAPER_FINISHES', () => {
-  it('registers all 5 film stocks and 6 studio paper finishes', () => {
+describe('FILM_FILTERS, PAPER_FINISHES, and container fitting', () => {
+  it('registers all 5 film stocks, 6 studio classics, and 4 seasonal editions', () => {
     expect(FILTER_ORDER).toHaveLength(5);
     expect(Object.keys(FILM_FILTERS)).toHaveLength(5);
-    expect(FINISH_ORDER).toHaveLength(6);
-    expect(Object.keys(PAPER_FINISHES)).toHaveLength(6);
+    expect(STUDIO_FINISH_ORDER).toHaveLength(6);
+    expect(SEASONAL_FINISH_ORDER).toHaveLength(4);
+    expect(FINISH_ORDER).toHaveLength(10);
+    expect(Object.keys(PAPER_FINISHES)).toHaveLength(10);
     expect(PAPER_FINISHES['olive-contact'].hasSprockets).toBe(true);
+    expect(PAPER_FINISHES['season-christmas'].seasonalMotif).toBe('christmas');
+    expect(PAPER_FINISHES['season-autumn'].seasonalMotif).toBe('autumn');
+    expect(PAPER_FINISHES['season-spring'].seasonalMotif).toBe('spring');
+    expect(PAPER_FINISHES['season-summer'].seasonalMotif).toBe('summer');
   });
 
   it('converts color pixels cleanly to monochrome for ILFORD B&W', () => {
-    // Pure red pixel [220, 40, 20, 255]
     const mock = createMockContext([220, 40, 20, 255]);
     applyFilmFilterToRegion(mock.ctx, 0, 0, 1, 1, 'ilford-bw', false, 1);
     expect(mock.wasPutCalled()).toBe(true);
-    // R, G, and B channels must be equal (grayscale + identical monochrome grain)
     expect(mock.data[0]).toBe(mock.data[1]);
     expect(mock.data[1]).toBe(mock.data[2]);
     expect(mock.data[3]).toBe(255);
@@ -45,7 +55,6 @@ describe('FILM_FILTERS and PAPER_FINISHES', () => {
     const mock = createMockContext([128, 128, 128, 255]);
     applyFilmFilterToRegion(mock.ctx, 0, 0, 1, 1, 'kodak-gold', false, 1);
     expect(mock.wasPutCalled()).toBe(true);
-    // Red channel should be warmer (higher) than blue channel
     expect(mock.data[0]).toBeGreaterThan(mock.data[2]);
   });
 
@@ -54,5 +63,13 @@ describe('FILM_FILTERS and PAPER_FINISHES', () => {
     applyFilmFilterToRegion(mock.ctx, 0, 0, 1, 1, 'raw', false, 1);
     expect(mock.wasPutCalled()).toBe(false);
     expect(Array.from(mock.data)).toEqual([120, 140, 160, 255]);
+  });
+
+  it('fits a tall 4-cut strip cleanly inside a mobile viewport without zero-collapse', () => {
+    const fitted = computeFittedSize(360, 320, 600, 1860, 12);
+    expect(fitted.height).toBe(296);
+    expect(fitted.width).toBe(95);
+    expect(fitted.width).toBeGreaterThan(0);
+    expect(fitted.height).toBeGreaterThan(0);
   });
 });

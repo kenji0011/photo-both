@@ -4,7 +4,10 @@ import type { PaperFinishId } from '../types/booth';
 
 const SAMPLE_FINISHES: PaperFinishId[] = [
   'seoul-white',
-  'archival-cream',
+  'season-christmas',
+  'season-autumn',
+  'season-spring',
+  'season-summer',
   'olive-contact',
   'obsidian',
 ];

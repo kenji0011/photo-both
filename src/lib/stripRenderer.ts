@@ -5,7 +5,7 @@ import type {
 } from '../types/booth';
 import { drawImageCover } from './cropMath';
 import { applyFilmFilterToRegion } from './filters';
-import { PAPER_FINISHES } from './finishes';
+import { PAPER_FINISHES, type SeasonalMotif } from './finishes';
 import { LAYOUTS } from './layouts';
 
 export interface StripFrameInput {
@@ -71,7 +71,6 @@ function drawContactSheetSprockets(
 
   ctx.save();
   for (let y = 24; y < height - 30; y += pitch) {
-    // Left sprocket perforation
     drawRoundedRectPath(ctx, leftX, y, holeW, holeH, 3);
     ctx.fillStyle = '#121410';
     ctx.fill();
@@ -79,14 +78,12 @@ function drawContactSheetSprockets(
     ctx.lineWidth = 1;
     ctx.stroke();
 
-    // Right sprocket perforation
     drawRoundedRectPath(ctx, rightX, y, holeW, holeH, 3);
     ctx.fillStyle = '#121410';
     ctx.fill();
     ctx.stroke();
   }
 
-  // Subtle vertical Kodak/Koma edge registration markings
   ctx.fillStyle = mutedInkHex;
   ctx.font = '500 9px "IBM Plex Mono", monospace';
   ctx.textAlign = 'center';
@@ -113,6 +110,239 @@ function drawContactSheetSprockets(
   ctx.restore();
 }
 
+function drawSnowflake(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  r: number,
+  color: string,
+): void {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.4;
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 6; i++) {
+    ctx.rotate(Math.PI / 3);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(0, -r);
+    ctx.moveTo(0, -r * 0.58);
+    ctx.lineTo(-r * 0.24, -r * 0.8);
+    ctx.moveTo(0, -r * 0.58);
+    ctx.lineTo(r * 0.24, -r * 0.8);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawBotanicalLeaf(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  size: number,
+  angle: number,
+  fill: string,
+  stroke: string,
+): void {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(angle);
+  ctx.beginPath();
+  ctx.moveTo(0, -size);
+  ctx.bezierCurveTo(size * 0.65, -size * 0.55, size * 0.7, size * 0.45, 0, size * 0.9);
+  ctx.bezierCurveTo(-size * 0.7, size * 0.45, -size * 0.65, -size * 0.55, 0, -size);
+  ctx.closePath();
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.strokeStyle = stroke;
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+  // Stem vein
+  ctx.beginPath();
+  ctx.moveTo(0, -size * 0.75);
+  ctx.lineTo(0, size * 1.15);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawSakuraPetal(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  size: number,
+  angle: number,
+  fill: string,
+  stroke: string,
+): void {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(angle);
+  ctx.beginPath();
+  ctx.moveTo(0, size * 0.85);
+  ctx.bezierCurveTo(size * 0.75, size * 0.25, size * 0.68, -size * 0.7, size * 0.16, -size * 0.88);
+  ctx.lineTo(0, -size * 0.58);
+  ctx.lineTo(-size * 0.16, -size * 0.88);
+  ctx.bezierCurveTo(-size * 0.68, -size * 0.7, -size * 0.75, size * 0.25, 0, size * 0.85);
+  ctx.closePath();
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.strokeStyle = stroke;
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawCoastalSun(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  r: number,
+  color: string,
+): void {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.44, 0, Math.PI * 2);
+  ctx.stroke();
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a) * r * 0.64, Math.sin(a) * r * 0.64);
+    ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawWaveLine(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  width: number,
+  color: string,
+): void {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  const segments = 16;
+  const step = width / segments;
+  ctx.moveTo(x, y);
+  for (let i = 0; i < segments; i++) {
+    const x1 = x + i * step + step * 0.5;
+    const x2 = x + (i + 1) * step;
+    const amp = i % 2 === 0 ? -4 : 4;
+    ctx.quadraticCurveTo(x1, y + amp, x2, y);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+/**
+ * Draws tasteful boutique seasonal stationery artwork along margins & footer
+ * without ever overlapping the portrait frames.
+ */
+function drawSeasonalArtwork(
+  ctx: CanvasRenderingContext2D,
+  motif: SeasonalMotif,
+  width: number,
+  height: number,
+  footerY: number,
+  accentHex: string,
+): void {
+  ctx.save();
+
+  if (motif === 'christmas') {
+    // Crisp champagne-gold double inner frame border
+    ctx.strokeStyle = 'rgba(229, 196, 120, 0.36)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(14, 14, width - 28, height - 28);
+
+    // Delicate Nordic snowflakes along corners & footer edges
+    drawSnowflake(ctx, 28, 28, 10, accentHex);
+    drawSnowflake(ctx, width - 28, 28, 10, accentHex);
+    drawSnowflake(ctx, 64, footerY + 72, 13, 'rgba(229, 196, 120, 0.72)');
+    drawSnowflake(ctx, width - 64, footerY + 72, 13, 'rgba(229, 196, 120, 0.72)');
+
+    // Subtle holiday berry trio accents at top center
+    ctx.fillStyle = '#C93B2B';
+    ctx.beginPath();
+    ctx.arc(width / 2, 20, 3.5, 0, Math.PI * 2);
+    ctx.arc(width / 2 - 6, 23, 2.8, 0, Math.PI * 2);
+    ctx.arc(width / 2 + 6, 23, 2.8, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (motif === 'autumn') {
+    // Warm toasted double hairline border
+    ctx.strokeStyle = 'rgba(178, 67, 34, 0.28)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(14, 14, width - 28, height - 28);
+
+    // Pressed botanical maple/oak leaves tucked along top & footer corners
+    drawBotanicalLeaf(
+      ctx,
+      30,
+      26,
+      11,
+      -0.65,
+      'rgba(178, 67, 34, 0.25)',
+      'rgba(140, 51, 26, 0.75)',
+    );
+    drawBotanicalLeaf(
+      ctx,
+      width - 30,
+      26,
+      11,
+      0.65,
+      'rgba(209, 132, 46, 0.3)',
+      'rgba(140, 51, 26, 0.75)',
+    );
+    drawBotanicalLeaf(
+      ctx,
+      62,
+      footerY + 76,
+      14,
+      -0.45,
+      'rgba(178, 67, 34, 0.22)',
+      'rgba(140, 51, 26, 0.8)',
+    );
+    drawBotanicalLeaf(
+      ctx,
+      width - 62,
+      footerY + 76,
+      14,
+      0.5,
+      'rgba(209, 132, 46, 0.28)',
+      'rgba(140, 51, 26, 0.8)',
+    );
+  } else if (motif === 'spring') {
+    ctx.strokeStyle = 'rgba(209, 108, 132, 0.26)';
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(14, 14, width - 28, height - 28);
+
+    // Drifting sakura petals in corners and footer
+    drawSakuraPetal(ctx, 30, 24, 9, -0.5, 'rgba(227, 146, 166, 0.45)', accentHex);
+    drawSakuraPetal(ctx, width - 32, 26, 9, 0.7, 'rgba(227, 146, 166, 0.45)', accentHex);
+    drawSakuraPetal(ctx, 64, footerY + 72, 11, -0.3, 'rgba(227, 146, 166, 0.48)', accentHex);
+    drawSakuraPetal(ctx, 84, footerY + 94, 7.5, 0.9, 'rgba(227, 146, 166, 0.38)', accentHex);
+    drawSakuraPetal(ctx, width - 64, footerY + 74, 11, 0.55, 'rgba(227, 146, 166, 0.48)', accentHex);
+  } else if (motif === 'summer') {
+    ctx.strokeStyle = 'rgba(23, 52, 71, 0.18)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(14, 14, width - 28, height - 28);
+
+    // Coastal geometric sun emblem & delicate wave divider
+    drawCoastalSun(ctx, 66, footerY + 74, 14, accentHex);
+    drawCoastalSun(ctx, width - 66, footerY + 74, 14, accentHex);
+    drawWaveLine(ctx, 44, 22, width - 88, 'rgba(23, 52, 71, 0.28)');
+  }
+
+  ctx.restore();
+}
+
 function drawLightDustInRect(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -127,7 +357,6 @@ function drawLightDustInRect(
   ctx.rect(x, y, w, h);
   ctx.clip();
 
-  // Delicate archival negative specks
   const speckCount = 16;
   for (let i = 0; i < speckCount; i++) {
     const px = x + rand() * w;
@@ -140,7 +369,6 @@ function drawLightDustInRect(
     ctx.fill();
   }
 
-  // 2 ultra-subtle hairline fiber marks
   ctx.strokeStyle = 'rgba(248, 244, 234, 0.22)';
   ctx.lineWidth = 0.9;
   for (let i = 0; i < 2; i++) {
@@ -169,7 +397,6 @@ function drawFourPointStar(
   outerR: number,
   innerR: number,
   color: string,
-  filled = true,
 ): void {
   ctx.save();
   ctx.beginPath();
@@ -182,14 +409,8 @@ function drawFourPointStar(
     else ctx.lineTo(px, py);
   }
   ctx.closePath();
-  if (filled) {
-    ctx.fillStyle = color;
-    ctx.fill();
-  } else {
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 1.6;
-    ctx.stroke();
-  }
+  ctx.fillStyle = color;
+  ctx.fill();
   ctx.restore();
 }
 
@@ -230,7 +451,6 @@ function drawStamps(
 
   for (const stamp of stamps) {
     if (stamp === 'tape') {
-      // Translucent archival matte tape centered along the top edge
       ctx.save();
       const tapeW = Math.min(180, width * 0.32);
       const tapeH = 34;
@@ -247,10 +467,10 @@ function drawStamps(
       ctx.strokeRect(-tapeW / 2, -tapeH / 2, tapeW, tapeH);
       ctx.restore();
     } else if (stamp === 'star') {
-      drawFourPointStar(ctx, 64, footerY + 54, 15, 4.2, inkHex, true);
+      drawFourPointStar(ctx, 64, footerY + 54, 15, 4.2, inkHex);
     } else if (stamp === 'sparkle') {
-      drawFourPointStar(ctx, width - 58, 26, 11, 3, inkHex, true);
-      drawFourPointStar(ctx, width - 80, 38, 6.5, 2, inkHex, true);
+      drawFourPointStar(ctx, width - 58, 26, 11, 3, inkHex);
+      drawFourPointStar(ctx, width - 80, 38, 6.5, 2, inkHex);
     } else if (stamp === 'heart') {
       drawHeartOutline(ctx, width - 68, footerY + 38, 17, inkHex);
     } else if (stamp === 'approved') {
@@ -284,7 +504,7 @@ function drawStamps(
 
 /**
  * Renders a complete KOMA BOOTH photo strip onto the target canvas at full print resolution
- * (or scaled down cleanly via `scale` for animated GIF / live preview playback).
+ * (or scaled cleanly via `scale` for live preview & animated GIF/video export).
  */
 export function renderStripToCanvas(
   canvas: HTMLCanvasElement,
@@ -314,14 +534,13 @@ export function renderStripToCanvas(
   ctx.fillStyle = finish.paperHex;
   ctx.fillRect(0, 0, layout.canvasWidth, layout.canvasHeight);
 
-  // Subtle paper border hairline
   ctx.strokeStyle = finish.isDark
     ? 'rgba(244, 241, 234, 0.08)'
     : 'rgba(24, 23, 21, 0.08)';
   ctx.lineWidth = 2;
   ctx.strokeRect(1, 1, layout.canvasWidth - 2, layout.canvasHeight - 2);
 
-  // 2. Olive Contact Sheet film sprocket holes + edge markings
+  // 2. Contact Sheet sprockets or Seasonal stationery artwork
   if (finish.hasSprockets) {
     drawContactSheetSprockets(
       ctx,
@@ -331,8 +550,18 @@ export function renderStripToCanvas(
       finish.mutedInkHex,
     );
   }
+  if (finish.seasonalMotif) {
+    drawSeasonalArtwork(
+      ctx,
+      finish.seasonalMotif,
+      layout.canvasWidth,
+      layout.canvasHeight,
+      layout.footerY,
+      finish.accentHex,
+    );
+  }
 
-  // 3. Draw each photo slot with exact cover-crop + cross-browser film grading
+  // 3. Photo frames + exact cover-crop + pixel-level film grading
   let latestTimestamp = Date.now();
   layout.slots.forEach((slot, idx) => {
     const frame = frames[idx] ?? null;
@@ -353,7 +582,6 @@ export function renderStripToCanvas(
         false,
       );
 
-      // Apply pixel-level film filter directly to scaled slot coordinates
       ctx.restore();
       applyFilmFilterToRegion(
         ctx,
@@ -379,17 +607,14 @@ export function renderStripToCanvas(
         );
       }
     } else {
-      // Clean archival empty slot placeholder
       ctx.fillStyle = finish.isDark ? '#1E1D1B' : '#E6E0D3';
       ctx.fillRect(slot.x, slot.y, slot.width, slot.height);
     }
 
-    // Crisp 1px inner hairline border around each photo
     ctx.strokeStyle = finish.photoBorderHex;
     ctx.lineWidth = 1.5;
     ctx.strokeRect(slot.x, slot.y, slot.width, slot.height);
 
-    // Optional Contact-sheet Frame Numbers (01A–04A)
     if (options.showFrameNumbers) {
       ctx.fillStyle = finish.mutedInkHex;
       ctx.font = '500 11px "IBM Plex Mono", monospace';
@@ -399,7 +624,7 @@ export function renderStripToCanvas(
     }
   });
 
-  // 4. Quartz analog date stamp burned into the lower-right corner of the last frame
+  // 4. Quartz analog date stamp on lower-right corner of final frame
   if (options.showDateStamp && options.dateStyle === 'quartz') {
     const lastSlot = layout.slots[layout.slots.length - 1];
     const dateText = formatAnalogDate(latestTimestamp, 'quartz');
@@ -410,17 +635,21 @@ export function renderStripToCanvas(
     ctx.shadowColor = 'rgba(20, 10, 4, 0.72)';
     ctx.shadowBlur = 4;
     ctx.fillStyle = finish.quartzDateHex;
-    ctx.fillText(dateText, lastSlot.x + lastSlot.width - 16, lastSlot.y + lastSlot.height - 14);
+    ctx.fillText(
+      dateText,
+      lastSlot.x + lastSlot.width - 16,
+      lastSlot.y + lastSlot.height - 14,
+    );
     ctx.restore();
   }
 
-  // 5. Editorial Footer Desk: hairline rule, custom note, brand mark, and mono date
+  // 5. Editorial Footer: hairline rule, custom note, brand mark, edition/date metadata
   const marginX = layout.slots[0].x;
   const contentW = layout.canvasWidth - marginX * 2;
   const ruleY = layout.footerY + 26;
 
   ctx.strokeStyle = finish.isDark
-    ? 'rgba(244, 241, 234, 0.16)'
+    ? 'rgba(244, 241, 234, 0.18)'
     : 'rgba(24, 23, 21, 0.14)';
   ctx.lineWidth = 1;
   ctx.beginPath();
@@ -443,36 +672,32 @@ export function renderStripToCanvas(
     ctx.fillText(displayCaption, centerX, ruleY + (isPolaroid ? 78 : 54), contentW - 24);
   }
 
-  // Brand signature + registration dot at bottom of footer
   const brandY = layout.canvasHeight - (isPolaroid ? 86 : 64);
   ctx.fillStyle = finish.inkHex;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = isPolaroid
-    ? 'italic 400 28px "Instrument Serif", Georgia, serif'
-    : 'italic 400 30px "Instrument Serif", Georgia, serif';
+  ctx.font = 'italic 400 30px "Instrument Serif", Georgia, serif';
   ctx.fillText('Koma Booth', centerX, cleanCaption ? brandY : ruleY + (isPolaroid ? 86 : 64));
 
-  // Micro metadata line
   const metaY = layout.canvasHeight - 30;
   ctx.fillStyle = finish.mutedInkHex;
   ctx.font = '500 11px "IBM Plex Mono", monospace';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
+  const baseEdition = finish.editionStamp ?? `35MM ARCHIVE · ${layout.shortLabel}`;
   const monoDate =
     options.showDateStamp && options.dateStyle === 'mono'
       ? ` · ${formatAnalogDate(latestTimestamp, 'mono')}`
       : '';
-  ctx.fillText(`35MM ARCHIVE · ${layout.shortLabel}${monoDate}`, centerX, metaY);
+  ctx.fillText(`${baseEdition}${monoDate}`, centerX, metaY);
 
-  // Tiny signature vermilion registration dot in bottom-left margin
-  ctx.fillStyle = '#D9381E';
+  ctx.fillStyle = finish.accentHex;
   ctx.beginPath();
   ctx.arc(marginX + 5, metaY, 3.5, 0, Math.PI * 2);
   ctx.fill();
 
-  // 6. Minimalist curated vector stamps on margins
+  // 6. Minimalist curated vector stamps
   drawStamps(
     ctx,
     options.stamps,

@@ -1,4 +1,4 @@
-export type AppState = 'entrance' | 'capture' | 'dispenser';
+export type AppState = 'entrance' | 'select-card' | 'capture' | 'dispenser';
 
 export type LayoutId = 'strip-4' | 'strip-3' | 'grid-2x2' | 'polaroid';
 
@@ -17,7 +17,11 @@ export type PaperFinishId =
   | 'archival-cream'
   | 'powder-blue'
   | 'cherry-red'
-  | 'olive-contact';
+  | 'olive-contact'
+  | 'season-christmas'
+  | 'season-autumn'
+  | 'season-spring'
+  | 'season-summer';
 
 export type StampId = 'star' | 'heart' | 'sparkle' | 'approved' | 'tape';
 

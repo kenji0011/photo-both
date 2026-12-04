@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CaptureBooth } from './components/CaptureBooth';
+import { CardStudio } from './components/CardStudio';
 import { KioskEntrance } from './components/KioskEntrance';
 import { PrintDispenser } from './components/PrintDispenser';
 import { LAYOUTS } from './lib/layouts';
@@ -9,6 +10,7 @@ import type {
   CustomizationOptions,
   FilterId,
   LayoutId,
+  PaperFinishId,
 } from './types/booth';
 
 const DEFAULT_CUSTOMIZATION: CustomizationOptions = {
@@ -42,7 +44,6 @@ export function App() {
   );
   const [muted, setMuted] = useState(false);
 
-  // Track latest shots for cleanup on full app unmount
   const shotsRef = useRef(shots);
   shotsRef.current = shots;
 
@@ -52,18 +53,23 @@ export function App() {
     };
   }, []);
 
+  const canAccessPrint = useMemo(() => {
+    const needed = LAYOUTS[layoutId].slotCount;
+    return shots.slice(0, needed).filter(Boolean).length >= needed;
+  }, [layoutId, shots]);
+
   const handleLayoutChange = useCallback((nextLayoutId: LayoutId) => {
     const nextSlotCount = LAYOUTS[nextLayoutId].slotCount;
     setLayoutId(nextLayoutId);
     setShots((prev) => {
-      // Preserve compatible existing frames, revoke any overflow frames cleanly
       const overflow = prev.slice(nextSlotCount);
       revokeShots(overflow);
-      return Array.from(
-        { length: nextSlotCount },
-        (_, i) => prev[i] ?? null,
-      );
+      return Array.from({ length: nextSlotCount }, (_, i) => prev[i] ?? null);
     });
+  }, []);
+
+  const handleFinishChange = useCallback((finish: PaperFinishId) => {
+    setOptions((prev) => ({ ...prev, finish }));
   }, []);
 
   const handleFilterChange = useCallback((filter: FilterId) => {
@@ -111,17 +117,33 @@ export function App() {
 
   return (
     <>
-      {/* Subtle 3.8% archival paper grain overlay (non-blocking) */}
       <div aria-hidden="true" className="paper-grain-overlay" />
 
       {appState === 'entrance' && (
-        <KioskEntrance onEnter={() => setAppState('capture')} />
+        <KioskEntrance onEnter={() => setAppState('select-card')} />
+      )}
+
+      {appState === 'select-card' && (
+        <CardStudio
+          layoutId={layoutId}
+          onLayoutChange={handleLayoutChange}
+          finishId={options.finish}
+          onFinishChange={handleFinishChange}
+          filterId={options.filter}
+          onFilterChange={handleFilterChange}
+          canAccessPrint={canAccessPrint}
+          muted={muted}
+          onToggleMute={() => setMuted((m) => !m)}
+          onGoHome={() => setAppState('entrance')}
+          onStartShooting={() => setAppState('capture')}
+          onGoToPrint={() => setAppState('dispenser')}
+        />
       )}
 
       {appState === 'capture' && (
         <CaptureBooth
           layoutId={layoutId}
-          onLayoutChange={handleLayoutChange}
+          finishId={options.finish}
           filterId={options.filter}
           onFilterChange={handleFilterChange}
           shots={shots}
@@ -129,7 +151,8 @@ export function App() {
           onClearAllShots={handleClearAllShots}
           muted={muted}
           onToggleMute={() => setMuted((m) => !m)}
-          onBackToEntrance={() => setAppState('entrance')}
+          onGoHome={() => setAppState('entrance')}
+          onBackToCard={() => setAppState('select-card')}
           onProceedToDispenser={() => setAppState('dispenser')}
         />
       )}
@@ -142,6 +165,7 @@ export function App() {
           onChangeOptions={handleChangeOptions}
           muted={muted}
           onToggleMute={() => setMuted((m) => !m)}
+          onBackToCard={() => setAppState('select-card')}
           onBackToBooth={() => setAppState('capture')}
           onStartNewSession={handleStartNewSession}
         />

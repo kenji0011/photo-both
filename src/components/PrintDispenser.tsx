@@ -2,13 +2,18 @@ import {
   Check,
   Download,
   Film,
+  Flower2,
+  Leaf,
   Pause,
   Play,
   RotateCcw,
   Share2,
+  Snowflake,
+  Sun,
   Video,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { computeFittedSize, useMeasuredSize } from '../hooks/useMeasuredSize';
 import {
   canNativeShareFiles,
   exportAnimatedGif,
@@ -26,7 +31,12 @@ import {
   type DecodedImage,
 } from '../lib/burstBuffer';
 import { FILM_FILTERS, FILTER_ORDER } from '../lib/filters';
-import { FINISH_ORDER, PAPER_FINISHES } from '../lib/finishes';
+import {
+  PAPER_FINISHES,
+  SEASONAL_FINISH_ORDER,
+  STUDIO_FINISH_ORDER,
+  type SeasonalMotif,
+} from '../lib/finishes';
 import { LAYOUTS } from '../lib/layouts';
 import { playDispenserFeed } from '../lib/sound';
 import { renderStripToCanvas, type StripFrameInput } from '../lib/stripRenderer';
@@ -45,11 +55,12 @@ interface PrintDispenserProps {
   onChangeOptions: (patch: Partial<CustomizationOptions>) => void;
   muted: boolean;
   onToggleMute: () => void;
+  onBackToCard: () => void;
   onBackToBooth: () => void;
   onStartNewSession: () => void;
 }
 
-type MobileDeskTab = 'finish' | 'film' | 'detail' | 'save';
+type MobileDeskTab = 'card' | 'film' | 'detail' | 'save';
 
 const STAMP_ITEMS: { id: StampId; label: string }[] = [
   { id: 'tape', label: 'Tape' },
@@ -65,6 +76,13 @@ interface DecodedPreviewStore {
   maxSteps: number;
 }
 
+function SeasonalIcon({ motif }: { motif: SeasonalMotif }) {
+  if (motif === 'christmas') return <Snowflake className="h-3 w-3" />;
+  if (motif === 'autumn') return <Leaf className="h-3 w-3" />;
+  if (motif === 'spring') return <Flower2 className="h-3 w-3" />;
+  return <Sun className="h-3 w-3" />;
+}
+
 export function PrintDispenser({
   layoutId,
   shots,
@@ -72,6 +90,7 @@ export function PrintDispenser({
   onChangeOptions,
   muted,
   onToggleMute,
+  onBackToCard,
   onBackToBooth,
   onStartNewSession,
 }: PrintDispenserProps) {
@@ -81,9 +100,19 @@ export function PrintDispenser({
   const nativeShareAvailable = useMemo(() => canNativeShareFiles(), []);
 
   const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const printTrayRef = useRef<HTMLDivElement | null>(null);
   const decodedRef = useRef<DecodedPreviewStore | null>(null);
 
-  const [mobileTab, setMobileTab] = useState<MobileDeskTab>('finish');
+  const traySize = useMeasuredSize(printTrayRef, { width: 320, height: 320 });
+  const fittedPrint = computeFittedSize(
+    traySize.width,
+    traySize.height,
+    layout.canvasWidth,
+    layout.canvasHeight,
+    12,
+  );
+
+  const [mobileTab, setMobileTab] = useState<MobileDeskTab>('card');
   const [isReadyToRender, setIsReadyToRender] = useState(false);
   const [fontsLoadedTick, setFontsLoadedTick] = useState(0);
   const [playLive, setPlayLive] = useState(liveAvailable);
@@ -284,7 +313,7 @@ export function PrintDispenser({
     setActiveExport('png');
     setExportError(null);
     setExportNotice(null);
-    setExportProgress({ phase: 'RENDERING PNG', percent: 55 });
+    setExportProgress({ phase: 'Rendering PNG', percent: 55 });
 
     try {
       const blob = await exportHighResPng(shots, layoutId, options);
@@ -305,7 +334,7 @@ export function PrintDispenser({
     setActiveExport('png');
     setExportError(null);
     setExportNotice(null);
-    setExportProgress({ phase: 'PREPARING SHARE', percent: 60 });
+    setExportProgress({ phase: 'Preparing Share', percent: 60 });
 
     try {
       const blob = await exportHighResPng(shots, layoutId, options);
@@ -334,7 +363,7 @@ export function PrintDispenser({
     setActiveExport('gif');
     setExportError(null);
     setExportNotice(null);
-    setExportProgress({ phase: 'DEVELOPING GIF', percent: 6 });
+    setExportProgress({ phase: 'Developing GIF', percent: 6 });
 
     try {
       const blob = await exportAnimatedGif(
@@ -360,7 +389,7 @@ export function PrintDispenser({
     setActiveExport('video');
     setExportError(null);
     setExportNotice(null);
-    setExportProgress({ phase: 'RECORDING STORY', percent: 6 });
+    setExportProgress({ phase: 'Recording Story', percent: 6 });
 
     try {
       const result = await exportStoryVideo(
@@ -387,35 +416,81 @@ export function PrintDispenser({
   };
 
   const renderPaperSwatches = () => (
-    <div className="grid grid-cols-3 gap-2">
-      {FINISH_ORDER.map((id) => {
-        const preset = PAPER_FINISHES[id];
-        const active = options.finish === id;
-        return (
-          <button
-            key={id}
-            type="button"
-            onClick={() => onChangeOptions({ finish: id })}
-            className={`flex min-h-[42px] items-center gap-2 rounded-[3px] border px-2.5 py-2 text-left transition-colors cursor-pointer ${
-              active
-                ? 'border-[#181715] bg-[#EAE5DA] shadow-[0_1.5px_0_#181715]'
-                : 'border-[#D6D0C4] bg-[#F4F1EA] hover:border-[#181715]'
-            }`}
-          >
-            <span
-              className="relative flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-[2px] border border-[#181715]/25"
-              style={{ backgroundColor: preset.paperHex }}
-            >
-              {preset.hasSprockets && (
-                <span className="h-2 w-0.5 bg-[#121410]" />
-              )}
-            </span>
-            <span className="truncate font-mono text-[10px] uppercase tracking-[0.1em] text-[#181715]">
-              {preset.shortLabel}
-            </span>
-          </button>
-        );
-      })}
+    <div className="space-y-3">
+      <div>
+        <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#57534C]">
+          Seasonal Editions
+        </div>
+        <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+          {SEASONAL_FINISH_ORDER.map((id) => {
+            const preset = PAPER_FINISHES[id];
+            const active = options.finish === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => onChangeOptions({ finish: id })}
+                className={`flex min-h-[40px] items-center gap-2 rounded-[3px] border px-2.5 py-1.5 text-left transition-colors cursor-pointer ${
+                  active
+                    ? 'border-[#181715] bg-[#EAE5DA] shadow-[0_1.5px_0_#181715]'
+                    : 'border-[#D6D0C4] bg-[#F4F1EA] hover:border-[#181715]'
+                }`}
+              >
+                <span
+                  className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-[2px] border border-[#181715]/20"
+                  style={{
+                    backgroundColor: preset.paperHex,
+                    color: preset.accentHex,
+                  }}
+                >
+                  {preset.seasonalMotif && (
+                    <SeasonalIcon motif={preset.seasonalMotif} />
+                  )}
+                </span>
+                <span className="truncate text-xs font-medium text-[#181715]">
+                  {preset.shortLabel}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div>
+        <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#57534C]">
+          Studio Classics
+        </div>
+        <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+          {STUDIO_FINISH_ORDER.map((id) => {
+            const preset = PAPER_FINISHES[id];
+            const active = options.finish === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => onChangeOptions({ finish: id })}
+                className={`flex min-h-[40px] items-center gap-2 rounded-[3px] border px-2.5 py-1.5 text-left transition-colors cursor-pointer ${
+                  active
+                    ? 'border-[#181715] bg-[#EAE5DA] shadow-[0_1.5px_0_#181715]'
+                    : 'border-[#D6D0C4] bg-[#F4F1EA] hover:border-[#181715]'
+                }`}
+              >
+                <span
+                  className="flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-[2px] border border-[#181715]/25"
+                  style={{ backgroundColor: preset.paperHex }}
+                >
+                  {preset.hasSprockets && (
+                    <span className="h-2 w-0.5 bg-[#121410]" />
+                  )}
+                </span>
+                <span className="truncate text-xs font-medium text-[#181715]">
+                  {preset.shortLabel}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
     </div>
   );
 
@@ -430,10 +505,10 @@ export function PrintDispenser({
               key={id}
               type="button"
               onClick={() => onChangeOptions({ filter: id })}
-              className={`min-h-[36px] rounded-[2px] border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.13em] transition-colors cursor-pointer ${
+              className={`min-h-[36px] rounded-[3px] border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                 active
                   ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
-                  : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#6E6A63] hover:border-[#181715] hover:text-[#181715]'
+                  : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#181715] hover:border-[#181715]'
               }`}
             >
               {preset.label}
@@ -446,26 +521,26 @@ export function PrintDispenser({
         <button
           type="button"
           onClick={() => onChangeOptions({ filmGrain: !options.filmGrain })}
-          className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3 font-mono text-[10px] uppercase tracking-[0.13em] cursor-pointer ${
+          className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium cursor-pointer ${
             options.filmGrain
               ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
-              : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#6E6A63]'
+              : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#57534C]'
           }`}
         >
-          {options.filmGrain && <Check className="h-3 w-3" />}
+          {options.filmGrain && <Check className="h-3.5 w-3.5" />}
           <span>Film Grain</span>
         </button>
 
         <button
           type="button"
           onClick={() => onChangeOptions({ lightDust: !options.lightDust })}
-          className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3 font-mono text-[10px] uppercase tracking-[0.13em] cursor-pointer ${
+          className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium cursor-pointer ${
             options.lightDust
               ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
-              : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#6E6A63]'
+              : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#57534C]'
           }`}
         >
-          {options.lightDust && <Check className="h-3 w-3" />}
+          {options.lightDust && <Check className="h-3.5 w-3.5" />}
           <span>Light Dust</span>
         </button>
       </div>
@@ -482,7 +557,7 @@ export function PrintDispenser({
         onChange={(e) => onChangeOptions({ caption: e.target.value })}
         placeholder="Add footer note (e.g. NAGCARLAN · 2026)"
         aria-label="Footer note"
-        className="w-full rounded-[2px] border border-[#D6D0C4] bg-[#FAF9F6] px-3 py-2 font-mono text-xs tracking-wide text-[#181715] placeholder:text-[#6E6A63]/65 focus:border-[#181715] focus:outline-none"
+        className="w-full rounded-[3px] border border-[#D6D0C4] bg-[#FAF9F6] px-3 py-2.5 text-sm text-[#181715] placeholder:text-[#57534C]/65 focus:border-[#181715] focus:outline-none"
       />
 
       <div className="flex flex-wrap items-center gap-1.5">
@@ -491,14 +566,14 @@ export function PrintDispenser({
           onClick={() =>
             onChangeOptions({ showDateStamp: !options.showDateStamp })
           }
-          className={`inline-flex min-h-[32px] items-center gap-1 rounded-full border px-3 font-mono text-[10px] uppercase tracking-[0.12em] cursor-pointer ${
+          className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3 text-xs font-medium cursor-pointer ${
             options.showDateStamp
               ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
-              : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#6E6A63]'
+              : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#57534C]'
           }`}
         >
-          {options.showDateStamp && <Check className="h-3 w-3" />}
-          <span>Date</span>
+          {options.showDateStamp && <Check className="h-3.5 w-3.5" />}
+          <span>Date Stamp</span>
         </button>
 
         {options.showDateStamp && (
@@ -506,10 +581,10 @@ export function PrintDispenser({
             <button
               type="button"
               onClick={() => onChangeOptions({ dateStyle: 'quartz' })}
-              className={`min-h-[32px] px-2.5 font-mono text-[10px] uppercase tracking-[0.1em] cursor-pointer ${
+              className={`min-h-[34px] px-3 text-xs font-medium cursor-pointer ${
                 options.dateStyle === 'quartz'
                   ? 'bg-[#D9381E] text-[#FAF9F6]'
-                  : 'text-[#6E6A63]'
+                  : 'text-[#57534C]'
               }`}
             >
               Orange
@@ -517,10 +592,10 @@ export function PrintDispenser({
             <button
               type="button"
               onClick={() => onChangeOptions({ dateStyle: 'mono' })}
-              className={`min-h-[32px] px-2.5 font-mono text-[10px] uppercase tracking-[0.1em] cursor-pointer ${
+              className={`min-h-[34px] px-3 text-xs font-medium cursor-pointer ${
                 options.dateStyle === 'mono'
                   ? 'bg-[#181715] text-[#F4F1EA]'
-                  : 'text-[#6E6A63]'
+                  : 'text-[#57534C]'
               }`}
             >
               Mono
@@ -533,14 +608,14 @@ export function PrintDispenser({
           onClick={() =>
             onChangeOptions({ showFrameNumbers: !options.showFrameNumbers })
           }
-          className={`inline-flex min-h-[32px] items-center gap-1 rounded-full border px-3 font-mono text-[10px] uppercase tracking-[0.12em] cursor-pointer ${
+          className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3 text-xs font-medium cursor-pointer ${
             options.showFrameNumbers
               ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
-              : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#6E6A63]'
+              : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#57534C]'
           }`}
         >
-          {options.showFrameNumbers && <Check className="h-3 w-3" />}
-          <span>Numbers</span>
+          {options.showFrameNumbers && <Check className="h-3.5 w-3.5" />}
+          <span>Frame Numbers</span>
         </button>
       </div>
 
@@ -552,10 +627,10 @@ export function PrintDispenser({
               key={item.id}
               type="button"
               onClick={() => toggleStamp(item.id)}
-              className={`min-h-[32px] rounded-[2px] border px-2.5 font-mono text-[10px] uppercase tracking-[0.12em] transition-colors cursor-pointer ${
+              className={`min-h-[34px] rounded-[3px] border px-3 text-xs font-medium transition-colors cursor-pointer ${
                 selected
                   ? 'border-[#181715] bg-[#EAE5DA] text-[#181715] shadow-[0_1.5px_0_#181715]'
-                  : 'border-[#D6D0C4] bg-[#F4F1EA] text-[#6E6A63] hover:border-[#181715] hover:text-[#181715]'
+                  : 'border-[#D6D0C4] bg-[#F4F1EA] text-[#57534C] hover:border-[#181715] hover:text-[#181715]'
               }`}
             >
               {item.label}
@@ -573,11 +648,11 @@ export function PrintDispenser({
           type="button"
           onClick={() => void handleDownloadPng()}
           disabled={activeExport !== null}
-          className="tactile-btn flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-[3px] border border-[#181715] bg-[#181715] px-4 font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-[#F4F1EA] hover:bg-[#262421] cursor-pointer disabled:opacity-50"
+          className="tactile-btn flex min-h-[46px] flex-1 items-center justify-center gap-2 rounded-[3px] border border-[#181715] bg-[#181715] px-4 text-sm font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer disabled:opacity-50"
         >
           <Download className="h-4 w-4" />
           <span>
-            {activeExport === 'png' ? 'RENDERING…' : 'DOWNLOAD PNG'}
+            {activeExport === 'png' ? 'Rendering PNG…' : 'Download PNG'}
           </span>
         </button>
 
@@ -588,7 +663,7 @@ export function PrintDispenser({
             disabled={activeExport !== null}
             aria-label="Share print"
             title="Share or save to Photos"
-            className="tactile-btn inline-flex min-h-[44px] w-12 items-center justify-center rounded-[3px] border border-[#181715] bg-[#F4F1EA] text-[#181715] hover:bg-[#EAE5DA] cursor-pointer disabled:opacity-50"
+            className="tactile-btn inline-flex min-h-[46px] w-12 items-center justify-center rounded-[3px] border border-[#181715] bg-[#F4F1EA] text-[#181715] hover:bg-[#EAE5DA] cursor-pointer disabled:opacity-50"
           >
             <Share2 className="h-4 w-4" />
           </button>
@@ -601,10 +676,10 @@ export function PrintDispenser({
             type="button"
             onClick={() => void handleDownloadGif()}
             disabled={activeExport !== null}
-            className="tactile-btn inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-[2px] border border-[#181715] bg-[#F4F1EA] px-3 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-[#181715] hover:bg-[#FAF9F6] cursor-pointer disabled:opacity-50"
+            className="tactile-btn inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-[3px] border border-[#181715] bg-[#F4F1EA] px-3 text-xs font-medium text-[#181715] hover:bg-[#FAF9F6] cursor-pointer disabled:opacity-50"
           >
-            <Film className="h-3.5 w-3.5 text-[#D9381E]" />
-            <span>{activeExport === 'gif' ? 'ENCODING…' : 'LIVE GIF'}</span>
+            <Film className="h-4 w-4 text-[#D9381E]" />
+            <span>{activeExport === 'gif' ? 'Developing…' : 'Live GIF'}</span>
           </button>
 
           <button
@@ -616,11 +691,11 @@ export function PrintDispenser({
                 ? 'Export 9:16 Stories video'
                 : 'Video recording unavailable in this browser'
             }
-            className="tactile-btn inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-[2px] border border-[#181715] bg-[#F4F1EA] px-3 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-[#181715] hover:bg-[#FAF9F6] cursor-pointer disabled:cursor-not-allowed disabled:opacity-45"
+            className="tactile-btn inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-[3px] border border-[#181715] bg-[#F4F1EA] px-3 text-xs font-medium text-[#181715] hover:bg-[#FAF9F6] cursor-pointer disabled:cursor-not-allowed disabled:opacity-45"
           >
-            <Video className="h-3.5 w-3.5 text-[#D9381E]" />
+            <Video className="h-4 w-4 text-[#D9381E]" />
             <span>
-              {activeExport === 'video' ? 'RECORDING…' : '9:16 STORY'}
+              {activeExport === 'video' ? 'Recording…' : '9:16 Story'}
             </span>
           </button>
         </div>
@@ -628,11 +703,11 @@ export function PrintDispenser({
 
       {exportProgress && (
         <div className="space-y-1 pt-0.5">
-          <div className="flex items-center justify-between font-mono text-[9px] uppercase tracking-[0.14em] text-[#181715] tabular-nums">
+          <div className="flex items-center justify-between font-mono text-[11px] text-[#181715] tabular-nums">
             <span>{exportProgress.phase}</span>
             <span>{exportProgress.percent}%</span>
           </div>
-          <div className="h-1 w-full overflow-hidden rounded-[1px] bg-[#D6D0C4]">
+          <div className="h-1.5 w-full overflow-hidden rounded-[1px] bg-[#D6D0C4]">
             <div
               className="h-full bg-[#D9381E] transition-all duration-150"
               style={{ width: `${exportProgress.percent}%` }}
@@ -643,8 +718,8 @@ export function PrintDispenser({
 
       {(exportNotice || exportError) && (
         <p
-          className={`font-mono text-[10px] ${
-            exportError ? 'text-[#B8251E]' : 'text-[#6E6A63]'
+          className={`text-xs font-medium ${
+            exportError ? 'text-[#B8251E]' : 'text-[#57534C]'
           }`}
         >
           {exportError ?? exportNotice}
@@ -655,7 +730,6 @@ export function PrintDispenser({
 
   return (
     <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden bg-[#F4F1EA] text-[#181715]">
-      {/* Unified Top Studio Navigation */}
       <StudioHeader
         activeStep="dispenser"
         canAccessPrint
@@ -664,50 +738,48 @@ export function PrintDispenser({
         onToggleMute={onToggleMute}
         onGoHome={onStartNewSession}
         onSelectStep={(step) => {
+          if (step === 'select-card') onBackToCard();
           if (step === 'capture') onBackToBooth();
         }}
       />
 
-      {/* Main Split: Pinned Preview Stage + Clean Customization Desk */}
+      {/* Main Split: Guaranteed-Visible Pinned Preview + Clean Customization Desk */}
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        {/* PINNED PREVIEW STAGE (Always Visible on Mobile & Desktop) */}
-        <section className="relative flex min-h-0 flex-1 flex-col items-center bg-[#EAE5DA]/75 px-4 pt-3 pb-3 sm:pt-5 sm:pb-5 lg:w-[52%] lg:px-10 lg:pt-7 lg:pb-7">
-          {/* Sleek Matte Hardware Photo Dispenser Slot */}
+        {/* PINNED PREVIEW STAGE (ResizeObserver-fitted so mobile preview is ALWAYS visible) */}
+        <section className="relative flex min-h-[250px] flex-1 flex-col items-center bg-[#EAE5DA]/80 px-4 pt-3 pb-3 sm:pt-5 sm:pb-5 lg:w-[50%] lg:px-10 lg:pt-7 lg:pb-7">
+          {/* Sleek Hardware Photo Dispenser Slot */}
           <div className="w-full max-w-[260px] flex-shrink-0 sm:max-w-[320px]">
             <div className="rounded-[3px] border border-[#181715] bg-[#161513] px-3.5 pt-2 pb-2.5 shadow-[0_2px_0_#0A0908]">
-              <div className="flex items-center justify-between font-mono text-[9px] uppercase tracking-[0.18em] text-[#A6A096]">
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#D9381E]" />
-                  <span>PHOTO DISPENSER</span>
-                </span>
+              <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-[#C4BEB4]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#D9381E]" />
+                <span>Photo Dispenser</span>
               </div>
               <div className="mt-1.5 h-2 w-full rounded-[1px] bg-[#080706]" />
             </div>
           </div>
 
-          {/* Mathematically Aspect-Fitted Print Canvas (Zero Clipping on Any Screen Size) */}
+          {/* Explicit Pixel-Sized Print Canvas Tray */}
           <div
-            className="relative -mt-1 flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden px-3 pt-2 pb-3"
-            style={{ containerType: 'size' }}
+            ref={printTrayRef}
+            className="relative -mt-1 flex min-h-[200px] w-full flex-1 items-center justify-center overflow-hidden px-3 pt-2 pb-2"
           >
             <div className="animate-dispense-strip flex items-center justify-center">
               <canvas
                 ref={previewCanvasRef}
                 className="strip-paper-lift block rounded-[2px] bg-[#FAF9F6]"
                 style={{
-                  width: `min(calc(100cqw - 24px), calc((100cqh - 24px) * ${layout.canvasWidth} / ${layout.canvasHeight}))`,
-                  height: `min(calc(100cqh - 24px), calc((100cqw - 24px) * ${layout.canvasHeight} / ${layout.canvasWidth}))`,
+                  width: `${fittedPrint.width}px`,
+                  height: `${fittedPrint.height}px`,
                 }}
               />
             </div>
           </div>
 
-          {/* Single Quiet Live Motion Pill (Only when camera captured live bursts) */}
           {liveAvailable && (
             <button
               type="button"
               onClick={() => setPlayLive((p) => !p)}
-              className={`absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] transition-colors cursor-pointer sm:right-5 sm:bottom-5 ${
+              className={`absolute right-3 bottom-3 inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors cursor-pointer sm:right-5 sm:bottom-5 ${
                 playLive
                   ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
                   : 'border-[#D6D0C4] bg-[#F4F1EA] text-[#181715]'
@@ -715,28 +787,28 @@ export function PrintDispenser({
             >
               {playLive ? (
                 <>
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#D9381E] animate-rec-pulse" />
-                  <Pause className="h-3 w-3" />
-                  <span>LIVE</span>
+                  <span className="h-2 w-2 rounded-full bg-[#D9381E] animate-rec-pulse" />
+                  <Pause className="h-3.5 w-3.5" />
+                  <span>Live</span>
                 </>
               ) : (
                 <>
-                  <Play className="h-3 w-3" />
-                  <span>STILL</span>
+                  <Play className="h-3.5 w-3.5" />
+                  <span>Still</span>
                 </>
               )}
             </button>
           )}
         </section>
 
-        {/* MOBILE: Compact Tabbed Customization & Export Tray (< lg) */}
+        {/* MOBILE: Compact Readable 4-Tab Customization & Export Tray (< lg) */}
         <section className="flex flex-shrink-0 flex-col border-t border-[#D6D0C4] bg-[#F4F1EA] lg:hidden">
           <div className="grid grid-cols-4 border-b border-[#D6D0C4]">
             {(
               [
-                { id: 'finish', label: 'Finish' },
+                { id: 'card', label: 'Card' },
                 { id: 'film', label: 'Film' },
-                { id: 'detail', label: 'Detail' },
+                { id: 'detail', label: 'Details' },
                 { id: 'save', label: 'Save' },
               ] as const
             ).map((tab) => {
@@ -746,10 +818,10 @@ export function PrintDispenser({
                   key={tab.id}
                   type="button"
                   onClick={() => setMobileTab(tab.id)}
-                  className={`min-h-[42px] font-mono text-[10px] uppercase tracking-[0.15em] transition-colors cursor-pointer ${
+                  className={`min-h-[44px] text-xs font-medium transition-colors cursor-pointer ${
                     active
-                      ? 'border-b-2 border-[#181715] font-semibold text-[#181715]'
-                      : 'text-[#6E6A63]'
+                      ? 'border-b-2 border-[#181715] text-[#181715]'
+                      : 'text-[#57534C]'
                   }`}
                 >
                   {tab.label}
@@ -758,8 +830,8 @@ export function PrintDispenser({
             })}
           </div>
 
-          <div className="h-[176px] overflow-y-auto px-4 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] koma-scroll">
-            {mobileTab === 'finish' && renderPaperSwatches()}
+          <div className="h-[192px] overflow-y-auto px-4 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] koma-scroll">
+            {mobileTab === 'card' && renderPaperSwatches()}
             {mobileTab === 'film' && renderFilmAndTexture()}
             {mobileTab === 'detail' && renderDetailsAndStamps()}
             {mobileTab === 'save' && (
@@ -770,9 +842,9 @@ export function PrintDispenser({
                     type="button"
                     onClick={onStartNewSession}
                     disabled={activeExport !== null}
-                    className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[#6E6A63] underline hover:text-[#181715] cursor-pointer disabled:opacity-40"
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[#57534C] underline hover:text-[#181715] cursor-pointer disabled:opacity-40"
                   >
-                    <RotateCcw className="h-3 w-3" />
+                    <RotateCcw className="h-3.5 w-3.5" />
                     <span>Start New Session</span>
                   </button>
                 </div>
@@ -781,33 +853,32 @@ export function PrintDispenser({
           </div>
         </section>
 
-        {/* DESKTOP: Calm, Spacious Studio Customization Desk (lg+) */}
-        <aside className="hidden w-[48%] flex-col border-l border-[#D6D0C4] bg-[#F4F1EA] lg:flex lg:min-h-0">
-          <div className="flex-1 space-y-6 overflow-y-auto px-7 py-6 koma-scroll">
+        {/* DESKTOP: Spacious Readable Print Customization Desk (lg+) */}
+        <aside className="hidden w-[50%] flex-col border-l border-[#D6D0C4] bg-[#F4F1EA] lg:flex lg:min-h-0">
+          <div className="flex-1 space-y-6 overflow-y-auto px-8 py-6 koma-scroll">
             <div>
-              <h2 className="mb-2.5 font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-[#6E6A63]">
-                Paper Finish
+              <h2 className="mb-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#57534C]">
+                Photocard Design
               </h2>
               {renderPaperSwatches()}
             </div>
 
             <div>
-              <h2 className="mb-2.5 font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-[#6E6A63]">
+              <h2 className="mb-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#57534C]">
                 Film Stock &amp; Texture
               </h2>
               {renderFilmAndTexture()}
             </div>
 
             <div>
-              <h2 className="mb-2.5 font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-[#6E6A63]">
+              <h2 className="mb-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#57534C]">
                 Caption, Date &amp; Stamps
               </h2>
               {renderDetailsAndStamps()}
             </div>
           </div>
 
-          {/* Fixed Bottom Export Desk */}
-          <div className="border-t border-[#D6D0C4] bg-[#EAE5DA] px-7 py-4">
+          <div className="border-t border-[#D6D0C4] bg-[#EAE5DA] px-8 py-4">
             {renderExportActions()}
 
             <div className="mt-3 flex items-center justify-end">
@@ -815,9 +886,9 @@ export function PrintDispenser({
                 type="button"
                 onClick={onStartNewSession}
                 disabled={activeExport !== null}
-                className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[#6E6A63] transition-colors hover:text-[#181715] cursor-pointer disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#57534C] transition-colors hover:text-[#181715] cursor-pointer disabled:opacity-40"
               >
-                <RotateCcw className="h-3 w-3" />
+                <RotateCcw className="h-3.5 w-3.5" />
                 <span>Start New Session</span>
               </button>
             </div>

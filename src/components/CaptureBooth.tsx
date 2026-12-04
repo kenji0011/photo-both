@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useCamera } from '../hooks/useCamera';
+import { computeFittedSize, useMeasuredSize } from '../hooks/useMeasuredSize';
 import {
   BURST_FRAME_COUNT,
   BURST_INTERVAL_MS,
@@ -19,20 +20,22 @@ import {
   sampleVideoFrameBlob,
 } from '../lib/burstBuffer';
 import { FILM_FILTERS, FILTER_ORDER } from '../lib/filters';
-import { LAYOUTS, LAYOUT_ORDER } from '../lib/layouts';
+import { PAPER_FINISHES } from '../lib/finishes';
+import { LAYOUTS } from '../lib/layouts';
 import { playCountdownTick, playShutterClick } from '../lib/sound';
 import type {
   CapturedShot,
   FacingMode,
   FilterId,
   LayoutId,
+  PaperFinishId,
   TimerMode,
 } from '../types/booth';
 import { StudioHeader } from './StudioHeader';
 
 interface CaptureBoothProps {
   layoutId: LayoutId;
-  onLayoutChange: (layoutId: LayoutId) => void;
+  finishId: PaperFinishId;
   filterId: FilterId;
   onFilterChange: (filterId: FilterId) => void;
   shots: (CapturedShot | null)[];
@@ -40,16 +43,22 @@ interface CaptureBoothProps {
   onClearAllShots: () => void;
   muted: boolean;
   onToggleMute: () => void;
-  onBackToEntrance: () => void;
+  onGoHome: () => void;
+  onBackToCard: () => void;
   onProceedToDispenser: () => void;
 }
 
-type MobileControlTab = 'stock' | 'layout' | 'timer';
-
 const TIMER_OPTIONS: { value: TimerMode; label: string }[] = [
-  { value: 3, label: '3S' },
-  { value: 5, label: '5S' },
-  { value: 0, label: 'MANUAL' },
+  { value: 3, label: '3s' },
+  { value: 5, label: '5s' },
+  { value: 0, label: 'Manual' },
+];
+
+const POSE_CUES = [
+  'Strike your first pose',
+  'Switch it up',
+  'Keep it candid',
+  'Final frame',
 ];
 
 function sleep(ms: number): Promise<void> {
@@ -58,7 +67,7 @@ function sleep(ms: number): Promise<void> {
 
 export function CaptureBooth({
   layoutId,
-  onLayoutChange,
+  finishId,
   filterId,
   onFilterChange,
   shots,
@@ -66,17 +75,21 @@ export function CaptureBooth({
   onClearAllShots,
   muted,
   onToggleMute,
-  onBackToEntrance,
+  onGoHome,
+  onBackToCard,
   onProceedToDispenser,
 }: CaptureBoothProps) {
   const layout = LAYOUTS[layoutId];
+  const finish = PAPER_FINISHES[finishId];
   const filterPreset = FILM_FILTERS[filterId];
 
   const [facingMode, setFacingMode] = useState<FacingMode>('user');
   const [isMirrored, setIsMirrored] = useState(true);
   const [timerMode, setTimerMode] = useState<TimerMode>(3);
   const [liveBurstEnabled, setLiveBurstEnabled] = useState(true);
-  const [mobileTab, setMobileTab] = useState<MobileControlTab>('stock');
+  const [mobileControlMode, setMobileControlMode] = useState<'film' | 'timer'>(
+    'film',
+  );
 
   const [isCapturing, setIsCapturing] = useState(false);
   const [countdown, setCountdown] = useState<number | null>(null);
@@ -87,6 +100,9 @@ export function CaptureBooth({
   const [uploadError, setUploadError] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const viewfinderBayRef = useRef<HTMLDivElement | null>(null);
+  const baySize = useMeasuredSize(viewfinderBayRef, { width: 340, height: 280 });
+
   const abortSessionRef = useRef(0);
   const burstBufferRef = useRef<RingBuffer<Blob>>(new RingBuffer(BURST_FRAME_COUNT));
   const scratchCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -124,6 +140,15 @@ export function CaptureBooth({
     return null;
   }, [shots, layout.slotCount]);
 
+  const isSquareAspect = layout.slotAspect === 1;
+  const fittedViewfinder = computeFittedSize(
+    baySize.width,
+    baySize.height,
+    isSquareAspect ? 1 : 4,
+    isSquareAspect ? 1 : 3,
+    12,
+  );
+
   useEffect(() => {
     if (targetedRetakeIdx !== null && targetedRetakeIdx >= layout.slotCount) {
       setTargetedRetakeIdx(null);
@@ -140,7 +165,7 @@ export function CaptureBooth({
     };
   }, []);
 
-  // Rolling 1.5s Live Burst sampler (10 FPS -> 15 compact JPEG frames in circular buffer)
+  // Rolling 1.5s Live Burst sampler
   useEffect(() => {
     if (cameraStatus !== 'ready' || !liveBurstEnabled) {
       burstBufferRef.current.clear();
@@ -173,7 +198,7 @@ export function CaptureBooth({
           burstBufferRef.current.push(blob);
         }
       } catch {
-        // Ignore single sample drop
+        // Ignore single dropped sample
       } finally {
         samplingLockRef.current = false;
       }
@@ -365,7 +390,7 @@ export function CaptureBooth({
         f.type.startsWith('image/'),
       );
       if (imageFiles.length === 0) {
-        setUploadError('Please select valid JPG, PNG, or WebP images.');
+        setUploadError('Please choose valid JPG, PNG, or WebP images.');
         return;
       }
 
@@ -404,7 +429,7 @@ export function CaptureBooth({
       }
       setTargetedRetakeIdx(null);
     } catch {
-      setUploadError('Could not read one of the selected photos.');
+      setUploadError('Could not read one of the selected images.');
     } finally {
       setIsUploading(false);
       if (fileInputRef.current) {
@@ -413,28 +438,26 @@ export function CaptureBooth({
     }
   };
 
-  const handleLayoutSelect = (nextLayout: LayoutId) => {
-    if (isCapturing) stopCaptureSequence();
-    setTargetedRetakeIdx(null);
-    onLayoutChange(nextLayout);
-  };
-
-  // Single quiet optical indicator only for active states
   const viewfinderStatus = useMemo(() => {
     if (isCapturing && activeSlotIdx !== null) {
-      return `REC 0${activeSlotIdx + 1}/0${layout.slotCount}`;
+      return `Shot ${activeSlotIdx + 1} of ${layout.slotCount}`;
     }
     if (targetedRetakeIdx !== null) {
-      return `RETAKE 0${targetedRetakeIdx + 1}`;
+      return `Retaking shot ${targetedRetakeIdx + 1}`;
     }
-    if (cameraStatus === 'ready') return 'READY';
+    if (cameraStatus === 'ready') return 'Ready';
     return null;
   }, [activeSlotIdx, cameraStatus, isCapturing, layout.slotCount, targetedRetakeIdx]);
 
+  const activePoseCue = useMemo(() => {
+    if (activeSlotIdx === null) return null;
+    if (layout.slotCount === 1) return 'Strike a pose';
+    if (activeSlotIdx === layout.slotCount - 1) return 'Final frame';
+    return POSE_CUES[activeSlotIdx] ?? 'Strike a pose';
+  }, [activeSlotIdx, layout.slotCount]);
+
   const highlightSlotIdx =
     activeSlotIdx ?? targetedRetakeIdx ?? nextEmptyIndex ?? null;
-  const isSquareAspect = layout.slotAspect === 1;
-  const activeTimerLabel = timerMode === 0 ? 'MANUAL' : `${timerMode}S`;
 
   return (
     <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden bg-[#F4F1EA] text-[#181715]">
@@ -455,7 +478,7 @@ export function CaptureBooth({
         />
       )}
 
-      {/* Unified Top Studio Navigation */}
+      {/* Unified 3-Step Studio Navigation */}
       <StudioHeader
         activeStep="capture"
         canAccessPrint={isComplete && !isCapturing}
@@ -464,34 +487,39 @@ export function CaptureBooth({
         onToggleMute={onToggleMute}
         onGoHome={() => {
           stopCaptureSequence();
-          onBackToEntrance();
+          onGoHome();
         }}
         onSelectStep={(step) => {
-          if (step === 'dispenser' && isComplete) {
+          if (step === 'select-card') {
+            stopCaptureSequence();
+            onBackToCard();
+          } else if (step === 'dispenser' && isComplete) {
             stopCaptureSequence();
             onProceedToDispenser();
           }
         }}
       />
 
-      {/* Main Studio Body (Desktop 68/32 | Mobile Single-Viewport Stack) */}
+      {/* Main Studio Body */}
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        {/* LEFT COLUMN: Darkroom Viewfinder + Streamlined Hardware Controls */}
+        {/* LEFT COLUMN: Darkroom Viewfinder + Streamlined Shutter Controls */}
         <section className="flex min-h-0 flex-1 flex-col lg:w-[68%]">
-          {/* Matte Darkroom Viewfinder Bay */}
+          {/* Matte Darkroom Viewfinder Bay (ResizeObserver-fitted, zero mobile collapse) */}
           <div
-            className="viewfinder-bay relative flex min-h-0 flex-1 items-center justify-center bg-[#161513] p-2.5 sm:p-4 lg:p-6"
+            ref={viewfinderBayRef}
+            className="relative flex min-h-[210px] flex-1 items-center justify-center bg-[#161513] p-2.5 sm:p-4 lg:p-6"
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => {
               e.preventDefault();
               void handleFilesSelected(e.dataTransfer.files);
             }}
           >
-            {/* Aspect-Matched Optical Frame */}
             <div
-              className={`relative overflow-hidden border border-[#F4F1EA]/15 bg-[#0E0D0C] ${
-                isSquareAspect ? 'viewfinder-frame-1-1' : 'viewfinder-frame-4-3'
-              }`}
+              className="relative overflow-hidden border border-[#F4F1EA]/15 bg-[#0E0D0C]"
+              style={{
+                width: `${fittedViewfinder.width}px`,
+                height: `${fittedViewfinder.height}px`,
+              }}
             >
               <video
                 ref={videoRef}
@@ -526,28 +554,27 @@ export function CaptureBooth({
                 <span className="absolute bottom-0 right-0 h-3.5 w-3.5 border-b border-r border-[#F4F1EA]/50" />
               </div>
 
-              {/* Minimal Optical HUD (Top-Left: single quiet status dot | Top-Right: camera controls) */}
+              {/* Clean Optical HUD */}
               {cameraStatus === 'ready' && (
                 <div className="absolute inset-x-3 top-3 flex items-center justify-between sm:inset-x-4 sm:top-4">
                   {viewfinderStatus && (
-                    <div className="pointer-events-none inline-flex items-center gap-1.5 rounded-[2px] bg-[#161513]/75 px-2 py-1 font-mono text-[10px] uppercase tracking-[0.16em] text-[#F4F1EA] tabular-nums">
-                      <span className="h-1.5 w-1.5 rounded-full bg-[#D9381E] animate-rec-pulse" />
+                    <div className="pointer-events-none inline-flex items-center gap-2 rounded-[2px] bg-[#161513]/75 px-2.5 py-1 text-xs font-medium text-[#F4F1EA] tabular-nums">
+                      <span className="h-2 w-2 rounded-full bg-[#D9381E] animate-rec-pulse" />
                       <span>{viewfinderStatus}</span>
                     </div>
                   )}
 
-                  {/* Optical Utility Icons tucked cleanly inside viewfinder */}
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => setIsMirrored((m) => !m)}
                       disabled={isCapturing}
                       aria-label={`Mirror camera (${isMirrored ? 'on' : 'off'})`}
-                      title={`Mirror: ${isMirrored ? 'ON' : 'OFF'}`}
+                      title={`Mirror: ${isMirrored ? 'On' : 'Off'}`}
                       className={`inline-flex h-9 w-9 items-center justify-center rounded-full border transition-colors cursor-pointer disabled:opacity-40 ${
                         isMirrored
-                          ? 'border-[#F4F1EA]/65 bg-[#161513]/80 text-[#F4F1EA]'
-                          : 'border-[#F4F1EA]/20 bg-[#161513]/65 text-[#F4F1EA]/55 hover:text-[#F4F1EA]'
+                          ? 'border-[#F4F1EA]/70 bg-[#161513]/80 text-[#F4F1EA]'
+                          : 'border-[#F4F1EA]/25 bg-[#161513]/65 text-[#F4F1EA]/55 hover:text-[#F4F1EA]'
                       }`}
                     >
                       <FlipHorizontal2 className="h-4 w-4" strokeWidth={1.75} />
@@ -557,7 +584,7 @@ export function CaptureBooth({
                       type="button"
                       onClick={handleToggleFacing}
                       disabled={isCapturing}
-                      aria-label="Switch front and rear camera"
+                      aria-label="Flip front and rear camera"
                       title="Flip camera"
                       className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#F4F1EA]/25 bg-[#161513]/75 text-[#F4F1EA] transition-colors hover:border-[#F4F1EA]/70 cursor-pointer disabled:opacity-40"
                     >
@@ -578,49 +605,54 @@ export function CaptureBooth({
                 </div>
               )}
 
-              {/* Crisp Editorial Countdown */}
+              {/* Joyful Countdown + Editorial Pose Cue */}
               {countdown !== null && (
-                <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-[#161513]/20">
+                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center bg-[#161513]/25">
                   <span
                     key={`${activeSlotIdx}-${countdown}`}
-                    className="animate-countdown-punch font-editorial text-[112px] leading-none text-[#FAF9F6] drop-shadow-[0_4px_16px_rgba(22,21,19,0.7)] sm:text-[152px] tabular-nums"
+                    className="animate-countdown-punch font-editorial text-[108px] leading-none text-[#FAF9F6] drop-shadow-[0_4px_16px_rgba(22,21,19,0.7)] sm:text-[148px] tabular-nums"
                   >
                     {countdown}
                   </span>
+                  {activePoseCue && (
+                    <span className="mt-2 rounded-[2px] bg-[#161513]/75 px-3 py-1 text-xs font-medium tracking-wide text-[#F4F1EA]">
+                      {activePoseCue}
+                    </span>
+                  )}
                 </div>
               )}
 
-              {/* Clean Camera Fallback / Upload Ready Overlay */}
+              {/* Camera Permission / Fallback Overlay */}
               {cameraStatus !== 'ready' && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#161513]/95 p-5 text-center text-[#F4F1EA]">
                   <Camera
-                    className="mb-2.5 h-6 w-6 text-[#6E6A63]"
+                    className="mb-2.5 h-6 w-6 text-[#A6A096]"
                     strokeWidth={1.5}
                   />
                   {isComplete ? (
                     <>
-                      <p className="font-editorial text-2xl text-[#F4F1EA] sm:text-3xl">
-                        Ready to Print
+                      <p className="font-editorial text-3xl text-[#F4F1EA]">
+                        Photos Ready
                       </p>
-                      <p className="mt-1.5 max-w-xs font-mono text-[11px] leading-relaxed text-[#A6A096]">
-                        All frames loaded. Continue to customize your strip.
+                      <p className="mt-1.5 max-w-xs text-xs leading-relaxed text-[#C4BEB4]">
+                        Your {finish.label} card is filled. Continue to customize and save.
                       </p>
                       <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
                         <button
                           type="button"
                           onClick={onProceedToDispenser}
-                          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[2px] border border-[#F4F1EA] bg-[#F4F1EA] px-4 py-2 font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-[#181715] cursor-pointer"
+                          className="inline-flex min-h-[42px] items-center gap-1.5 rounded-[3px] border border-[#F4F1EA] bg-[#F4F1EA] px-4 text-xs font-medium text-[#181715] cursor-pointer"
                         >
-                          <span>OPEN PRINT DESK</span>
+                          <span>Continue to Print</span>
                           <ArrowRight className="h-3.5 w-3.5" />
                         </button>
                         <button
                           type="button"
                           onClick={() => fileInputRef.current?.click()}
-                          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[2px] border border-[#F4F1EA]/30 px-3.5 py-2 font-mono text-[10px] uppercase tracking-[0.16em] text-[#F4F1EA] cursor-pointer"
+                          className="inline-flex min-h-[42px] items-center gap-1.5 rounded-[3px] border border-[#F4F1EA]/30 px-3.5 text-xs font-medium text-[#F4F1EA] cursor-pointer"
                         >
                           <Upload className="h-3.5 w-3.5" />
-                          <span>REPLACE</span>
+                          <span>Replace</span>
                         </button>
                       </div>
                     </>
@@ -631,9 +663,9 @@ export function CaptureBooth({
                           ? 'Connecting Camera…'
                           : 'Camera Unavailable'}
                       </p>
-                      <p className="mt-1.5 max-w-xs font-mono text-[11px] leading-relaxed text-[#A6A096]">
+                      <p className="mt-1.5 max-w-xs text-xs leading-relaxed text-[#C4BEB4]">
                         {cameraStatus === 'requesting'
-                          ? 'Allow camera permission in your browser, or upload photos below.'
+                          ? 'Approve camera access in your browser, or upload photos from your gallery.'
                           : errorMessage ?? 'Upload photos from your device instead.'}
                       </p>
                       <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
@@ -641,19 +673,19 @@ export function CaptureBooth({
                           <button
                             type="button"
                             onClick={retryCamera}
-                            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[2px] border border-[#F4F1EA]/30 px-3.5 py-2 font-mono text-[10px] uppercase tracking-[0.16em] text-[#F4F1EA] cursor-pointer"
+                            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-[3px] border border-[#F4F1EA]/30 px-3.5 text-xs font-medium text-[#F4F1EA] cursor-pointer"
                           >
                             <RefreshCw className="h-3.5 w-3.5" />
-                            <span>RETRY</span>
+                            <span>Retry</span>
                           </button>
                         )}
                         <button
                           type="button"
                           onClick={() => fileInputRef.current?.click()}
-                          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[2px] border border-[#F4F1EA] bg-[#F4F1EA] px-4 py-2 font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-[#181715] cursor-pointer"
+                          className="inline-flex min-h-[42px] items-center gap-1.5 rounded-[3px] border border-[#F4F1EA] bg-[#F4F1EA] px-4 text-xs font-medium text-[#181715] cursor-pointer"
                         >
                           <Upload className="h-3.5 w-3.5" />
-                          <span>UPLOAD PHOTOS</span>
+                          <span>Upload Photos</span>
                         </button>
                       </div>
                     </>
@@ -664,15 +696,21 @@ export function CaptureBooth({
           </div>
 
           {uploadError && (
-            <p className="border-t border-[#D9381E]/30 bg-[#D9381E]/10 px-4 py-1.5 text-center font-mono text-[10px] text-[#B8251E]">
+            <p className="border-t border-[#D9381E]/30 bg-[#D9381E]/10 px-4 py-1.5 text-center text-xs font-medium text-[#B8251E]">
               {uploadError}
             </p>
           )}
 
-          {/* MOBILE: Compact Filmstrip + Single-Row Tabbed Tray + Shutter Dock (< lg) */}
+          {/* MOBILE: Themed Mini Photocard Strip + Clean 2-Tab Bar + Shutter Dock (< lg) */}
           <div className="flex flex-shrink-0 flex-col border-t border-[#D6D0C4] bg-[#F4F1EA] lg:hidden">
-            {/* Compact Tappable Filmstrip */}
-            <div className="flex items-center justify-center gap-2 bg-[#EAE5DA] px-3 py-2">
+            {/* Mini Photocard Slots Styled in Your Chosen Paper Theme */}
+            <div
+              className="flex items-center justify-center gap-2 px-3 py-2"
+              style={{
+                backgroundColor: finish.paperHex,
+                borderBottom: `1px solid ${finish.photoBorderHex}`,
+              }}
+            >
               {layout.slots.map((slot) => {
                 const shot = shots[slot.index] ?? null;
                 const isTargeted = targetedRetakeIdx === slot.index;
@@ -686,36 +724,40 @@ export function CaptureBooth({
                     }
                     aria-label={
                       shot
-                        ? `Retake frame ${slot.index + 1}`
+                        ? `Retake shot ${slot.index + 1}`
                         : `Empty slot ${slot.index + 1}`
                     }
-                    className={`relative h-12 overflow-hidden rounded-[2px] border bg-[#161513] transition-colors ${
+                    className={`relative h-12 overflow-hidden rounded-[2px] border transition-colors ${
                       isTargeted
-                        ? 'border-[#D9381E] ring-1 ring-[#D9381E]'
+                        ? 'border-[#D9381E] ring-2 ring-[#D9381E]'
                         : isHighlighted
                           ? 'border-[#181715]'
-                          : 'border-[#D6D0C4]'
+                          : 'border-black/20'
                     } ${shot ? 'cursor-pointer' : 'cursor-default'}`}
                     style={{
                       width: isSquareAspect ? '48px' : '64px',
+                      backgroundColor: finish.isDark ? '#201F1C' : '#DFD9CB',
                     }}
                   >
                     {shot ? (
                       <>
                         <img
                           src={shot.stillUrl}
-                          alt={`Frame ${slot.label}`}
+                          alt={`Shot ${slot.index + 1}`}
                           className="h-full w-full object-cover"
                           style={{ filter: filterPreset.cssFilter }}
                         />
                         {isTargeted && (
-                          <span className="absolute inset-0 flex items-center justify-center bg-[#161513]/70 font-mono text-[8px] uppercase tracking-wider text-[#F4F1EA]">
-                            RETAKE
+                          <span className="absolute inset-0 flex items-center justify-center bg-[#161513]/75 text-[10px] font-medium text-[#F4F1EA]">
+                            Retake
                           </span>
                         )}
                       </>
                     ) : (
-                      <span className="flex h-full w-full items-center justify-center font-mono text-[10px] text-[#6E6A63] tabular-nums">
+                      <span
+                        className="flex h-full w-full items-center justify-center font-mono text-xs tabular-nums opacity-60"
+                        style={{ color: finish.inkHex }}
+                      >
                         0{slot.index + 1}
                       </span>
                     )}
@@ -724,47 +766,35 @@ export function CaptureBooth({
               })}
             </div>
 
-            {/* Compact 3-Tab Setting Switcher (Eliminates Multi-Row Mobile Clutter) */}
-            <div className="border-t border-[#D6D0C4] bg-[#F4F1EA]">
-              <div className="grid grid-cols-3 border-b border-[#D6D0C4]/70">
+            {/* Clean 2-Tab Strip: Film vs Timer */}
+            <div className="bg-[#F4F1EA]">
+              <div className="grid grid-cols-2 border-b border-[#D6D0C4]/80">
                 <button
                   type="button"
-                  onClick={() => setMobileTab('stock')}
-                  className={`py-2 font-mono text-[10px] uppercase tracking-[0.14em] transition-colors cursor-pointer ${
-                    mobileTab === 'stock'
-                      ? 'border-b-2 border-[#181715] font-semibold text-[#181715]'
-                      : 'text-[#6E6A63]'
+                  onClick={() => setMobileControlMode('film')}
+                  className={`py-2 text-xs font-medium cursor-pointer ${
+                    mobileControlMode === 'film'
+                      ? 'border-b-2 border-[#181715] text-[#181715]'
+                      : 'text-[#57534C]'
                   }`}
                 >
-                  {filterPreset.label}
+                  Film · {filterPreset.label}
                 </button>
                 <button
                   type="button"
-                  onClick={() => setMobileTab('layout')}
-                  className={`py-2 font-mono text-[10px] uppercase tracking-[0.14em] transition-colors cursor-pointer ${
-                    mobileTab === 'layout'
-                      ? 'border-b-2 border-[#181715] font-semibold text-[#181715]'
-                      : 'text-[#6E6A63]'
+                  onClick={() => setMobileControlMode('timer')}
+                  className={`py-2 text-xs font-medium cursor-pointer ${
+                    mobileControlMode === 'timer'
+                      ? 'border-b-2 border-[#181715] text-[#181715]'
+                      : 'text-[#57534C]'
                   }`}
                 >
-                  {layout.shortLabel}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMobileTab('timer')}
-                  className={`py-2 font-mono text-[10px] uppercase tracking-[0.14em] transition-colors cursor-pointer ${
-                    mobileTab === 'timer'
-                      ? 'border-b-2 border-[#181715] font-semibold text-[#181715]'
-                      : 'text-[#6E6A63]'
-                  }`}
-                >
-                  {activeTimerLabel}
+                  Timer · {timerMode === 0 ? 'Manual' : `${timerMode}s`}
                 </button>
               </div>
 
-              {/* Single Clean Option Strip for Active Mobile Tab */}
-              <div className="flex h-11 items-center gap-1.5 overflow-x-auto px-3 koma-scroll">
-                {mobileTab === 'stock' &&
+              <div className="flex h-12 items-center gap-1.5 overflow-x-auto px-3 koma-scroll">
+                {mobileControlMode === 'film' ? (
                   FILTER_ORDER.map((id) => {
                     const f = FILM_FILTERS[id];
                     const active = id === filterId;
@@ -773,39 +803,17 @@ export function CaptureBooth({
                         key={id}
                         type="button"
                         onClick={() => onFilterChange(id)}
-                        className={`flex-shrink-0 rounded-[2px] border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] cursor-pointer ${
+                        className={`min-h-[34px] flex-shrink-0 rounded-[3px] border px-3 text-xs font-medium cursor-pointer ${
                           active
                             ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
-                            : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#6E6A63]'
+                            : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#181715]'
                         }`}
                       >
                         {f.label}
                       </button>
                     );
-                  })}
-
-                {mobileTab === 'layout' &&
-                  LAYOUT_ORDER.map((id) => {
-                    const def = LAYOUTS[id];
-                    const active = id === layoutId;
-                    return (
-                      <button
-                        key={id}
-                        type="button"
-                        onClick={() => handleLayoutSelect(id)}
-                        disabled={isCapturing}
-                        className={`flex-shrink-0 rounded-[2px] border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] cursor-pointer disabled:opacity-45 ${
-                          active
-                            ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
-                            : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#6E6A63]'
-                        }`}
-                      >
-                        {def.shortLabel}
-                      </button>
-                    );
-                  })}
-
-                {mobileTab === 'timer' && (
+                  })
+                ) : (
                   <>
                     {TIMER_OPTIONS.map((opt) => {
                       const active = timerMode === opt.value;
@@ -815,10 +823,10 @@ export function CaptureBooth({
                           type="button"
                           onClick={() => setTimerMode(opt.value)}
                           disabled={isCapturing}
-                          className={`flex-shrink-0 rounded-[2px] border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] cursor-pointer disabled:opacity-45 ${
+                          className={`min-h-[34px] flex-shrink-0 rounded-[3px] border px-3.5 text-xs font-medium cursor-pointer disabled:opacity-45 ${
                             active
                               ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
-                              : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#6E6A63]'
+                              : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#181715]'
                           }`}
                         >
                           {opt.label}
@@ -829,25 +837,25 @@ export function CaptureBooth({
                       type="button"
                       onClick={() => setLiveBurstEnabled((v) => !v)}
                       disabled={isCapturing}
-                      className={`ml-auto inline-flex flex-shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] cursor-pointer ${
+                      className={`ml-auto inline-flex min-h-[34px] flex-shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium cursor-pointer ${
                         liveBurstEnabled
                           ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
-                          : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#6E6A63]'
+                          : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#57534C]'
                       }`}
                     >
                       <span
-                        className={`h-1.5 w-1.5 rounded-full ${
-                          liveBurstEnabled ? 'bg-[#D9381E]' : 'bg-[#6E6A63]/50'
+                        className={`h-2 w-2 rounded-full ${
+                          liveBurstEnabled ? 'bg-[#D9381E]' : 'bg-[#57534C]/40'
                         }`}
                       />
-                      <span>1.5S LIVE</span>
+                      <span>Live 1.5s</span>
                     </button>
                   </>
                 )}
               </div>
             </div>
 
-            {/* Thumb-Reachable Mobile Shutter Dock */}
+            {/* Thumb-Reachable Shutter Dock */}
             <div className="flex items-center justify-between border-t border-[#D6D0C4] bg-[#EAE5DA] px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
               <div className="w-24">
                 {filledCount > 0 ? (
@@ -859,20 +867,20 @@ export function CaptureBooth({
                       onClearAllShots();
                     }}
                     disabled={isCapturing}
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[2px] border border-[#D6D0C4] bg-[#F4F1EA] px-3 font-mono text-[10px] uppercase tracking-[0.14em] text-[#181715] cursor-pointer disabled:opacity-40"
+                    className="inline-flex min-h-[42px] items-center gap-1.5 rounded-[3px] border border-[#D6D0C4] bg-[#F4F1EA] px-3 text-xs font-medium text-[#181715] cursor-pointer disabled:opacity-40"
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
-                    <span>RESET</span>
+                    <span>Reset</span>
                   </button>
                 ) : (
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
                     disabled={isCapturing || isUploading}
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[2px] border border-[#D6D0C4] bg-[#F4F1EA] px-3 font-mono text-[10px] uppercase tracking-[0.14em] text-[#181715] cursor-pointer disabled:opacity-40"
+                    className="inline-flex min-h-[42px] items-center gap-1.5 rounded-[3px] border border-[#D6D0C4] bg-[#F4F1EA] px-3 text-xs font-medium text-[#181715] cursor-pointer disabled:opacity-40"
                   >
                     <Upload className="h-3.5 w-3.5" />
-                    <span>UPLOAD</span>
+                    <span>Upload</span>
                   </button>
                 )}
               </div>
@@ -903,46 +911,24 @@ export function CaptureBooth({
                     onProceedToDispenser();
                   }}
                   disabled={!isComplete || isCapturing}
-                  className={`tactile-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-[2px] border px-3.5 font-mono text-[10px] font-medium uppercase tracking-[0.15em] cursor-pointer disabled:cursor-not-allowed disabled:opacity-35 ${
+                  className={`tactile-btn inline-flex min-h-[42px] items-center gap-1.5 rounded-[3px] border px-3.5 text-xs font-medium cursor-pointer disabled:cursor-not-allowed disabled:opacity-35 ${
                     isComplete
                       ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
-                      : 'border-[#D6D0C4] bg-[#F4F1EA] text-[#6E6A63]'
+                      : 'border-[#D6D0C4] bg-[#F4F1EA] text-[#57534C]'
                   }`}
                 >
-                  <span>PRINT</span>
+                  <span>Print</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </button>
               </div>
             </div>
           </div>
 
-          {/* DESKTOP: Calm, Balanced Hardware Control Deck (lg+) */}
-          <div className="hidden flex-shrink-0 flex-col border-t border-[#D6D0C4] bg-[#EAE5DA] px-5 py-3.5 lg:flex">
-            {/* Row 1: Layout + Film Stocks cleanly aligned */}
+          {/* DESKTOP: Streamlined Shutter Bar (lg+) */}
+          <div className="hidden flex-shrink-0 flex-col border-t border-[#D6D0C4] bg-[#EAE5DA] px-6 py-3.5 lg:flex">
             <div className="flex items-center justify-between gap-4">
-              <div className="flex items-center gap-1">
-                {LAYOUT_ORDER.map((id) => {
-                  const def = LAYOUTS[id];
-                  const active = id === layoutId;
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => handleLayoutSelect(id)}
-                      disabled={isCapturing}
-                      className={`rounded-[2px] border px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] transition-colors cursor-pointer disabled:opacity-45 ${
-                        active
-                          ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
-                          : 'border-[#D6D0C4] bg-[#F4F1EA] text-[#6E6A63] hover:border-[#181715] hover:text-[#181715]'
-                      }`}
-                    >
-                      {def.shortLabel}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="flex items-center gap-1">
+              {/* Film Stock Quick Picker */}
+              <div className="flex items-center gap-1.5">
                 {FILTER_ORDER.map((id) => {
                   const f = FILM_FILTERS[id];
                   const active = id === filterId;
@@ -951,10 +937,10 @@ export function CaptureBooth({
                       key={id}
                       type="button"
                       onClick={() => onFilterChange(id)}
-                      className={`rounded-[2px] border px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] transition-colors cursor-pointer ${
+                      className={`min-h-[34px] rounded-[3px] border px-3 text-xs font-medium transition-colors cursor-pointer ${
                         active
                           ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
-                          : 'border-[#D6D0C4] bg-[#F4F1EA] text-[#6E6A63] hover:border-[#181715] hover:text-[#181715]'
+                          : 'border-[#D6D0C4] bg-[#F4F1EA] text-[#181715] hover:border-[#181715]'
                       }`}
                     >
                       {f.label}
@@ -962,12 +948,10 @@ export function CaptureBooth({
                   );
                 })}
               </div>
-            </div>
 
-            {/* Row 2: Timer + Physical Shutter + Clean Status Prompt */}
-            <div className="mt-3 flex items-center justify-between border-t border-[#D6D0C4] pt-3">
-              <div className="flex flex-1 items-center gap-2">
-                <div className="inline-flex overflow-hidden rounded-[2px] border border-[#D6D0C4] bg-[#F4F1EA]">
+              {/* Timer + Live Burst */}
+              <div className="flex items-center gap-2">
+                <div className="inline-flex overflow-hidden rounded-[3px] border border-[#D6D0C4] bg-[#F4F1EA]">
                   {TIMER_OPTIONS.map((opt) => {
                     const active = timerMode === opt.value;
                     return (
@@ -976,10 +960,10 @@ export function CaptureBooth({
                         type="button"
                         onClick={() => setTimerMode(opt.value)}
                         disabled={isCapturing}
-                        className={`px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] transition-colors cursor-pointer disabled:opacity-45 ${
+                        className={`min-h-[34px] px-3 text-xs font-medium transition-colors cursor-pointer disabled:opacity-45 ${
                           active
                             ? 'bg-[#181715] text-[#F4F1EA]'
-                            : 'text-[#6E6A63] hover:text-[#181715]'
+                            : 'text-[#57534C] hover:text-[#181715]'
                         }`}
                       >
                         {opt.label}
@@ -992,20 +976,29 @@ export function CaptureBooth({
                   type="button"
                   onClick={() => setLiveBurstEnabled((v) => !v)}
                   disabled={isCapturing}
-                  title="Capture a 1.5s Live Photo burst right before every snap"
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] transition-colors cursor-pointer disabled:opacity-45 ${
+                  title="Record a 1.5s Live Photo burst right before every snap"
+                  className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors cursor-pointer disabled:opacity-45 ${
                     liveBurstEnabled
                       ? 'border-[#181715] bg-[#F4F1EA] text-[#181715]'
-                      : 'border-[#D6D0C4] bg-transparent text-[#6E6A63]'
+                      : 'border-[#D6D0C4] bg-transparent text-[#57534C]'
                   }`}
                 >
                   <span
-                    className={`h-1.5 w-1.5 rounded-full ${
-                      liveBurstEnabled ? 'bg-[#D9381E]' : 'bg-[#6E6A63]/50'
+                    className={`h-2 w-2 rounded-full ${
+                      liveBurstEnabled ? 'bg-[#D9381E]' : 'bg-[#57534C]/40'
                     }`}
                   />
-                  <span>LIVE 1.5S</span>
+                  <span>Live 1.5s</span>
                 </button>
+              </div>
+            </div>
+
+            <div className="mt-3 flex items-center justify-between border-t border-[#D6D0C4] pt-3">
+              <div className="flex-1 text-xs text-[#57534C]">
+                Selected card:{' '}
+                <strong className="font-medium text-[#181715]">
+                  {finish.label} · {layout.shortLabel}
+                </strong>
               </div>
 
               <button
@@ -1026,95 +1019,120 @@ export function CaptureBooth({
                 </span>
               </button>
 
-              <div className="flex flex-1 justify-end">
-                <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#6E6A63]">
-                  {targetedRetakeIdx !== null
-                    ? `RETAKING FRAME 0${targetedRetakeIdx + 1}`
-                    : isCapturing
-                      ? 'CLICK SHUTTER TO STOP'
-                      : 'SPACE TO SNAP'}
-                </span>
+              <div className="flex flex-1 justify-end text-xs text-[#57534C]">
+                {targetedRetakeIdx !== null
+                  ? `Retaking shot ${targetedRetakeIdx + 1}`
+                  : isCapturing
+                    ? 'Press shutter to stop'
+                    : 'Press Space to snap'}
               </div>
             </div>
           </div>
         </section>
 
-        {/* RIGHT COLUMN (Desktop 32%): Uncluttered Contact Sheet */}
+        {/* RIGHT COLUMN (Desktop 32%): Live Photocard Contact Sheet in Chosen Paper Theme */}
         <aside className="hidden w-[32%] flex-col border-l border-[#D6D0C4] bg-[#EAE5DA] lg:flex lg:min-h-0">
           <div className="flex items-center justify-between border-b border-[#D6D0C4] px-5 py-3">
-            <h2 className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-[#181715]">
-              Contact Sheet
+            <h2 className="text-sm font-medium text-[#181715]">
+              Your Photocard
             </h2>
-            <span className="font-mono text-[11px] tracking-[0.16em] text-[#6E6A63] tabular-nums">
-              0{filledCount} / 0{layout.slotCount}
+            <span className="font-mono text-xs text-[#57534C] tabular-nums">
+              {filledCount} / {layout.slotCount}
             </span>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-5 koma-scroll">
+          <div className="flex flex-1 items-start justify-center overflow-y-auto p-5 koma-scroll">
+            {/* Styled Physical Photocard Preview Filling Live */}
             <div
-              className={
-                layoutId === 'grid-2x2'
-                  ? 'grid grid-cols-2 gap-3'
-                  : 'mx-auto flex max-w-[248px] flex-col gap-3'
-              }
+              className="strip-paper-lift w-full max-w-[260px] rounded-[2px] p-3.5 pb-5"
+              style={{
+                backgroundColor: finish.paperHex,
+                color: finish.inkHex,
+              }}
             >
-              {layout.slots.map((slot) => {
-                const shot = shots[slot.index] ?? null;
-                const isTargeted = targetedRetakeIdx === slot.index;
-                const isActive = activeSlotIdx === slot.index;
-                const isNext = !shot && nextEmptyIndex === slot.index;
+              <div
+                className={
+                  layoutId === 'grid-2x2'
+                    ? 'grid grid-cols-2 gap-2'
+                    : 'flex flex-col gap-2.5'
+                }
+              >
+                {layout.slots.map((slot) => {
+                  const shot = shots[slot.index] ?? null;
+                  const isTargeted = targetedRetakeIdx === slot.index;
+                  const isActive = activeSlotIdx === slot.index;
+                  const isNext = !shot && nextEmptyIndex === slot.index;
 
-                return (
-                  <div
-                    key={slot.index}
-                    className={`group relative overflow-hidden rounded-[2px] border bg-[#161513] transition-colors ${
-                      isTargeted || isActive
-                        ? 'border-[#D9381E] ring-1 ring-[#D9381E]'
-                        : isNext
-                          ? 'border-[#181715]'
-                          : 'border-[#D6D0C4]'
-                    }`}
-                    style={{
-                      aspectRatio: isSquareAspect ? '1 / 1' : '4 / 3',
-                    }}
-                  >
-                    {shot ? (
-                      <>
-                        <img
-                          src={shot.stillUrl}
-                          alt={`Frame ${slot.label}`}
-                          className="h-full w-full object-cover"
-                          style={{ filter: filterPreset.cssFilter }}
-                        />
+                  return (
+                    <div
+                      key={slot.index}
+                      className={`group relative overflow-hidden rounded-[2px] border transition-colors ${
+                        isTargeted || isActive
+                          ? 'border-[#D9381E] ring-2 ring-[#D9381E]'
+                          : isNext
+                            ? 'border-[#181715]'
+                            : ''
+                      }`}
+                      style={{
+                        aspectRatio: isSquareAspect ? '1 / 1' : '4 / 3',
+                        borderColor:
+                          isTargeted || isActive
+                            ? '#D9381E'
+                            : finish.photoBorderHex,
+                        backgroundColor: finish.isDark ? '#201F1C' : '#DFD9CB',
+                      }}
+                    >
+                      {shot ? (
+                        <>
+                          <img
+                            src={shot.stillUrl}
+                            alt={`Shot ${slot.index + 1}`}
+                            className="h-full w-full object-cover"
+                            style={{ filter: filterPreset.cssFilter }}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleSelectRetakeSlot(slot.index)}
+                            disabled={isCapturing}
+                            className={`absolute inset-0 flex flex-col items-center justify-center gap-1 bg-[#161513]/70 text-xs font-medium text-[#F4F1EA] transition-opacity cursor-pointer disabled:pointer-events-none ${
+                              isTargeted
+                                ? 'opacity-100'
+                                : 'opacity-0 group-hover:opacity-100 focus:opacity-100'
+                            }`}
+                          >
+                            <RotateCcw className="h-4 w-4" />
+                            <span>
+                              {isTargeted ? 'Press Shutter' : 'Retake'}
+                            </span>
+                          </button>
+                        </>
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center">
+                          <span
+                            className="font-editorial text-2xl opacity-35 tabular-nums"
+                            style={{ color: finish.inkHex }}
+                          >
+                            0{slot.index + 1}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
 
-                        <span className="pointer-events-none absolute top-2 left-2 rounded-[2px] bg-[#161513]/75 px-1.5 py-0.5 font-mono text-[9px] tracking-widest text-[#F4F1EA] tabular-nums">
-                          0{slot.index + 1}
-                        </span>
-
-                        <button
-                          type="button"
-                          onClick={() => handleSelectRetakeSlot(slot.index)}
-                          disabled={isCapturing}
-                          className={`absolute inset-0 flex flex-col items-center justify-center gap-1 bg-[#161513]/65 font-mono text-[10px] uppercase tracking-[0.16em] text-[#F4F1EA] transition-opacity cursor-pointer disabled:pointer-events-none ${
-                            isTargeted
-                              ? 'opacity-100'
-                              : 'opacity-0 group-hover:opacity-100 focus:opacity-100'
-                          }`}
-                        >
-                          <RotateCcw className="h-4 w-4" />
-                          <span>{isTargeted ? 'PRESS SHUTTER' : 'RETAKE'}</span>
-                        </button>
-                      </>
-                    ) : (
-                      <div className="flex h-full w-full items-center justify-center">
-                        <span className="font-editorial text-3xl text-[#F4F1EA]/25 tabular-nums">
-                          0{slot.index + 1}
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
+              <div
+                className="mt-3 border-t pt-2.5 text-center"
+                style={{
+                  borderColor: finish.isDark
+                    ? 'rgba(244,241,234,0.16)'
+                    : 'rgba(24,23,21,0.14)',
+                }}
+              >
+                <p className="font-editorial text-lg italic leading-none">
+                  Koma Booth
+                </p>
+              </div>
             </div>
           </div>
 
@@ -1128,11 +1146,10 @@ export function CaptureBooth({
                   onClearAllShots();
                 }}
                 disabled={isCapturing}
-                title="Retake all frames"
-                className="inline-flex h-11 items-center justify-center gap-1.5 rounded-[3px] border border-[#D6D0C4] bg-[#EAE5DA] px-3.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[#181715] transition-colors hover:border-[#181715] cursor-pointer disabled:opacity-40"
+                className="inline-flex h-11 items-center justify-center gap-1.5 rounded-[3px] border border-[#D6D0C4] bg-[#EAE5DA] px-3.5 text-xs font-medium text-[#181715] transition-colors hover:border-[#181715] cursor-pointer disabled:opacity-40"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
-                <span>RESET</span>
+                <span>Reset</span>
               </button>
             )}
 
@@ -1143,10 +1160,10 @@ export function CaptureBooth({
                 onProceedToDispenser();
               }}
               disabled={!isComplete || isCapturing}
-              className="tactile-btn flex h-11 flex-1 items-center justify-center gap-2 rounded-[3px] border border-[#181715] bg-[#181715] px-4 font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-[#F4F1EA] hover:bg-[#262421] cursor-pointer disabled:cursor-not-allowed disabled:opacity-35"
+              className="tactile-btn flex h-11 flex-1 items-center justify-center gap-2 rounded-[3px] border border-[#181715] bg-[#181715] px-4 text-sm font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer disabled:cursor-not-allowed disabled:opacity-35"
             >
-              <span>CONTINUE TO PRINT</span>
-              <ArrowRight className="h-3.5 w-3.5" />
+              <span>Continue to Print</span>
+              <ArrowRight className="h-4 w-4" />
             </button>
           </div>
         </aside>
