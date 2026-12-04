@@ -1,5 +1,4 @@
 import {
-  ArrowRight,
   Camera,
   CameraOff,
   FlipHorizontal2,
@@ -597,8 +596,8 @@ export function CardStudio({
               onClick={onStartShooting}
               className="group tactile-btn flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full border border-[#181715] bg-[#181715] px-6 text-sm font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer"
             >
+              <Camera className="h-4 w-4" strokeWidth={1.75} />
               <span>Start Taking Photos</span>
-              <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
             </button>
           </div>
         </section>
@@ -653,8 +652,8 @@ export function CardStudio({
               onClick={onStartShooting}
               className="group tactile-btn inline-flex min-h-[48px] flex-shrink-0 items-center gap-2.5 rounded-full border border-[#181715] bg-[#181715] px-7 text-sm font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer"
             >
+              <Camera className="h-4 w-4" strokeWidth={1.75} />
               <span>Start Taking Photos</span>
-              <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
             </button>
           </div>
         </aside>

@@ -1,7 +1,7 @@
 import {
-  ArrowRight,
   Camera,
   FlipHorizontal2,
+  Printer,
   RefreshCw,
   RotateCcw,
   SmilePlus,
@@ -712,8 +712,8 @@ export function CaptureBooth({
                             onClick={onProceedToDispenser}
                             className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-[#F4F1EA] bg-[#F4F1EA] px-5 text-xs font-medium text-[#181715] cursor-pointer"
                           >
+                            <Printer className="h-3.5 w-3.5" strokeWidth={1.75} />
                             <span>Continue to Print</span>
-                            <ArrowRight className="h-3.5 w-3.5" />
                           </button>
                           <button
                             type="button"
@@ -1186,8 +1186,8 @@ export function CaptureBooth({
                       : 'border-[#D6D0C4] bg-[#F4F1EA] text-[#57534C]'
                   }`}
                 >
+                  <Printer className="h-3.5 w-3.5" strokeWidth={1.75} />
                   <span>Print</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
                 </button>
               </div>
             </div>
@@ -1472,8 +1472,8 @@ export function CaptureBooth({
               disabled={!isComplete || isCapturing}
               className="group tactile-btn flex h-11 flex-1 items-center justify-center gap-2 rounded-full border border-[#181715] bg-[#181715] px-5 text-sm font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer disabled:cursor-not-allowed disabled:opacity-35"
             >
+              <Printer className="h-4 w-4" strokeWidth={1.75} />
               <span>Continue to Print</span>
-              <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
             </button>
           </div>
         </aside>
