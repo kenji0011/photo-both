@@ -181,12 +181,12 @@ export function HeritageShowcase() {
       </div>
 
       {/* Focused Editorial Era Card with Unified Sliding Pill Switcher & Prev/Next Controls */}
-      <div className="mt-5 rounded-2xl border border-[#D6D0C4] bg-[#F4F1EA] p-5 shadow-[0_2px_0_rgba(24,23,21,0.06)] sm:p-6">
-        {/* Top Row: Era Sliding Pill Switcher + Quiet Location/Frame Pill */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#D6D0C4]/80 pb-4">
+      <div className="mt-5 rounded-2xl border border-[#D6D0C4] bg-[#F4F1EA] p-4 shadow-[0_2px_0_rgba(24,23,21,0.06)] sm:p-6">
+        {/* Top Row: Era Sliding Pill Switcher + Location Pill (consistent single row on mobile & desktop) */}
+        <div className="flex items-center justify-between gap-2 border-b border-[#D6D0C4]/80 pb-3.5 sm:gap-3 sm:pb-4">
           <div
             ref={eraTrackRef}
-            className="relative inline-flex items-center rounded-full border border-[#D6D0C4] bg-[#EAE5DA] p-1"
+            className="relative inline-flex flex-shrink-0 items-center rounded-full border border-[#D6D0C4] bg-[#EAE5DA] p-0.5 sm:p-1"
           >
             <SlidingPill rect={eraPillRect} className="bg-[#181715]" />
             {HERITAGE_ERAS.map((era, idx) => {
@@ -197,7 +197,7 @@ export function HeritageShowcase() {
                   type="button"
                   data-pill-key={era.id}
                   onClick={() => handleSelect(idx)}
-                  className={`relative z-10 min-h-[30px] rounded-full px-3 text-xs font-medium transition-colors duration-200 cursor-pointer sm:px-3.5 ${
+                  className={`relative z-10 min-h-[28px] whitespace-nowrap rounded-full px-2 text-[11px] font-medium transition-colors duration-200 cursor-pointer sm:min-h-[30px] sm:px-3.5 sm:text-xs ${
                     active
                       ? 'text-[#F4F1EA]'
                       : 'text-[#57534C] hover:text-[#181715]'
@@ -209,17 +209,12 @@ export function HeritageShowcase() {
             })}
           </div>
 
-          <div
-            key={`meta-${current.id}`}
-            className="animate-panel-swap inline-flex items-center gap-2"
+          <span
+            key={`place-${current.id}`}
+            className="animate-panel-swap inline-flex flex-shrink-0 items-center whitespace-nowrap rounded-full border border-[#D6D0C4] bg-[#EAE5DA]/80 px-2.5 py-1 text-[11px] font-medium text-[#181715] sm:px-3 sm:text-xs"
           >
-            <span className="inline-flex items-center rounded-full border border-[#D6D0C4] bg-[#EAE5DA]/80 px-3 py-1 text-xs font-medium text-[#181715]">
-              {current.city}
-            </span>
-            <span className="inline-flex items-center rounded-full border border-[#D6D0C4] bg-[#FAF9F6] px-2.5 py-1 font-mono text-[11px] font-medium text-[#57534C]">
-              {current.frameCode}
-            </span>
-          </div>
+            {current.city}
+          </span>
         </div>
 
         {/* Bottom Editorial Copy + Prev/Next Round Pills */}
