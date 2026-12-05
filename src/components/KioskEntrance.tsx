@@ -73,140 +73,142 @@ export function KioskEntrance({
 
   return (
     <div className="relative flex min-h-[100dvh] w-full flex-col bg-[#F4F1EA] text-[#181715]">
-      {/* Sticky Editorial Masthead + Desktop Categories + Mobile Smooth Hamburger Dropdown */}
-      <header className="sticky top-0 z-30 border-b border-[#D6D0C4] bg-[#F4F1EA]">
-        <div className="mx-auto grid h-13 w-full max-w-5xl grid-cols-[1fr_auto] items-center gap-3 px-4 sm:h-14 sm:px-8 md:grid-cols-[1fr_auto_1fr]">
-          {/* Left: Brand Wordmark (scrolls smoothly to top) */}
-          <div className="justify-self-start">
-            <button
-              type="button"
-              onClick={() => {
-                setMobileMenuOpen(false);
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
-              className="whitespace-nowrap font-editorial text-2xl leading-none text-[#181715] transition-opacity hover:opacity-70 cursor-pointer"
-            >
-              KOMA <span className="italic">Booth</span>
-            </button>
-          </div>
-
-          {/* Center (Desktop md+): Curated Editorial Categories */}
-          <nav
-            aria-label="Primary navigation"
-            className="hidden items-center justify-self-center gap-6 md:inline-flex"
-          >
-            {HEADER_NAV_ITEMS.map((item) => (
-              <a
-                key={item.id}
-                href={INFO_PAGES[item.id].hash}
-                onClick={(e) => {
-                  e.preventDefault();
-                  playToggleClick(false);
-                  onOpenInfoPage(item.id);
+      {/* Floating Pill Sticky Masthead (Desktop & Mobile) */}
+      <header className="pointer-events-none sticky top-0 z-30 px-3 pt-3 sm:px-6 sm:pt-4">
+        <div className="pointer-events-auto relative mx-auto w-full max-w-4xl">
+          <div className="grid h-13 w-full grid-cols-[1fr_auto] items-center gap-3 rounded-full border border-[#D6D0C4] bg-[#F4F1EA]/92 px-4 shadow-[0_10px_28px_-14px_rgba(24,23,21,0.22)] backdrop-blur-md sm:h-14 sm:px-5 md:grid-cols-[1fr_auto_1fr]">
+            {/* Left: Brand Wordmark (scrolls smoothly to top) */}
+            <div className="justify-self-start pl-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
-                className="whitespace-nowrap text-xs font-medium text-[#57534C] transition-colors hover:text-[#181715] cursor-pointer lg:text-[13px]"
+                className="whitespace-nowrap font-editorial text-xl leading-none text-[#181715] transition-opacity hover:opacity-70 cursor-pointer sm:text-2xl"
               >
-                {item.label}
-              </a>
-            ))}
-          </nav>
+                KOMA <span className="italic">Booth</span>
+              </button>
+            </div>
 
-          {/* Right: Direct Booth Launch + Mobile Hamburger Trigger */}
-          <div className="flex items-center gap-2 justify-self-end">
-            <button
-              type="button"
-              onClick={() => {
-                setMobileMenuOpen(false);
-                playToggleClick(false);
-                onEnter();
-              }}
-              className="tactile-btn inline-flex min-h-[34px] items-center gap-1.5 whitespace-nowrap rounded-full border border-[#181715] bg-[#181715] px-3.5 text-xs font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer sm:min-h-[36px] sm:px-4"
-            >
-              <Camera className="h-3.5 w-3.5" strokeWidth={1.75} />
-              <span>Open Booth</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                playToggleClick(false);
-                setMobileMenuOpen((open) => !open);
-              }}
-              aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
-              aria-expanded={mobileMenuOpen}
-              aria-controls="mobile-landing-nav"
-              className={`inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border transition-colors duration-200 cursor-pointer md:hidden ${
-                mobileMenuOpen
-                  ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
-                  : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#181715]'
-              }`}
-            >
-              <span
-                aria-hidden="true"
-                className="relative flex h-3.5 w-4 flex-col items-center justify-center"
-              >
-                <span
-                  className={`absolute h-[1.5px] w-4 rounded-full bg-current transition-transform duration-250 ease-out ${
-                    mobileMenuOpen ? 'rotate-45' : '-translate-y-[4.5px]'
-                  }`}
-                />
-                <span
-                  className={`absolute h-[1.5px] w-4 rounded-full bg-current transition-opacity duration-200 ${
-                    mobileMenuOpen ? 'opacity-0' : 'opacity-100'
-                  }`}
-                />
-                <span
-                  className={`absolute h-[1.5px] w-4 rounded-full bg-current transition-transform duration-250 ease-out ${
-                    mobileMenuOpen ? '-rotate-45' : 'translate-y-[4.5px]'
-                  }`}
-                />
-              </span>
-            </button>
-          </div>
-        </div>
-
-        {/* Mobile Smooth Animated Dropdown Overlay (< md) */}
-        <div
-          id="mobile-landing-nav"
-          className={`drawer-collapse absolute inset-x-0 top-full z-30 border-b bg-[#F4F1EA] md:hidden ${
-            mobileMenuOpen
-              ? 'is-open border-[#D6D0C4]'
-              : 'pointer-events-none border-transparent'
-          }`}
-        >
-          <div className="drawer-collapse-inner">
+            {/* Center (Desktop md+): Curated Editorial Categories */}
             <nav
-              aria-label="Mobile navigation"
-              className="mx-auto max-w-5xl divide-y divide-[#D6D0C4]/75 px-4 py-2"
+              aria-label="Primary navigation"
+              className="hidden items-center justify-self-center gap-6 md:inline-flex"
             >
-              {HEADER_NAV_ITEMS.map((item, idx) => (
+              {HEADER_NAV_ITEMS.map((item) => (
                 <a
                   key={item.id}
                   href={INFO_PAGES[item.id].hash}
                   onClick={(e) => {
                     e.preventDefault();
                     playToggleClick(false);
-                    setMobileMenuOpen(false);
                     onOpenInfoPage(item.id);
                   }}
-                  className="block py-3 transition-all duration-250 ease-out active:opacity-70"
-                  style={{
-                    opacity: mobileMenuOpen ? 1 : 0,
-                    transform: mobileMenuOpen
-                      ? 'translateY(0px)'
-                      : 'translateY(-6px)',
-                    transitionDelay: mobileMenuOpen ? `${idx * 35}ms` : '0ms',
-                  }}
+                  className="whitespace-nowrap text-xs font-medium text-[#57534C] transition-colors hover:text-[#181715] cursor-pointer lg:text-[13px]"
                 >
-                  <div className="text-sm font-medium text-[#181715]">
-                    {item.label}
-                  </div>
-                  <div className="text-[11px] text-[#57534C]">
-                    {item.subtitle}
-                  </div>
+                  {item.label}
                 </a>
               ))}
             </nav>
+
+            {/* Right: Direct Booth Launch + Mobile Hamburger Trigger */}
+            <div className="flex items-center gap-1.5 justify-self-end sm:gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  playToggleClick(false);
+                  onEnter();
+                }}
+                className="tactile-btn inline-flex min-h-[34px] items-center gap-1.5 whitespace-nowrap rounded-full border border-[#181715] bg-[#181715] px-3.5 text-xs font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer sm:min-h-[36px] sm:px-4"
+              >
+                <Camera className="h-3.5 w-3.5" strokeWidth={1.75} />
+                <span>Open Booth</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  playToggleClick(false);
+                  setMobileMenuOpen((open) => !open);
+                }}
+                aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
+                aria-expanded={mobileMenuOpen}
+                aria-controls="mobile-landing-nav"
+                className={`inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border transition-colors duration-200 cursor-pointer md:hidden ${
+                  mobileMenuOpen
+                    ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
+                    : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#181715]'
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  className="relative flex h-3.5 w-4 flex-col items-center justify-center"
+                >
+                  <span
+                    className={`absolute h-[1.5px] w-4 rounded-full bg-current transition-transform duration-250 ease-out ${
+                      mobileMenuOpen ? 'rotate-45' : '-translate-y-[4.5px]'
+                    }`}
+                  />
+                  <span
+                    className={`absolute h-[1.5px] w-4 rounded-full bg-current transition-opacity duration-200 ${
+                      mobileMenuOpen ? 'opacity-0' : 'opacity-100'
+                    }`}
+                  />
+                  <span
+                    className={`absolute h-[1.5px] w-4 rounded-full bg-current transition-transform duration-250 ease-out ${
+                      mobileMenuOpen ? '-rotate-45' : 'translate-y-[4.5px]'
+                    }`}
+                  />
+                </span>
+              </button>
+            </div>
+          </div>
+
+          {/* Mobile Smooth Animated Floating Dropdown Card (< md) */}
+          <div
+            id="mobile-landing-nav"
+            className={`drawer-collapse absolute inset-x-0 top-full z-30 mt-2 overflow-hidden rounded-[22px] border bg-[#F4F1EA]/96 shadow-[0_16px_36px_-14px_rgba(24,23,21,0.25)] backdrop-blur-md md:hidden ${
+              mobileMenuOpen
+                ? 'is-open border-[#D6D0C4]'
+                : 'pointer-events-none border-transparent shadow-none'
+            }`}
+          >
+            <div className="drawer-collapse-inner">
+              <nav
+                aria-label="Mobile navigation"
+                className="divide-y divide-[#D6D0C4]/75 px-5 py-1.5"
+              >
+                {HEADER_NAV_ITEMS.map((item, idx) => (
+                  <a
+                    key={item.id}
+                    href={INFO_PAGES[item.id].hash}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      playToggleClick(false);
+                      setMobileMenuOpen(false);
+                      onOpenInfoPage(item.id);
+                    }}
+                    className="block py-3 transition-all duration-250 ease-out active:opacity-70"
+                    style={{
+                      opacity: mobileMenuOpen ? 1 : 0,
+                      transform: mobileMenuOpen
+                        ? 'translateY(0px)'
+                        : 'translateY(-6px)',
+                      transitionDelay: mobileMenuOpen ? `${idx * 35}ms` : '0ms',
+                    }}
+                  >
+                    <div className="text-sm font-medium text-[#181715]">
+                      {item.label}
+                    </div>
+                    <div className="text-[11px] text-[#57534C]">
+                      {item.subtitle}
+                    </div>
+                  </a>
+                ))}
+              </nav>
+            </div>
           </div>
         </div>
       </header>
@@ -215,7 +217,7 @@ export function KioskEntrance({
       <div
         aria-hidden="true"
         onClick={() => setMobileMenuOpen(false)}
-        className={`fixed inset-x-0 top-13 bottom-0 z-20 bg-[#161513]/25 transition-opacity duration-250 md:hidden ${
+        className={`fixed inset-0 z-20 bg-[#161513]/25 transition-opacity duration-250 md:hidden ${
           mobileMenuOpen
             ? 'pointer-events-auto opacity-100'
             : 'pointer-events-none opacity-0'
