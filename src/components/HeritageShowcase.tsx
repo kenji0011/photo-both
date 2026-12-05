@@ -67,24 +67,72 @@ const HERITAGE_ERAS: HeritageEra[] = [
   },
 ];
 
+const ERA_COUNT = HERITAGE_ERAS.length;
+const VISIBLE_OFFSETS = [-2, -1, 0, 1, 2] as const;
+
+function modIndex(n: number, len: number): number {
+  return ((n % len) + len) % len;
+}
+
 /**
- * Interactive visual 35mm filmstrip storytelling block for the Origin & Craft section.
- * Keeps copy concise and pairs each historical milestone with an era-graded photographic frame.
+ * Computes the 3D cylindrical filmstrip transform, depth, and fade for each
+ * frame relative to the center spotlight slot.
+ */
+function getFilmCellStyle(offset: number): React.CSSProperties {
+  if (offset === 0) {
+    return {
+      transform: 'translate3d(-50%, -50%, 48px) rotateY(0deg) scale(1.04)',
+      opacity: 1,
+      zIndex: 30,
+    };
+  }
+  const sign = offset > 0 ? 1 : -1;
+  const abs = Math.abs(offset);
+  if (abs === 1) {
+    return {
+      transform: `translate3d(calc(-50% + ${sign * 96}%), -50%, -38px) rotateY(${-sign * 24}deg) scale(0.89)`,
+      opacity: 0.72,
+      zIndex: 20,
+    };
+  }
+  return {
+    transform: `translate3d(calc(-50% + ${sign * 182}%), -50%, -115px) rotateY(${-sign * 42}deg) scale(0.75)`,
+    opacity: 0.2,
+    zIndex: 10,
+  };
+}
+
+/**
+ * Interactive 3D looping 35mm filmstrip storytelling block for the Origin & Craft section.
+ * Adjacent film cells curve away in 3D perspective and fade softly into the paper background,
+ * while the active center frame sits in a warm darkroom spotlight.
  */
 export function HeritageShowcase() {
-  const [activeIdx, setActiveIdx] = useState(3);
+  // Monotonic virtual index powers seamless infinite looping without jump-back
+  const [virtualIdx, setVirtualIdx] = useState(3);
+  const [spotlightPulse, setSpotlightPulse] = useState(0);
+  const activeIdx = modIndex(virtualIdx, ERA_COUNT);
   const current = HERITAGE_ERAS[activeIdx];
   const eraTrackRef = useRef<HTMLDivElement | null>(null);
   const eraPillRect = useSlidingIndicator(eraTrackRef, current.id);
+  const swipeStartXRef = useRef<number | null>(null);
 
-  const handleSelect = (idx: number) => {
+  const stepBy = (delta: number) => {
+    if (delta === 0) return;
     playToggleClick(false);
-    setActiveIdx(idx);
+    setVirtualIdx((prev) => prev + delta);
+    setSpotlightPulse((p) => p + 1);
+  };
+
+  const handleSelectEraIndex = (targetIdx: number) => {
+    let diff = modIndex(targetIdx - activeIdx, ERA_COUNT);
+    if (diff > ERA_COUNT / 2) diff -= ERA_COUNT;
+    stepBy(diff);
   };
 
   return (
     <div className="mx-auto w-full max-w-5xl px-6 lg:px-8">
-      {/* Top Concise Editorial Header + Interactive Era Pills */}
+      {/* Top Concise Editorial Header */}
       <div className="grid grid-cols-1 items-end gap-6 lg:grid-cols-12 lg:gap-10">
         <div className="lg:col-span-6">
           <p className="font-mono text-xs uppercase tracking-[0.16em] text-[#57534C]">
@@ -97,7 +145,8 @@ export function HeritageShowcase() {
 
         <div className="lg:col-span-6">
           <p className="text-[15px] leading-relaxed text-[#57534C]">
-            In Japanese, <strong className="font-medium text-[#181715]">koma (コマ)</strong>{' '}
+            In Japanese,{' '}
+            <strong className="font-medium text-[#181715]">koma (コマ)</strong>{' '}
             means one frame on a roll of film. Tap any frame on the strip below
             to trace a century of self-portrait booths—rebuilt locally in your
             browser.
@@ -105,50 +154,133 @@ export function HeritageShowcase() {
         </div>
       </div>
 
-      {/* Authentic 35mm Darkroom Filmstrip Visual Gallery */}
-      <div className="mt-8 rounded-[6px] border border-[#181715] bg-[#161513] p-3 text-[#F4F1EA] shadow-[0_14px_32px_-12px_rgba(24,23,21,0.3)] sm:p-4">
-        {/* Top 35mm Sprocket Perforation Track */}
+      {/* 3D Curved Looping 35mm Filmstrip with Faded Edges & Center Spotlight */}
+      <div
+        className="relative mt-8 overflow-hidden py-6 sm:py-9"
+        onPointerDown={(e) => {
+          swipeStartXRef.current = e.clientX;
+        }}
+        onPointerUp={(e) => {
+          if (swipeStartXRef.current === null) return;
+          const dx = e.clientX - swipeStartXRef.current;
+          swipeStartXRef.current = null;
+          if (Math.abs(dx) > 42) {
+            stepBy(dx < 0 ? 1 : -1);
+          }
+        }}
+        onPointerCancel={() => {
+          swipeStartXRef.current = null;
+        }}
+        style={{
+          maskImage:
+            'linear-gradient(90deg, transparent 0%, rgba(0,0,0,0.88) 12%, black 22%, black 78%, rgba(0,0,0,0.88) 88%, transparent 100%)',
+          WebkitMaskImage:
+            'linear-gradient(90deg, transparent 0%, rgba(0,0,0,0.88) 12%, black 22%, black 78%, rgba(0,0,0,0.88) 88%, transparent 100%)',
+          touchAction: 'pan-y',
+        }}
+      >
+        {/* Warm Darkroom Projector Spotlight Cone Behind Active Center Frame */}
         <div
+          key={spotlightPulse}
           aria-hidden="true"
-          className="mb-3 flex items-center justify-between gap-2 px-1"
-        >
-          {Array.from({ length: 16 }).map((_, i) => (
-            <span
-              key={i}
-              className="h-2.5 flex-1 rounded-[2px] bg-[#EAE5DA]/20"
-            />
-          ))}
-        </div>
+          className="pointer-events-none absolute top-1/2 left-1/2 h-[320px] w-[360px] -translate-x-1/2 -translate-y-1/2 rounded-full transition-opacity duration-500 sm:h-[360px] sm:w-[440px]"
+          style={{
+            background:
+              'radial-gradient(ellipse at center, rgba(229, 196, 120, 0.34) 0%, rgba(229, 196, 120, 0.12) 44%, transparent 72%)',
+          }}
+        />
 
-        {/* 4 Interactive Era Film Frames */}
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
-          {HERITAGE_ERAS.map((era, idx) => {
-            const isSelected = idx === activeIdx;
+        {/* 3D Perspective Stage */}
+        <div
+          className="relative mx-auto h-[270px] w-full sm:h-[310px]"
+          style={{
+            perspective: '1150px',
+            transformStyle: 'preserve-3d',
+          }}
+        >
+          {VISIBLE_OFFSETS.map((offset) => {
+            const vSlot = virtualIdx + offset;
+            const era = HERITAGE_ERAS[modIndex(vSlot, ERA_COUNT)];
+            const isCenter = offset === 0;
+            const isFar = Math.abs(offset) >= 2;
+
             return (
               <button
-                key={era.id}
+                key={vSlot}
                 type="button"
-                onClick={() => handleSelect(idx)}
-                className={`group relative overflow-hidden rounded-[2px] border text-left transition-all duration-200 cursor-pointer ${
-                  isSelected
-                    ? 'border-[#E5C478] ring-1 ring-[#E5C478]/80'
-                    : 'border-[#F4F1EA]/15 opacity-70 hover:opacity-100 hover:border-[#F4F1EA]/40'
+                onClick={() => {
+                  if (offset !== 0) stepBy(offset);
+                }}
+                aria-label={`${era.year} ${era.city} — ${era.headline}`}
+                aria-current={isCenter ? 'true' : undefined}
+                tabIndex={isFar ? -1 : 0}
+                className={`group absolute top-1/2 left-1/2 w-[256px] select-none rounded-[5px] bg-[#161513] px-2.5 py-2.5 text-left text-[#F4F1EA] transition-[transform,opacity,box-shadow,border-color,filter] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:w-[310px] sm:px-3 sm:py-3 ${
+                  isCenter
+                    ? 'cursor-default border border-[#E5C478]/85 shadow-[0_24px_48px_-14px_rgba(22,21,19,0.56),0_0_32px_-8px_rgba(229,196,120,0.45)]'
+                    : isFar
+                      ? 'pointer-events-none border border-[#181715]'
+                      : 'cursor-pointer border border-[#F4F1EA]/12 shadow-[0_14px_28px_-12px_rgba(22,21,19,0.4)] hover:opacity-95'
                 }`}
+                style={{
+                  ...getFilmCellStyle(offset),
+                  backfaceVisibility: 'hidden',
+                }}
               >
-                <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#0E0D0C]">
+                {/* Top 35mm Sprocket Perforation Track */}
+                <div
+                  aria-hidden="true"
+                  className="mb-2 flex items-center justify-between gap-2 px-0.5"
+                >
+                  {Array.from({ length: 6 }).map((_, i) => (
+                    <span
+                      key={i}
+                      className={`h-2 flex-1 rounded-[1.5px] transition-colors duration-300 ${
+                        isCenter ? 'bg-[#EAE5DA]/30' : 'bg-[#EAE5DA]/16'
+                      }`}
+                    />
+                  ))}
+                </div>
+
+                {/* Inner Film Gate Frame */}
+                <div
+                  className={`relative aspect-[4/3] w-full overflow-hidden rounded-[2px] border bg-[#0E0D0C] transition-colors duration-300 ${
+                    isCenter
+                      ? 'border-[#E5C478]/75'
+                      : 'border-[#F4F1EA]/15'
+                  }`}
+                >
                   <img
                     src={era.photo}
                     alt={`${era.year} ${era.city} — ${era.headline}`}
-                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
+                    draggable={false}
+                    className={`h-full w-full object-cover transition-all duration-500 ${
+                      isCenter
+                        ? 'brightness-105'
+                        : 'brightness-75 saturate-75 group-hover:brightness-90'
+                    }`}
                     style={{ filter: era.cssFilter }}
                   />
-                  {/* Subtle amber negative frame code */}
+
+                  {/* Subtle warm top spotlight sheen on active frame */}
+                  {isCenter && (
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0"
+                      style={{
+                        background:
+                          'radial-gradient(circle at 50% 18%, rgba(255, 244, 214, 0.16) 0%, transparent 62%)',
+                      }}
+                    />
+                  )}
+
+                  {/* Amber Negative Frame Code */}
                   <span className="pointer-events-none absolute top-1.5 left-2 font-mono text-[9px] font-medium tracking-widest text-[#E5C478] drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]">
                     {era.frameCode}
                   </span>
                 </div>
 
-                <div className="flex items-center justify-between bg-[#1D1B19] px-2.5 py-2">
+                {/* Film Margin Caption Bar */}
+                <div className="mt-2 flex items-center justify-between px-0.5">
                   <div>
                     <div className="font-mono text-[10px] font-semibold tracking-[0.12em] text-[#E5C478]">
                       {era.year}
@@ -157,32 +289,34 @@ export function HeritageShowcase() {
                       {era.city}
                     </div>
                   </div>
-                  <span className="hidden font-mono text-[9px] uppercase tracking-wider text-[#A6A096] sm:inline">
+                  <span className="font-mono text-[9px] uppercase tracking-wider text-[#A6A096]">
                     {era.stockLabel}
                   </span>
+                </div>
+
+                {/* Bottom 35mm Sprocket Perforation Track */}
+                <div
+                  aria-hidden="true"
+                  className="mt-2 flex items-center justify-between gap-2 px-0.5"
+                >
+                  {Array.from({ length: 6 }).map((_, i) => (
+                    <span
+                      key={i}
+                      className={`h-2 flex-1 rounded-[1.5px] transition-colors duration-300 ${
+                        isCenter ? 'bg-[#EAE5DA]/30' : 'bg-[#EAE5DA]/16'
+                      }`}
+                    />
+                  ))}
                 </div>
               </button>
             );
           })}
         </div>
-
-        {/* Bottom 35mm Sprocket Perforation Track */}
-        <div
-          aria-hidden="true"
-          className="mt-3 flex items-center justify-between gap-2 px-1"
-        >
-          {Array.from({ length: 16 }).map((_, i) => (
-            <span
-              key={i}
-              className="h-2.5 flex-1 rounded-[2px] bg-[#EAE5DA]/20"
-            />
-          ))}
-        </div>
       </div>
 
       {/* Focused Editorial Era Card with Unified Sliding Pill Switcher & Prev/Next Controls */}
-      <div className="mt-5 rounded-2xl border border-[#D6D0C4] bg-[#F4F1EA] p-4 shadow-[0_2px_0_rgba(24,23,21,0.06)] sm:p-6">
-        {/* Top Row: Era Sliding Pill Switcher + Location Pill (consistent single row on mobile & desktop) */}
+      <div className="mt-4 rounded-2xl border border-[#D6D0C4] bg-[#F4F1EA] p-4 shadow-[0_2px_0_rgba(24,23,21,0.06)] sm:p-6">
+        {/* Top Row: Era Sliding Pill Switcher + Location Pill */}
         <div className="flex items-center justify-between gap-2 border-b border-[#D6D0C4]/80 pb-3.5 sm:gap-3 sm:pb-4">
           <div
             ref={eraTrackRef}
@@ -196,7 +330,7 @@ export function HeritageShowcase() {
                   key={era.id}
                   type="button"
                   data-pill-key={era.id}
-                  onClick={() => handleSelect(idx)}
+                  onClick={() => handleSelectEraIndex(idx)}
                   className={`relative z-10 min-h-[28px] whitespace-nowrap rounded-full px-2 text-[11px] font-medium transition-colors duration-200 cursor-pointer sm:min-h-[30px] sm:px-3.5 sm:text-xs ${
                     active
                       ? 'text-[#F4F1EA]'
@@ -231,11 +365,7 @@ export function HeritageShowcase() {
           <div className="flex items-center gap-2 self-end sm:self-auto">
             <button
               type="button"
-              onClick={() =>
-                handleSelect(
-                  (activeIdx - 1 + HERITAGE_ERAS.length) % HERITAGE_ERAS.length,
-                )
-              }
+              onClick={() => stepBy(-1)}
               aria-label="Previous era"
               className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#D6D0C4] bg-[#EAE5DA] text-[#181715] transition-all duration-150 hover:border-[#181715] active:scale-95 cursor-pointer"
             >
@@ -243,9 +373,7 @@ export function HeritageShowcase() {
             </button>
             <button
               type="button"
-              onClick={() =>
-                handleSelect((activeIdx + 1) % HERITAGE_ERAS.length)
-              }
+              onClick={() => stepBy(1)}
               aria-label="Next era"
               className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#181715] bg-[#181715] text-[#F4F1EA] transition-all duration-150 hover:bg-[#262421] active:scale-95 cursor-pointer"
             >
