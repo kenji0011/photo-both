@@ -368,9 +368,9 @@ export function PrintDispenser({
   const [playLive, setPlayLive] = useState(liveAvailable);
   const [playbackStep, setPlaybackStep] = useState(0);
 
-  const [activeExport, setActiveExport] = useState<'png' | 'gif' | 'video' | null>(
-    null,
-  );
+  const [activeExport, setActiveExport] = useState<
+    'png' | 'print' | 'gif' | 'video' | null
+  >(null);
   const [exportProgress, setExportProgress] = useState<ExportProgress | null>(null);
   const [exportNotice, setExportNotice] = useState<string | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
@@ -1253,6 +1253,120 @@ export function PrintDispenser({
     }
   };
 
+  const handlePrintCard = async () => {
+    if (activeExport) return;
+    playToggleClick(muted, true);
+    setActiveExport('print');
+    setExportError(null);
+    setExportNotice(null);
+    setExportProgress({ phase: 'Preparing Print Sheet', percent: 60 });
+
+    try {
+      const blob = await exportHighResPng(shots, layoutId, options);
+      const imageUrl = URL.createObjectURL(blob);
+
+      await new Promise<void>((resolve, reject) => {
+        const iframe = document.createElement('iframe');
+        iframe.setAttribute('aria-hidden', 'true');
+        iframe.style.position = 'fixed';
+        iframe.style.right = '0';
+        iframe.style.bottom = '0';
+        iframe.style.width = '0';
+        iframe.style.height = '0';
+        iframe.style.border = '0';
+        document.body.appendChild(iframe);
+
+        const cleanup = () => {
+          window.setTimeout(() => {
+            if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+            URL.revokeObjectURL(imageUrl);
+          }, 1200);
+        };
+
+        const doc = iframe.contentDocument;
+        const win = iframe.contentWindow;
+        if (!doc || !win) {
+          cleanup();
+          reject(new Error('Browser blocked print preview.'));
+          return;
+        }
+
+        doc.open();
+        doc.write(`<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>KOMA Booth Print</title>
+    <style>
+      @page { margin: 8mm; }
+      html, body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        background: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      img {
+        display: block;
+        max-width: 100%;
+        max-height: 96vh;
+        width: auto;
+        height: auto;
+        object-fit: contain;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    </style>
+  </head>
+  <body>
+    <img id="koma-print-img" alt="KOMA Booth Photocard" />
+  </body>
+</html>`);
+        doc.close();
+
+        const img = doc.getElementById('koma-print-img') as HTMLImageElement | null;
+        if (!img) {
+          cleanup();
+          reject(new Error('Unable to prepare print image.'));
+          return;
+        }
+
+        img.onload = () => {
+          win.addEventListener('afterprint', cleanup, { once: true });
+          try {
+            win.focus();
+            win.print();
+            // Fallback cleanup for browsers that do not fire afterprint
+            window.setTimeout(cleanup, 60_000);
+            resolve();
+          } catch (err) {
+            cleanup();
+            reject(err);
+          }
+        };
+        img.onerror = () => {
+          cleanup();
+          reject(new Error('Could not load print sheet.'));
+        };
+        img.src = imageUrl;
+      });
+
+      setExportNotice('Sent photocard to your printer dialog.');
+    } catch (err) {
+      setExportError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to open print dialog—use Download PNG instead.',
+      );
+    } finally {
+      setActiveExport(null);
+      setExportProgress(null);
+    }
+  };
+
   const handleDownloadGif = async () => {
     if (activeExport || !liveAvailable) return;
     playToggleClick(muted, true);
@@ -1935,7 +2049,7 @@ export function PrintDispenser({
 
   const renderExportActions = () => (
     <div className="space-y-2.5">
-      {/* Primary Print PNG Export + Native Share */}
+      {/* Primary Print PNG Export + Direct Printer + Native Share */}
       <div className="flex items-center gap-2">
         <HoverTip
           text={`Save full print-resolution PNG (${geom.canvasWidth}×${geom.canvasHeight}px)`}
@@ -1945,7 +2059,7 @@ export function PrintDispenser({
             type="button"
             onClick={() => void handleDownloadPng()}
             disabled={activeExport !== null}
-            className="tactile-btn flex min-h-[46px] w-full items-center justify-between gap-2 rounded-full border border-[#181715] bg-[#181715] px-5 text-sm font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer disabled:opacity-50"
+            className="tactile-btn flex min-h-[46px] w-full items-center justify-between gap-2 rounded-full border border-[#181715] bg-[#181715] px-4 text-sm font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer disabled:opacity-50 sm:px-5"
           >
             <span className="inline-flex items-center gap-2">
               <Download className="h-4 w-4 flex-shrink-0" />
@@ -1953,9 +2067,22 @@ export function PrintDispenser({
                 {activeExport === 'png' ? 'Rendering PNG…' : 'Download PNG'}
               </span>
             </span>
-            <span className="rounded-full bg-[#F4F1EA]/14 px-2 py-0.5 font-mono text-[10px] font-normal tracking-wider text-[#F4F1EA]/85 tabular-nums">
+            <span className="hidden rounded-full bg-[#F4F1EA]/14 px-2 py-0.5 font-mono text-[10px] font-normal tracking-wider text-[#F4F1EA]/85 tabular-nums sm:inline">
               {geom.canvasWidth}×{geom.canvasHeight}
             </span>
+          </button>
+        </HoverTip>
+
+        <HoverTip text="Send this photocard directly to your printer (or Save as PDF)">
+          <button
+            type="button"
+            onClick={() => void handlePrintCard()}
+            disabled={activeExport !== null}
+            aria-label="Print photocard"
+            className="tactile-btn inline-flex h-[46px] flex-shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#D6D0C4] bg-[#FAF9F6] px-4 text-xs font-medium text-[#181715] hover:border-[#181715] cursor-pointer disabled:opacity-50"
+          >
+            <Printer className="h-4 w-4 flex-shrink-0" />
+            <span>{activeExport === 'print' ? 'Preparing…' : 'Print'}</span>
           </button>
         </HoverTip>
 
