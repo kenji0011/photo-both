@@ -1,5 +1,4 @@
 import {
-  ArrowLeft,
   ArrowRight,
   Camera,
   Check,
@@ -189,22 +188,8 @@ export function InfoPageView({
       {/* Single-Row Sticky Studio Header (Desktop Sliding Pill · Mobile Hamburger Menu) */}
       <header className="sticky top-0 z-30 border-b border-[#D6D0C4] bg-[#F4F1EA]">
         <div className="mx-auto grid h-14 w-full max-w-5xl grid-cols-[1fr_auto] items-center gap-3 px-4 sm:px-8 lg:grid-cols-[1fr_auto_1fr]">
-          {/* Left: Back Home + Brand */}
-          <div className="flex items-center gap-2.5 justify-self-start sm:gap-3">
-            <button
-              type="button"
-              onClick={() => {
-                setMobileMenuOpen(false);
-                playToggleClick(false);
-                onGoHome();
-              }}
-              aria-label="Back to home"
-              className="tactile-btn inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-[#D6D0C4] bg-[#EAE5DA] px-2.5 text-xs font-medium text-[#181715] transition-colors hover:border-[#181715] cursor-pointer sm:px-3"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Home</span>
-            </button>
-
+          {/* Left: Brand Home Link */}
+          <div className="flex items-center justify-self-start">
             <button
               type="button"
               onClick={() => {
