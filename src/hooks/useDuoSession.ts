@@ -21,13 +21,44 @@ import type {
   DuoSyncConfig,
 } from '../types/booth';
 
-const ICE_SERVERS: RTCIceServer[] = [
-  { urls: 'stun:stun.l.google.com:19302' },
-  { urls: 'stun:stun1.l.google.com:19302' },
-  { urls: 'stun:stun2.l.google.com:19302' },
-];
+function buildIceServers(): RTCIceServer[] {
+  const servers: RTCIceServer[] = [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun1.l.google.com:19302' },
+    { urls: 'stun:stun.cloudflare.com:3478' },
+    // Free public OpenRelay TURN fallback for mobile 4G/5G CGNAT & strict Wi-Fi routers
+    {
+      urls: [
+        'turn:openrelay.metered.ca:80',
+        'turn:openrelay.metered.ca:443',
+        'turn:openrelay.metered.ca:443?transport=tcp',
+      ],
+      username: 'openrelayproject',
+      credential: 'openrelayproject',
+    },
+  ];
 
-const CONNECT_TIMEOUT_MS = 16_000;
+  // Optional custom TURN relay via Vite env vars (e.g. Metered / Cloudflare Calls on Vercel)
+  const customUrl = import.meta.env.VITE_TURN_URL as string | undefined;
+  const customUser = import.meta.env.VITE_TURN_USERNAME as string | undefined;
+  const customCred = import.meta.env.VITE_TURN_CREDENTIAL as string | undefined;
+  if (customUrl) {
+    servers.unshift({
+      urls: customUrl.split(',').map((u) => u.trim()).filter(Boolean),
+      ...(customUser ? { username: customUser } : {}),
+      ...(customCred ? { credential: customCred } : {}),
+    });
+  }
+
+  return servers;
+}
+
+const PEER_RTC_CONFIG: RTCConfiguration = {
+  iceServers: buildIceServers(),
+  iceCandidatePoolSize: 4,
+};
+
+const CONNECT_TIMEOUT_MS = 22_000;
 
 export interface DuoSessionCallbacks {
   getHostSyncConfig: () => DuoSyncConfig;
@@ -329,7 +360,12 @@ export function useDuoSession(callbacks: DuoSessionCallbacks): DuoSessionControl
   );
 
   const wireDataConnection = useCallback(
-    (conn: DataConnection, token: number, isHostSide: boolean) => {
+    (
+      conn: DataConnection,
+      token: number,
+      isHostSide: boolean,
+      onGuestOpen?: () => void,
+    ) => {
       dataConnRef.current = conn;
 
       conn.on('open', () => {
@@ -348,6 +384,8 @@ export function useDuoSession(callbacks: DuoSessionCallbacks): DuoSessionControl
               swapSides: swapSidesRef.current,
             },
           });
+        } else {
+          onGuestOpen?.();
         }
       });
 
@@ -395,7 +433,7 @@ export function useDuoSession(callbacks: DuoSessionCallbacks): DuoSessionControl
       if (sessionTokenRef.current !== token) return null;
 
       const peer = new PeerCtor(roomCodeToPeerId(code), {
-        config: { iceServers: ICE_SERVERS },
+        config: PEER_RTC_CONFIG,
       });
       peerRef.current = peer;
 
@@ -479,7 +517,7 @@ export function useDuoSession(callbacks: DuoSessionCallbacks): DuoSessionControl
         if (sessionTokenRef.current !== token) return false;
 
         const peer = new PeerCtor({
-          config: { iceServers: ICE_SERVERS },
+          config: PEER_RTC_CONFIG,
         });
         peerRef.current = peer;
 
@@ -488,7 +526,7 @@ export function useDuoSession(callbacks: DuoSessionCallbacks): DuoSessionControl
           if (!dataConnRef.current?.open) {
             setStatus('error');
             setErrorMessage(
-              'Room not found or blocked by network firewall. Verify the code and try again.',
+              'Could not reach that room. Make sure the Host still has the room open and both devices have internet access, then try again.',
             );
           }
         }, CONNECT_TIMEOUT_MS);
@@ -501,15 +539,17 @@ export function useDuoSession(callbacks: DuoSessionCallbacks): DuoSessionControl
             reliable: true,
             serialization: 'binary',
           });
-          wireDataConnection(conn, token, false);
-
-          const call = peer.call(hostPeerId, getOutgoingStream());
-          if (call) {
-            wireMediaCall(call, token);
-            if (localVideoStreamRef.current) {
-              replaceActiveMediaTrack(localVideoStreamRef.current);
+          // Establish DataConnection first, then start MediaConnection once ICE path is open
+          wireDataConnection(conn, token, false, () => {
+            if (sessionTokenRef.current !== token) return;
+            const call = peer.call(hostPeerId, getOutgoingStream());
+            if (call) {
+              wireMediaCall(call, token);
+              if (localVideoStreamRef.current) {
+                replaceActiveMediaTrack(localVideoStreamRef.current);
+              }
             }
-          }
+          });
         });
 
         peer.on('error', (err) => {

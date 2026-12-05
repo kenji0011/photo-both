@@ -146,7 +146,9 @@ export function DuoBoothModal({
       aria-labelledby="duo-modal-title"
       className="fixed inset-0 z-50 flex items-center justify-center bg-[#161513]/55 px-4 py-6 backdrop-blur-[2px]"
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget && !(gateMode && duo.status === 'waiting')) {
+          onClose();
+        }
       }}
     >
       <div className="animate-panel-swap w-full max-w-[440px] overflow-hidden rounded-[22px] border border-[#181715] bg-[#F4F1EA] text-[#181715]">
