@@ -289,27 +289,20 @@ export function InfoPageView({
                       transitionDelay: mobileMenuOpen ? `${idx * 30}ms` : '0ms',
                     }}
                   >
-                    <div className="flex items-center gap-3">
-                      <span className="font-mono text-[10px] font-medium tracking-[0.14em] text-[#8E8980]">
-                        0{idx + 1}
-                      </span>
-                      <span
-                        className={`text-sm ${
-                          active
-                            ? 'font-semibold text-[#181715]'
-                            : 'font-medium text-[#57534C]'
-                        }`}
-                      >
-                        {item.label}
-                      </span>
-                    </div>
-                    {active ? (
+                    <span
+                      className={`text-sm ${
+                        active
+                          ? 'font-semibold text-[#181715]'
+                          : 'font-medium text-[#57534C]'
+                      }`}
+                    >
+                      {item.label}
+                    </span>
+                    {active && (
                       <span
                         aria-hidden="true"
                         className="h-2 w-2 rounded-full bg-[#D9381E]"
                       />
-                    ) : (
-                      <ArrowRight className="h-3.5 w-3.5 flex-shrink-0 text-[#57534C]" />
                     )}
                   </a>
                 );

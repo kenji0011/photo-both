@@ -18,31 +18,26 @@ interface KioskEntranceProps {
 
 const HEADER_NAV_ITEMS: {
   id: InfoPageId;
-  code: string;
   label: string;
   subtitle: string;
 }[] = [
   {
     id: 'tips',
-    code: '01',
     label: 'Tips',
     subtitle: 'Lighting, poses & film pairings',
   },
   {
     id: 'how-to-guide',
-    code: '02',
     label: 'How to Guide',
     subtitle: 'Step-by-step from card to print',
   },
   {
     id: 'our-story',
-    code: '03',
     label: 'Our Story',
     subtitle: 'The analog craft behind KOMA',
   },
   {
     id: 'contact',
-    code: '04',
     label: 'Contact Us',
     subtitle: 'Frame ideas, feedback & collabs',
   },
@@ -192,7 +187,7 @@ export function KioskEntrance({
                     setMobileMenuOpen(false);
                     onOpenInfoPage(item.id);
                   }}
-                  className="flex items-center justify-between gap-3 py-3 transition-all duration-250 ease-out active:opacity-70"
+                  className="block py-3 transition-all duration-250 ease-out active:opacity-70"
                   style={{
                     opacity: mobileMenuOpen ? 1 : 0,
                     transform: mobileMenuOpen
@@ -201,20 +196,12 @@ export function KioskEntrance({
                     transitionDelay: mobileMenuOpen ? `${idx * 35}ms` : '0ms',
                   }}
                 >
-                  <div className="flex items-baseline gap-3">
-                    <span className="font-mono text-[10px] font-medium tracking-[0.14em] text-[#8E8980]">
-                      {item.code}
-                    </span>
-                    <div>
-                      <div className="text-sm font-medium text-[#181715]">
-                        {item.label}
-                      </div>
-                      <div className="text-[11px] text-[#57534C]">
-                        {item.subtitle}
-                      </div>
-                    </div>
+                  <div className="text-sm font-medium text-[#181715]">
+                    {item.label}
                   </div>
-                  <ArrowRight className="h-3.5 w-3.5 flex-shrink-0 text-[#57534C]" />
+                  <div className="text-[11px] text-[#57534C]">
+                    {item.subtitle}
+                  </div>
                 </a>
               ))}
             </nav>
