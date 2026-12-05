@@ -151,9 +151,76 @@ export async function sampleVideoFrameBlob(
   return canvasToBlob(scratchCanvas, 'image/jpeg', quality, 1800);
 }
 
+interface ImageCaptureLike {
+  takePhoto: () => Promise<Blob>;
+}
+
+type ImageCaptureCtor = new (track: MediaStreamTrack) => ImageCaptureLike;
+
+export function isAndroidImageCaptureSupported(): boolean {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') {
+    return false;
+  }
+  const isAndroid = /Android/i.test(navigator.userAgent);
+  const ctor = (window as unknown as { ImageCapture?: ImageCaptureCtor }).ImageCapture;
+  return isAndroid && typeof ctor === 'function';
+}
+
+async function tryCaptureAndroidHardwareStill(
+  video: HTMLVideoElement,
+  timeoutMs = 1200,
+): Promise<Blob | null> {
+  if (!isAndroidImageCaptureSupported()) return null;
+  const src = video.srcObject;
+  if (!src || typeof (src as MediaStream).getVideoTracks !== 'function') {
+    return null;
+  }
+  const track = (src as MediaStream)
+    .getVideoTracks()
+    .find((t) => t.readyState === 'live');
+  if (!track) return null;
+
+  const ImageCaptureClass = (
+    window as unknown as { ImageCapture: ImageCaptureCtor }
+  ).ImageCapture;
+
+  try {
+    const capture = new ImageCaptureClass(track);
+    const blob = await new Promise<Blob | null>((resolve) => {
+      let settled = false;
+      const timer = window.setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        resolve(null);
+      }, timeoutMs);
+
+      capture
+        .takePhoto()
+        .then((photo) => {
+          if (settled) return;
+          settled = true;
+          window.clearTimeout(timer);
+          resolve(photo);
+        })
+        .catch(() => {
+          if (settled) return;
+          settled = true;
+          window.clearTimeout(timer);
+          resolve(null);
+        });
+    });
+    return blob;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Captures a high-resolution center-cropped still from `<video>` (up to 1200px wide)
  * matching the layout slot aspect ratio cleanly without distortion.
+ * On supported Android devices (when no Face AR overlay is active), uses the native
+ * `ImageCapture.takePhoto()` still pipeline for sharper hardware-processed stills,
+ * falling back seamlessly to `<video>` frame capture everywhere else.
  */
 export async function captureHighResStill(
   video: HTMLVideoElement,
@@ -174,22 +241,52 @@ export async function captureHighResStill(
     throw new Error('Could not initialize 2D canvas context');
   }
 
-  drawImageCover(
-    ctx,
-    video,
-    video.videoWidth,
-    video.videoHeight,
-    0,
-    0,
-    captureWidth,
-    captureHeight,
-    mirror,
-  );
-  if (overlayDraw) {
-    try {
-      overlayDraw(ctx, captureWidth, captureHeight);
-    } catch {
-      // Never let an overlay hiccup abort a shutter capture
+  let drewHardwareStill = false;
+  if (!overlayDraw) {
+    const hwBlob = await tryCaptureAndroidHardwareStill(video);
+    if (hwBlob) {
+      try {
+        const decoded = await loadImageFromBlob(hwBlob);
+        try {
+          drawImageCover(
+            ctx,
+            decoded.source,
+            decoded.width,
+            decoded.height,
+            0,
+            0,
+            captureWidth,
+            captureHeight,
+            mirror,
+          );
+          drewHardwareStill = true;
+        } finally {
+          decoded.cleanup();
+        }
+      } catch {
+        // Fall through cleanly to <video> capture
+      }
+    }
+  }
+
+  if (!drewHardwareStill) {
+    drawImageCover(
+      ctx,
+      video,
+      video.videoWidth,
+      video.videoHeight,
+      0,
+      0,
+      captureWidth,
+      captureHeight,
+      mirror,
+    );
+    if (overlayDraw) {
+      try {
+        overlayDraw(ctx, captureWidth, captureHeight);
+      } catch {
+        // Never let an overlay hiccup abort a shutter capture
+      }
     }
   }
 
