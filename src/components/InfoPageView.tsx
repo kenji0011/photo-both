@@ -492,14 +492,9 @@ export function InfoPageView({
                   key={item.step}
                   className="rounded-2xl border border-[#D6D0C4] bg-[#FAF9F6] p-5 sm:p-6"
                 >
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <span className="inline-flex items-center rounded-full border border-[#181715] bg-[#181715] px-2.5 py-0.5 font-mono text-[10px] font-medium tracking-[0.14em] text-[#F4F1EA]">
-                      {item.step} · {item.badge}
-                    </span>
-                    <h2 className="font-editorial text-2xl text-[#181715] sm:text-3xl">
-                      {item.title}
-                    </h2>
-                  </div>
+                  <h2 className="font-editorial text-2xl text-[#181715] sm:text-3xl">
+                    {item.title}
+                  </h2>
                   <p className="mt-2.5 text-sm leading-relaxed text-[#57534C]">
                     {item.summary}
                   </p>
