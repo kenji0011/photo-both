@@ -396,10 +396,10 @@ export function KioskEntrance({
                     />
                     <div className="grid grid-cols-2 gap-2">
                       {[
-                        { src: '/sample/duo-you-1.jpg', slot: '01', who: 'You', isYou: true },
-                        { src: '/sample/duo-friend-1.jpg', slot: '02', who: 'Friend', isYou: false },
-                        { src: '/sample/duo-you-2.jpg', slot: '03', who: 'You', isYou: true },
-                        { src: '/sample/duo-friend-2.jpg', slot: '04', who: 'Friend', isYou: false },
+                        { src: '/sample/duo-you-1.jpg', slot: '01', who: 'You', isYou: true, pos: 'object-[50%_12%] scale-125 origin-top' },
+                        { src: '/sample/duo-friend-1.jpg', slot: '02', who: 'Friend', isYou: false, pos: 'object-center' },
+                        { src: '/sample/duo-you-2.jpg', slot: '03', who: 'You', isYou: true, pos: 'object-[50%_30%] scale-115 origin-[50%_32%]' },
+                        { src: '/sample/duo-friend-2.jpg', slot: '04', who: 'Friend', isYou: false, pos: 'object-[50%_20%]' },
                       ].map((frame) => (
                         <div
                           key={frame.slot}
@@ -408,7 +408,7 @@ export function KioskEntrance({
                           <img
                             src={frame.src}
                             alt={`Duo Booth frame ${frame.slot}`}
-                            className="h-full w-full object-cover"
+                            className={`h-full w-full object-cover ${frame.pos}`}
                             loading="lazy"
                           />
                           <span
