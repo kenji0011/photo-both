@@ -5,7 +5,6 @@ import {
   Check,
   Copy,
   Mail,
-  ShieldCheck,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useSlidingIndicator } from '../hooks/useSlidingIndicator';
@@ -17,7 +16,6 @@ import {
   HOW_TO_STEPS,
   INFO_PAGES,
   INFO_PAGE_ORDER,
-  LEGAL_EFFECTIVE_DATE,
   OUR_STORY_CHAPTERS,
   PRIVACY_SECTIONS,
   STUDIO_CONTACT_EMAIL,
@@ -51,6 +49,7 @@ export function InfoPageView({
   const meta = INFO_PAGES[pageId];
   const tabsTrackRef = useRef<HTMLDivElement | null>(null);
   const tabPillRect = useSlidingIndicator(tabsTrackRef, pageId);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // Contact Us state (100% client-side mailto & clipboard helper)
   const [contactTopic, setContactTopic] = useState<string>(
@@ -61,10 +60,27 @@ export function InfoPageView({
   const [emailCopied, setEmailCopied] = useState(false);
   const [noteCopied, setNoteCopied] = useState(false);
 
-  // Scroll cleanly to top whenever switching footer editorial pages
+  // Scroll cleanly to top and close mobile drawer whenever switching pages
   useEffect(() => {
+    setMobileMenuOpen(false);
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, [pageId]);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    const onResize = () => {
+      if (window.innerWidth >= 1024) setMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('resize', onResize);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('resize', onResize);
+    };
+  }, [mobileMenuOpen]);
 
   const handleCopyEmail = async () => {
     playToggleClick(false);
@@ -113,25 +129,29 @@ export function InfoPageView({
 
   return (
     <div className="relative flex min-h-[100dvh] w-full flex-col bg-[#F4F1EA] text-[#181715]">
-      {/* Sticky Minimal Studio Header */}
+      {/* Single-Row Sticky Studio Header (Desktop Sliding Pill · Mobile Hamburger Menu) */}
       <header className="sticky top-0 z-30 border-b border-[#D6D0C4] bg-[#F4F1EA]">
-        <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between gap-3 px-4 sm:px-8">
-          <div className="flex items-center gap-3">
+        <div className="mx-auto grid h-14 w-full max-w-5xl grid-cols-[1fr_auto] items-center gap-3 px-4 sm:px-8 lg:grid-cols-[1fr_auto_1fr]">
+          {/* Left: Back Home + Brand */}
+          <div className="flex items-center gap-2.5 justify-self-start sm:gap-3">
             <button
               type="button"
               onClick={() => {
+                setMobileMenuOpen(false);
                 playToggleClick(false);
                 onGoHome();
               }}
-              className="tactile-btn inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-[#D6D0C4] bg-[#EAE5DA] px-3 text-xs font-medium text-[#181715] transition-colors hover:border-[#181715] cursor-pointer"
+              aria-label="Back to home"
+              className="tactile-btn inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-[#D6D0C4] bg-[#EAE5DA] px-2.5 text-xs font-medium text-[#181715] transition-colors hover:border-[#181715] cursor-pointer sm:px-3"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              <span>Home</span>
+              <span className="hidden sm:inline">Home</span>
             </button>
 
             <button
               type="button"
               onClick={() => {
+                setMobileMenuOpen(false);
                 playToggleClick(false);
                 onGoHome();
               }}
@@ -141,25 +161,14 @@ export function InfoPageView({
             </button>
           </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              playToggleClick(false);
-              onEnterBooth();
-            }}
-            className="tactile-btn inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[#181715] bg-[#181715] px-4 text-xs font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer sm:px-5"
+          {/* Center (Desktop lg+): Sliding Pill Category Switcher */}
+          <nav
+            aria-label="Studio pages"
+            className="hidden justify-self-center lg:inline-flex"
           >
-            <Camera className="h-3.5 w-3.5" strokeWidth={1.75} />
-            <span>Open Booth</span>
-          </button>
-        </div>
-
-        {/* Sliding Pill Section Bar Across All 6 Footer Pages */}
-        <div className="border-t border-[#D6D0C4]/80 bg-[#EAE5DA]/65">
-          <div className="mx-auto flex w-full max-w-5xl items-center overflow-x-auto px-4 py-2 koma-no-scrollbar sm:justify-center sm:px-8">
             <div
               ref={tabsTrackRef}
-              className="relative inline-flex flex-shrink-0 items-center rounded-full border border-[#D6D0C4] bg-[#F4F1EA] p-0.5"
+              className="relative inline-flex flex-shrink-0 items-center rounded-full border border-[#D6D0C4] bg-[#EAE5DA] p-0.5"
             >
               <SlidingPill rect={tabPillRect} className="bg-[#181715]" />
               {INFO_PAGE_ORDER.map((id) => {
@@ -174,14 +183,9 @@ export function InfoPageView({
                       e.preventDefault();
                       playToggleClick(false);
                       onSelectPage(id);
-                      e.currentTarget.scrollIntoView({
-                        behavior: 'smooth',
-                        inline: 'center',
-                        block: 'nearest',
-                      });
                     }}
                     aria-current={active ? 'page' : undefined}
-                    className={`relative z-10 inline-flex min-h-[30px] flex-shrink-0 items-center whitespace-nowrap rounded-full px-3 text-xs font-medium transition-colors duration-200 cursor-pointer sm:px-3.5 ${
+                    className={`relative z-10 inline-flex min-h-[30px] flex-shrink-0 items-center whitespace-nowrap rounded-full px-3 text-xs font-medium transition-colors duration-200 cursor-pointer ${
                       active
                         ? 'text-[#F4F1EA]'
                         : 'text-[#57534C] hover:text-[#181715]'
@@ -192,29 +196,148 @@ export function InfoPageView({
                 );
               })}
             </div>
+          </nav>
+
+          {/* Right: Open Booth + Mobile Hamburger Trigger */}
+          <div className="flex items-center gap-2 justify-self-end">
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                playToggleClick(false);
+                onEnterBooth();
+              }}
+              className="tactile-btn inline-flex min-h-[34px] items-center gap-1.5 whitespace-nowrap rounded-full border border-[#181715] bg-[#181715] px-3.5 text-xs font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer sm:min-h-[36px] sm:px-4"
+            >
+              <Camera className="h-3.5 w-3.5" strokeWidth={1.75} />
+              <span>Open Booth</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                playToggleClick(false);
+                setMobileMenuOpen((open) => !open);
+              }}
+              aria-label={mobileMenuOpen ? 'Close pages menu' : 'Open pages menu'}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-info-nav"
+              className={`inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border transition-colors duration-200 cursor-pointer lg:hidden ${
+                mobileMenuOpen
+                  ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
+                  : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#181715]'
+              }`}
+            >
+              <span
+                aria-hidden="true"
+                className="relative flex h-3.5 w-4 flex-col items-center justify-center"
+              >
+                <span
+                  className={`absolute h-[1.5px] w-4 rounded-full bg-current transition-transform duration-250 ease-out ${
+                    mobileMenuOpen ? 'rotate-45' : '-translate-y-[4.5px]'
+                  }`}
+                />
+                <span
+                  className={`absolute h-[1.5px] w-4 rounded-full bg-current transition-opacity duration-200 ${
+                    mobileMenuOpen ? 'opacity-0' : 'opacity-100'
+                  }`}
+                />
+                <span
+                  className={`absolute h-[1.5px] w-4 rounded-full bg-current transition-transform duration-250 ease-out ${
+                    mobileMenuOpen ? '-rotate-45' : 'translate-y-[4.5px]'
+                  }`}
+                />
+              </span>
+            </button>
+          </div>
+        </div>
+
+        {/* Mobile & Tablet Smooth Animated Dropdown Overlay (< lg) */}
+        <div
+          id="mobile-info-nav"
+          className={`drawer-collapse absolute inset-x-0 top-full z-30 border-b bg-[#F4F1EA] lg:hidden ${
+            mobileMenuOpen
+              ? 'is-open border-[#D6D0C4]'
+              : 'pointer-events-none border-transparent'
+          }`}
+        >
+          <div className="drawer-collapse-inner">
+            <nav
+              aria-label="Mobile pages navigation"
+              className="mx-auto max-w-5xl divide-y divide-[#D6D0C4]/75 px-4 py-2 sm:px-8"
+            >
+              {INFO_PAGE_ORDER.map((id, idx) => {
+                const item = INFO_PAGES[id];
+                const active = id === pageId;
+                return (
+                  <a
+                    key={id}
+                    href={item.hash}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      playToggleClick(false);
+                      setMobileMenuOpen(false);
+                      onSelectPage(id);
+                    }}
+                    aria-current={active ? 'page' : undefined}
+                    className="flex items-center justify-between gap-3 py-3 transition-all duration-250 ease-out active:opacity-70"
+                    style={{
+                      opacity: mobileMenuOpen ? 1 : 0,
+                      transform: mobileMenuOpen
+                        ? 'translateY(0px)'
+                        : 'translateY(-6px)',
+                      transitionDelay: mobileMenuOpen ? `${idx * 30}ms` : '0ms',
+                    }}
+                  >
+                    <div className="flex items-center gap-3">
+                      <span className="font-mono text-[10px] font-medium tracking-[0.14em] text-[#8E8980]">
+                        0{idx + 1}
+                      </span>
+                      <span
+                        className={`text-sm ${
+                          active
+                            ? 'font-semibold text-[#181715]'
+                            : 'font-medium text-[#57534C]'
+                        }`}
+                      >
+                        {item.label}
+                      </span>
+                    </div>
+                    {active ? (
+                      <span
+                        aria-hidden="true"
+                        className="h-2 w-2 rounded-full bg-[#D9381E]"
+                      />
+                    ) : (
+                      <ArrowRight className="h-3.5 w-3.5 flex-shrink-0 text-[#57534C]" />
+                    )}
+                  </a>
+                );
+              })}
+            </nav>
           </div>
         </div>
       </header>
+
+      {/* Subtle Tap-Outside Scrim When Mobile Menu Is Open */}
+      <div
+        aria-hidden="true"
+        onClick={() => setMobileMenuOpen(false)}
+        className={`fixed inset-x-0 top-14 bottom-0 z-20 bg-[#161513]/25 transition-opacity duration-250 lg:hidden ${
+          mobileMenuOpen
+            ? 'pointer-events-auto opacity-100'
+            : 'pointer-events-none opacity-0'
+        }`}
+      />
 
       {/* Main Editorial Content Body */}
       <main
         key={pageId}
         className="animate-panel-swap mx-auto w-full max-w-4xl flex-1 px-5 py-10 sm:px-8 sm:py-14"
       >
-        {/* Editorial Page Header */}
+        {/* Clean Editorial Page Header */}
         <div className="border-b border-[#D6D0C4] pb-7 sm:pb-9">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-[#57534C]">
-              {meta.eyebrow}
-            </p>
-            {(pageId === 'privacy' || pageId === 'terms') && (
-              <span className="rounded-full border border-[#D6D0C4] bg-[#EAE5DA] px-3 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-[#57534C]">
-                Effective: {LEGAL_EFFECTIVE_DATE}
-              </span>
-            )}
-          </div>
-
-          <h1 className="mt-2.5 font-editorial text-4xl leading-[1.02] text-[#181715] sm:text-6xl">
+          <h1 className="font-editorial text-4xl leading-[1.02] text-[#181715] sm:text-6xl">
             {meta.titlePrefix}{' '}
             <span className="italic">{meta.titleItalic}</span>
           </h1>
@@ -610,23 +733,6 @@ export function InfoPageView({
         {/* ===================== 5. PRIVACY POLICY ===================== */}
         {pageId === 'privacy' && (
           <div className="mt-8 space-y-8">
-            <div className="flex items-start gap-3.5 rounded-2xl border border-[#181715] bg-[#EAE5DA]/75 p-5">
-              <ShieldCheck
-                className="mt-0.5 h-5 w-5 flex-shrink-0 text-[#181715]"
-                strokeWidth={1.75}
-              />
-              <div>
-                <p className="text-sm font-medium text-[#181715]">
-                  100% On-Device Processing · Zero Cloud Photo Storage
-                </p>
-                <p className="mt-1 text-xs leading-relaxed text-[#57534C]">
-                  KOMA Booth does not upload your camera stream, face landmarks,
-                  or strips to any server. Refreshing or closing the tab clears
-                  temporary in-memory frames immediately.
-                </p>
-              </div>
-            </div>
-
             <div className="divide-y divide-[#D6D0C4]">
               {PRIVACY_SECTIONS.map((sec) => (
                 <section key={sec.number} className="py-6 first:pt-0">
@@ -664,33 +770,6 @@ export function InfoPageView({
         {/* ===================== 6. TERMS OF SERVICE ===================== */}
         {pageId === 'terms' && (
           <div className="mt-8 space-y-8">
-            <div className="grid grid-cols-1 gap-2.5 rounded-2xl border border-[#D6D0C4] bg-[#EAE5DA]/65 p-4 sm:grid-cols-3 sm:p-5">
-              <div>
-                <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#57534C]">
-                  Ownership
-                </p>
-                <p className="mt-1 text-xs font-medium text-[#181715]">
-                  You keep 100% of your photos &amp; exports
-                </p>
-              </div>
-              <div>
-                <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#57534C]">
-                  Access
-                </p>
-                <p className="mt-1 text-xs font-medium text-[#181715]">
-                  Free for personal &amp; social sharing
-                </p>
-              </div>
-              <div>
-                <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#57534C]">
-                  Local Sessions
-                </p>
-                <p className="mt-1 text-xs font-medium text-[#181715]">
-                  Download strips before closing the tab
-                </p>
-              </div>
-            </div>
-
             <div className="divide-y divide-[#D6D0C4]">
               {TERMS_SECTIONS.map((sec) => (
                 <section key={sec.number} className="py-6 first:pt-0">
