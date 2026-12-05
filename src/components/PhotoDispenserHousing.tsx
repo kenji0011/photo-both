@@ -40,23 +40,18 @@ export const DISPENSER_SPECS: Record<LayoutId, DispenserSpec> = {
   },
 };
 
-interface PhotoDispenserHousingProps {
+export interface PhotoDispenserPartProps {
   layoutId: LayoutId;
   isDispensing: boolean;
   cardWidthPx: number;
   maxWidthPx: number;
 }
 
-/**
- * Pure minimalist, text-free analog hardware dispenser silhouettes tailored
- * to each print layout's width and physical ejection mechanism.
- */
-export function PhotoDispenserHousing({
-  layoutId,
-  isDispensing,
-  cardWidthPx,
-  maxWidthPx,
-}: PhotoDispenserHousingProps) {
+function computeDispenserMetrics(
+  layoutId: LayoutId,
+  cardWidthPx: number,
+  maxWidthPx: number,
+) {
   const spec = DISPENSER_SPECS[layoutId];
   const safeMax = Math.max(200, Math.floor(maxWidthPx));
   const widthPx = Math.min(
@@ -65,10 +60,29 @@ export function PhotoDispenserHousing({
   );
   const slotWidthPx = Math.min(
     widthPx - 20,
-    Math.max(116, Math.round(cardWidthPx + 16)),
+    Math.max(116, Math.round(cardWidthPx + 14)),
+  );
+  return { widthPx, slotWidthPx };
+}
+
+/**
+ * LAYER 3 (z-20, IN FRONT of the emerging photocard):
+ * The upper printer hood & top slot lip. The photocard is clipped flush to the
+ * bottom edge of this hood so it emerges directly out of the slot opening beneath it.
+ */
+export function PhotoDispenserUpper({
+  layoutId,
+  isDispensing,
+  cardWidthPx,
+  maxWidthPx,
+}: PhotoDispenserPartProps) {
+  const { widthPx, slotWidthPx } = computeDispenserMetrics(
+    layoutId,
+    cardWidthPx,
+    maxWidthPx,
   );
 
-  // 1. POLAROID — Matte instant-camera film door with classic 3-stripe accent & bottom exit mouth
+  // 1. POLAROID — Matte instant-camera upper hood with 3-stripe accent
   if (layoutId === 'polaroid') {
     return (
       <div
@@ -76,7 +90,7 @@ export function PhotoDispenserHousing({
         className="relative z-20 flex-shrink-0 transition-[width] duration-300 ease-out"
         style={{ width: `${widthPx}px` }}
       >
-        <div className="rounded-t-[9px] rounded-b-[5px] border border-[#181715] bg-[#161513] px-3 pt-2.5 pb-1 shadow-[0_8px_16px_-4px_rgba(22,21,19,0.34)]">
+        <div className="rounded-t-[9px] border-x border-t border-[#181715] bg-[#161513] px-3 pt-2.5 pb-1.5">
           <div className="flex flex-col items-center">
             <div className="mb-1.5 flex items-center gap-[3px]">
               <span className="h-[3px] w-4 rounded-full bg-[#C93A22]" />
@@ -84,27 +98,23 @@ export function PhotoDispenserHousing({
               <span className="h-[3px] w-4 rounded-full bg-[#2F5E44]" />
             </div>
             <div
-              className="mb-1 h-[2px] rounded-full bg-[#F4F1EA]/12"
-              style={{ width: `${slotWidthPx}px` }}
-            />
-            {/* Deep recessed bottom exit slot */}
-            <div
-              className={`h-2.5 rounded-t-[2px] rounded-b-[3px] border-x border-t bg-[#040403] shadow-[inset_0_3px_5px_rgba(0,0,0,0.98)] transition-colors duration-300 ${
-                isDispensing ? 'border-[#E5C478]/45' : 'border-[#F4F1EA]/16'
+              className={`h-[2px] rounded-full transition-colors duration-300 ${
+                isDispensing ? 'bg-[#E5C478]/55' : 'bg-[#F4F1EA]/16'
               }`}
               style={{ width: `${slotWidthPx}px` }}
             />
           </div>
         </div>
+        {/* Subtle upper-lip shadow cast directly onto the emerging photocard */}
         <div
-          className="pointer-events-none absolute top-full left-1/2 h-3.5 -translate-x-1/2 bg-gradient-to-b from-[#0C0B0A]/38 via-[#161513]/14 to-transparent"
+          className="pointer-events-none absolute top-full left-1/2 h-2.5 -translate-x-1/2 bg-gradient-to-b from-black/55 to-transparent"
           style={{ width: `${slotWidthPx}px` }}
         />
       </div>
     );
   }
 
-  // 2. 2×2 SQUARE GRID — Two-tone warm-stone & charcoal tabletop dye-sub printer lip
+  // 2. 2×2 SQUARE GRID — Two-tone warm-stone & charcoal tabletop dye-sub upper cap
   if (layoutId === 'grid-2x2') {
     return (
       <div
@@ -112,32 +122,29 @@ export function PhotoDispenserHousing({
         className="relative z-20 flex-shrink-0 transition-[width] duration-300 ease-out"
         style={{ width: `${widthPx}px` }}
       >
-        <div className="overflow-hidden rounded-t-[9px] rounded-b-[5px] border border-[#181715] bg-[#161513] shadow-[0_8px_16px_-4px_rgba(22,21,19,0.28)]">
-          {/* Clean brushed warm-stone top bezel cap */}
+        <div className="overflow-hidden rounded-t-[9px] border-x border-t border-[#181715] bg-[#161513]">
           <div className="flex h-2.5 items-center justify-center gap-6 border-b border-[#181715] bg-[#EAE5DA]">
             <span className="h-[2px] w-5 rounded-full bg-[#181715]/25" />
             <span className="h-[2px] w-5 rounded-full bg-[#181715]/25" />
           </div>
-
-          {/* Charcoal recessed dye-sub exit mouth flush to bottom */}
-          <div className="flex flex-col items-center px-3 pt-1.5 pb-1">
+          <div className="flex justify-center px-3 pt-1.5 pb-1">
             <div
-              className={`h-2.5 rounded-t-[3px] rounded-b-[2px] border-x border-t bg-[#050504] shadow-[inset_0_3px_5px_rgba(0,0,0,0.96)] transition-colors duration-300 ${
-                isDispensing ? 'border-[#E5C478]/45' : 'border-[#F4F1EA]/14'
+              className={`h-[1.5px] rounded-full transition-colors duration-300 ${
+                isDispensing ? 'bg-[#E5C478]/50' : 'bg-[#F4F1EA]/14'
               }`}
               style={{ width: `${slotWidthPx}px` }}
             />
           </div>
         </div>
         <div
-          className="pointer-events-none absolute top-full left-1/2 h-3.5 -translate-x-1/2 bg-gradient-to-b from-[#0C0B0A]/34 via-[#161513]/12 to-transparent"
+          className="pointer-events-none absolute top-full left-1/2 h-2.5 -translate-x-1/2 bg-gradient-to-b from-black/55 to-transparent"
           style={{ width: `${slotWidthPx}px` }}
         />
       </div>
     );
   }
 
-  // 3. 6-CUT (2×3) — Wide pro-lab dark olive-slate sheet feeder with calibration ticks & triple rollers
+  // 3. 6-CUT (2×3) — Wide pro-lab dark olive-slate feeder upper bezel with calibration ticks
   if (layoutId === 'grid-2x3') {
     return (
       <div
@@ -145,7 +152,7 @@ export function PhotoDispenserHousing({
         className="relative z-20 flex-shrink-0 transition-[width] duration-300 ease-out"
         style={{ width: `${widthPx}px` }}
       >
-        <div className="rounded-t-[6px] rounded-b-[4px] border border-[#181715] bg-[#191D1A] px-3 pt-2 pb-1 shadow-[0_8px_16px_-4px_rgba(22,21,19,0.32)]">
+        <div className="rounded-t-[6px] border-x border-t border-[#181715] bg-[#191D1A] px-3 pt-2 pb-1.5">
           <div
             className="mx-auto flex items-end justify-between px-1"
             style={{ width: `${slotWidthPx}px` }}
@@ -153,33 +160,22 @@ export function PhotoDispenserHousing({
             {Array.from({ length: 13 }).map((_, i) => (
               <span
                 key={i}
-                className={`w-[1px] bg-[#E5DEC7]/35 ${
-                  i % 4 === 0 ? 'h-2' : 'h-1'
-                }`}
+                className={`w-[1px] transition-colors duration-300 ${
+                  isDispensing ? 'bg-[#E5C478]/55' : 'bg-[#E5DEC7]/35'
+                } ${i % 4 === 0 ? 'h-2' : 'h-1'}`}
               />
             ))}
           </div>
-
-          <div
-            className={`mx-auto mt-1.5 flex h-2.5 items-center justify-between rounded-t-[2px] rounded-b-[2px] border-x border-t bg-[#060806] px-3 shadow-[inset_0_3px_5px_rgba(0,0,0,0.96)] transition-colors duration-300 ${
-              isDispensing ? 'border-[#E5C478]/45' : 'border-[#E5DEC7]/16'
-            }`}
-            style={{ width: `${slotWidthPx}px` }}
-          >
-            <span className="h-1 w-6 rounded-full bg-[#E5DEC7]/18" />
-            <span className="h-1 w-6 rounded-full bg-[#E5DEC7]/18" />
-            <span className="h-1 w-6 rounded-full bg-[#E5DEC7]/18" />
-          </div>
         </div>
         <div
-          className="pointer-events-none absolute top-full left-1/2 h-3.5 -translate-x-1/2 bg-gradient-to-b from-[#0A0D0B]/36 via-[#191D1A]/14 to-transparent"
+          className="pointer-events-none absolute top-full left-1/2 h-2.5 -translate-x-1/2 bg-gradient-to-b from-black/55 to-transparent"
           style={{ width: `${slotWidthPx}px` }}
         />
       </div>
     );
   }
 
-  // 4. 3-CUT TALL — Compact vintage arcade chute with machined vertical louver grooves
+  // 4. 3-CUT TALL — Compact vintage arcade chute upper hood
   if (layoutId === 'strip-3') {
     return (
       <div
@@ -187,62 +183,125 @@ export function PhotoDispenserHousing({
         className="relative z-20 flex-shrink-0 transition-[width] duration-300 ease-out"
         style={{ width: `${widthPx}px` }}
       >
-        <div className="rounded-t-[7px] rounded-b-[4px] border border-[#181715] bg-[#1E1A17] px-2.5 pt-2 pb-1 shadow-[0_8px_16px_-4px_rgba(22,21,19,0.32)]">
-          <div className="flex items-end justify-between gap-2">
-            <div className="mb-0.5 flex gap-[3px]">
-              <span className="h-3 w-[2px] rounded-full bg-[#F4F1EA]/20" />
-              <span className="h-3 w-[2px] rounded-full bg-[#F4F1EA]/20" />
+        <div className="rounded-t-[7px] border-x border-t border-[#181715] bg-[#1E1A17] px-3 pt-2 pb-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex gap-[3px]">
+              <span className="h-2.5 w-[2px] rounded-full bg-[#F4F1EA]/22" />
+              <span className="h-2.5 w-[2px] rounded-full bg-[#F4F1EA]/22" />
             </div>
             <div
-              className={`h-2.5 flex-1 rounded-t-[3px] rounded-b-[2px] border-x border-t bg-[#060504] shadow-[inset_0_3px_5px_rgba(0,0,0,0.96)] transition-colors duration-300 ${
-                isDispensing ? 'border-[#E5C478]/55' : 'border-[#E5C478]/20'
+              className={`h-[2px] flex-1 rounded-full transition-colors duration-300 ${
+                isDispensing ? 'bg-[#E5C478]/60' : 'bg-[#E5C478]/25'
               }`}
               style={{ maxWidth: `${slotWidthPx}px` }}
             />
-            <div className="mb-0.5 flex gap-[3px]">
-              <span className="h-3 w-[2px] rounded-full bg-[#F4F1EA]/20" />
-              <span className="h-3 w-[2px] rounded-full bg-[#F4F1EA]/20" />
+            <div className="flex gap-[3px]">
+              <span className="h-2.5 w-[2px] rounded-full bg-[#F4F1EA]/22" />
+              <span className="h-2.5 w-[2px] rounded-full bg-[#F4F1EA]/22" />
             </div>
           </div>
         </div>
         <div
-          className="pointer-events-none absolute top-full left-1/2 h-3.5 -translate-x-1/2 bg-gradient-to-b from-[#0E0C0A]/36 via-[#1E1A17]/14 to-transparent"
+          className="pointer-events-none absolute top-full left-1/2 h-2.5 -translate-x-1/2 bg-gradient-to-b from-black/55 to-transparent"
           style={{ width: `${slotWidthPx}px` }}
         />
       </div>
     );
   }
 
-  // 5. 4-CUT CLASSIC — Narrow thermal kiosk chute with center brass index bar & metallic guide rails
+  // 5. 4-CUT CLASSIC — Narrow thermal kiosk upper hood with brass index bar
   return (
     <div
       aria-hidden="true"
       className="relative z-20 flex-shrink-0 transition-[width] duration-300 ease-out"
       style={{ width: `${widthPx}px` }}
     >
-      <div className="rounded-t-[7px] rounded-b-[4px] border border-[#181715] bg-[#161513] px-3 pt-2 pb-1 shadow-[0_8px_16px_-4px_rgba(22,21,19,0.32)]">
+      <div className="rounded-t-[7px] border-x border-t border-[#181715] bg-[#161513] px-3 pt-2 pb-1.5">
         <div className="flex flex-col items-center">
           <span
-            className={`mb-1.5 h-[2px] w-5 rounded-full transition-colors duration-300 ${
+            className={`mb-1 h-[2px] w-5 rounded-full transition-colors duration-300 ${
               isDispensing ? 'bg-[#E5C478]' : 'bg-[#E5C478]/55'
             }`}
           />
           <div className="flex w-full items-center justify-center gap-1.5">
-            <span className="h-2 w-1 rounded-[1px] bg-[#C4BEB4]/30" />
+            <span className="h-1.5 w-1 rounded-[1px] bg-[#C4BEB4]/30" />
             <div
-              className={`h-2.5 rounded-t-[3px] rounded-b-[2px] border-x border-t bg-[#050504] shadow-[inset_0_3px_5px_rgba(0,0,0,0.96)] transition-colors duration-300 ${
-                isDispensing ? 'border-[#E5C478]/45' : 'border-[#F4F1EA]/14'
+              className={`h-[1.5px] rounded-full transition-colors duration-300 ${
+                isDispensing ? 'bg-[#E5C478]/45' : 'bg-[#F4F1EA]/14'
               }`}
               style={{ width: `${slotWidthPx}px` }}
             />
-            <span className="h-2 w-1 rounded-[1px] bg-[#C4BEB4]/30" />
+            <span className="h-1.5 w-1 rounded-[1px] bg-[#C4BEB4]/30" />
           </div>
         </div>
       </div>
       <div
-        className="pointer-events-none absolute top-full left-1/2 h-3.5 -translate-x-1/2 bg-gradient-to-b from-[#0C0B0A]/36 via-[#161513]/14 to-transparent"
+        className="pointer-events-none absolute top-full left-1/2 h-2.5 -translate-x-1/2 bg-gradient-to-b from-black/55 to-transparent"
         style={{ width: `${slotWidthPx}px` }}
       />
+    </div>
+  );
+}
+
+/**
+ * LAYER 1 (z-0, BEHIND the emerging photocard):
+ * The dark recessed exit hole & lower printer chin. Because the photocard sits at z-10
+ * between PhotoDispenserUpper (z-20) and PhotoDispenserLower (z-0), the card visibly
+ * slides OUT OF the black slot opening and OVER the lower bezel lip.
+ */
+export function PhotoDispenserLower({
+  layoutId,
+  isDispensing,
+  cardWidthPx,
+  maxWidthPx,
+}: PhotoDispenserPartProps) {
+  const { widthPx, slotWidthPx } = computeDispenserMetrics(
+    layoutId,
+    cardWidthPx,
+    maxWidthPx,
+  );
+
+  const housingBg =
+    layoutId === 'grid-2x3'
+      ? 'bg-[#191D1A]'
+      : layoutId === 'strip-3'
+        ? 'bg-[#1E1A17]'
+        : 'bg-[#161513]';
+
+  const bottomRadius =
+    layoutId === 'grid-2x3'
+      ? 'rounded-b-[6px]'
+      : layoutId === 'polaroid' || layoutId === 'grid-2x2'
+        ? 'rounded-b-[9px]'
+        : 'rounded-b-[7px]';
+
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute top-0 left-1/2 z-0 -translate-x-1/2 transition-[width] duration-300 ease-out"
+      style={{ width: `${widthPx}px` }}
+    >
+      <div
+        className={`${housingBg} ${bottomRadius} border-x border-b border-[#181715] px-2.5 pt-0 pb-2 shadow-[0_8px_18px_-4px_rgba(22,21,19,0.34)]`}
+      >
+        {/* Deep dark recessed exit hole that the photocard visibly slides out of */}
+        <div
+          className={`mx-auto flex h-2.5 items-center justify-between rounded-b-[3px] border-x border-b bg-[#040403] px-3 shadow-[inset_0_3px_6px_rgba(0,0,0,0.98)] transition-colors duration-300 ${
+            isDispensing ? 'border-[#E5C478]/45' : 'border-[#F4F1EA]/12'
+          }`}
+          style={{ width: `${slotWidthPx}px` }}
+        >
+          {layoutId === 'grid-2x3' && (
+            <>
+              <span className="h-1 w-6 rounded-full bg-[#E5DEC7]/14" />
+              <span className="h-1 w-6 rounded-full bg-[#E5DEC7]/14" />
+              <span className="h-1 w-6 rounded-full bg-[#E5DEC7]/14" />
+            </>
+          )}
+        </div>
+      </div>
+      {/* Soft ambient shadow under the dispenser body */}
+      <div className="mx-3 h-2.5 bg-gradient-to-b from-[#161513]/20 to-transparent" />
     </div>
   );
 }

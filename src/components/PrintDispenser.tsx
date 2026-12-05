@@ -73,7 +73,8 @@ import { HoverTip } from './HoverTip';
 import { LivePhotoIcon } from './LivePhotoIcon';
 import {
   DISPENSER_SPECS,
-  PhotoDispenserHousing,
+  PhotoDispenserLower,
+  PhotoDispenserUpper,
 } from './PhotoDispenserHousing';
 import { SlidingPill, SlidingTabUnderline } from './SlidingIndicator';
 import { StickerSvg } from './StickerSvg';
@@ -1977,53 +1978,63 @@ export function PrintDispenser({
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         {/* PINNED INTERACTIVE PREVIEW STAGE */}
         <section className="relative flex min-h-[250px] flex-1 flex-col items-center overflow-hidden bg-[#EAE5DA]/80 px-3 pt-3 pb-3 sm:pt-5 sm:pb-5 lg:w-[50%] lg:px-8 lg:pt-6 lg:pb-6">
-          {/* Layout-Specific Mechanical Photo Dispenser Housing */}
-          <PhotoDispenserHousing
+          {/* LAYER 3 (z-20, IN FRONT of card): Upper printer hood & top slot lip */}
+          <PhotoDispenserUpper
             layoutId={layoutId}
             isDispensing={isDispensing}
             cardWidthPx={fittedPrint.width}
             maxWidthPx={traySize.width - 8}
           />
 
-          {/* Interactive Pan & Zoom Photocard Canvas Stage — clipped directly inside the printer's bottom exit slot */}
-          <div
-            ref={printTrayRef}
-            onWheel={handleStageWheel}
-            onPointerDown={handleStagePointerDown}
-            onPointerMove={handleStagePointerMove}
-            onPointerUp={handleStagePointerUp}
-            onPointerCancel={handleStagePointerUp}
-            className={`relative z-10 -mt-[7px] flex min-h-[200px] w-full flex-1 select-none items-center justify-center overflow-hidden pt-3 ${
-              isDispensing
-                ? 'cursor-default'
-                : isPanning
-                  ? 'cursor-grabbing'
-                  : 'cursor-grab'
-            }`}
-            style={{ touchAction: 'none' }}
-          >
-            {/* Outer Pan Transform Layer (translation only — native card sizing prevents zoom blur!) */}
+          {/* 3-Layer Dispenser Chute Stage: Lower Slot Hole (z-0) -> Emerging Photocard (z-10) -> Upper Hood (z-20) */}
+          <div className="relative flex min-h-[200px] w-full flex-1 flex-col items-center">
+            {/* LAYER 1 (z-0, BEHIND card): Dark recessed exit hole & lower bezel chin */}
+            <PhotoDispenserLower
+              layoutId={layoutId}
+              isDispensing={isDispensing}
+              cardWidthPx={fittedPrint.width}
+              maxWidthPx={traySize.width - 8}
+            />
+
+            {/* LAYER 2 (z-10): Photocard Canvas Stage clipped flush to the upper slot lip, gliding OVER the lower chin */}
             <div
-              className="flex flex-shrink-0 items-center justify-center"
-              style={{
-                transform: `translate3d(${pan.x}px, ${pan.y}px, 0)`,
-                transition: isPanning || isDispensing ? 'none' : 'transform 160ms ease-out',
-              }}
+              ref={printTrayRef}
+              onWheel={handleStageWheel}
+              onPointerDown={handleStagePointerDown}
+              onPointerMove={handleStagePointerMove}
+              onPointerUp={handleStagePointerUp}
+              onPointerCancel={handleStagePointerUp}
+              className={`relative z-10 flex min-h-[200px] w-full flex-1 select-none items-center justify-center overflow-hidden pt-5 ${
+                isDispensing
+                  ? 'cursor-default'
+                  : isPanning
+                    ? 'cursor-grabbing'
+                    : 'cursor-grab'
+              }`}
+              style={{ touchAction: 'none' }}
             >
-              {/* Layout-Specific Mechanical Ejection Animation Wrapper — starts 100% tucked inside the printer slot */}
+              {/* Outer Pan Transform Layer (translation only — native card sizing prevents zoom blur!) */}
               <div
-                key={`${layoutId}-${dispenseKey}`}
-                className={`${dispenserSpec.animClass} relative flex flex-shrink-0 items-center justify-center`}
-                style={
-                  {
-                    '--dispense-start-y': `${-Math.round(
-                      displayHeight +
-                        Math.max(0, (traySize.height - displayHeight) / 2) +
-                        24,
-                    )}px`,
-                  } as React.CSSProperties
-                }
+                className="flex flex-shrink-0 items-center justify-center"
+                style={{
+                  transform: `translate3d(${pan.x}px, ${pan.y}px, 0)`,
+                  transition: isPanning || isDispensing ? 'none' : 'transform 160ms ease-out',
+                }}
               >
+                {/* Layout-Specific Mechanical Ejection Animation Wrapper — starts 100% tucked inside the upper printer body */}
+                <div
+                  key={`${layoutId}-${dispenseKey}`}
+                  className={`${dispenserSpec.animClass} relative flex flex-shrink-0 items-center justify-center`}
+                  style={
+                    {
+                      '--dispense-start-y': `${-Math.round(
+                        displayHeight +
+                          Math.max(0, (traySize.height - displayHeight) / 2) +
+                          28,
+                      )}px`,
+                    } as React.CSSProperties
+                  }
+                >
                 {/* Physical Card Surface (True native zoomed dimensions + sharp HiDPI Canvas + SVG Stickers) */}
                 <div
                   ref={cardSurfaceRef}
@@ -2122,6 +2133,7 @@ export function PrintDispenser({
                       </div>
                     );
                   })}
+                </div>
                 </div>
               </div>
             </div>
