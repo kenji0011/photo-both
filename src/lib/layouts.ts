@@ -56,7 +56,7 @@ export const LAYOUTS: Record<LayoutId, LayoutDefinition> = {
     slotAspect: 448 / 540,
     aspectLabel: '4:5',
     canvasWidth: 1080,
-    canvasHeight: 1864,
+    canvasHeight: 1952,
     slots: [
       { index: 0, label: '01A', x: 76, y: 72, width: 448, height: 540 },
       { index: 1, label: '02A', x: 556, y: 72, width: 448, height: 540 },
@@ -66,7 +66,7 @@ export const LAYOUTS: Record<LayoutId, LayoutDefinition> = {
       { index: 5, label: '06A', x: 556, y: 1196, width: 448, height: 540 },
     ],
     footerY: 1736,
-    footerHeight: 128,
+    footerHeight: 216,
     burstWidth: 260,
     burstHeight: 314,
   },

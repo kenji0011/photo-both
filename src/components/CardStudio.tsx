@@ -485,7 +485,7 @@ export function CardStudio({
 
               {/* Card Footer Preview (Matches Print Canvas Footer 1-to-1) */}
               <div
-                className="pointer-events-none absolute inset-x-0 bottom-[2.2%] z-30 flex flex-col items-center justify-center px-[6%] text-center"
+                className="pointer-events-none absolute inset-x-0 bottom-[3%] z-30 flex flex-col items-center justify-center px-[6%] pt-[1%] text-center"
                 style={{
                   top: `${(geom.footerY / geom.canvasHeight) * 100}%`,
                 }}
