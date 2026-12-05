@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useSlidingIndicator } from '../hooks/useSlidingIndicator';
+import { useSmartHeader } from '../hooks/useSmartHeader';
 import { FILM_FILTERS } from '../lib/filters';
 import { PAPER_FINISHES } from '../lib/finishes';
 import {
@@ -52,6 +53,7 @@ export function InfoPageView({
   const tabsTrackRef = useRef<HTMLDivElement | null>(null);
   const tabPillRect = useSlidingIndicator(tabsTrackRef, pageId);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const headerVisible = useSmartHeader(mobileMenuOpen);
 
   // Contact Us state (direct in-browser email submission via FormSubmit AJAX + mailto fallback)
   const [contactTopic, setContactTopic] = useState<string>(
@@ -185,8 +187,12 @@ export function InfoPageView({
 
   return (
     <div className="relative flex min-h-[100dvh] w-full flex-col bg-[#F4F1EA] text-[#181715]">
-      {/* Floating Pill Sticky Studio Header (Desktop Sliding Pill · Mobile Hamburger Menu) */}
-      <header className="pointer-events-none sticky top-0 z-30 px-3 pt-3 sm:px-6 sm:pt-4">
+      {/* Floating Pill Sticky Studio Header (Auto-hides on scroll down, reveals on scroll up) */}
+      <header
+        className={`pointer-events-none sticky top-0 z-30 px-3 pt-3 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] sm:px-6 sm:pt-4 ${
+          headerVisible ? 'translate-y-0' : '-translate-y-[calc(100%+16px)]'
+        }`}
+      >
         <div className="pointer-events-auto relative mx-auto w-full max-w-5xl">
           <div className="grid h-13 w-full grid-cols-[1fr_auto] items-center gap-3 rounded-full border border-[#D6D0C4] bg-[#F4F1EA]/92 px-4 shadow-[0_10px_28px_-14px_rgba(24,23,21,0.22)] backdrop-blur-md sm:h-14 sm:px-5 lg:grid-cols-[1fr_auto_1fr]">
             {/* Left: Brand Home Link */}
