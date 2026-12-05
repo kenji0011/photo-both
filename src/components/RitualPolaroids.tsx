@@ -197,6 +197,8 @@ export function RitualPolaroids() {
             <img
               src={DEMO_POSES[poseIdx]}
               alt="Try a live film filter and shutter snap"
+              loading="lazy"
+              decoding="async"
               className="h-full w-full object-cover transition-all duration-200"
               style={{ filter: demoFilter.cssFilter }}
             />
@@ -298,6 +300,8 @@ export function RitualPolaroids() {
             <img
               src={DEMO_POSES[liveLoop ? liveIdx : 3]}
               alt="Decorate with stickers and export live strips"
+              loading="lazy"
+              decoding="async"
               className="h-full w-full object-cover"
             />
 

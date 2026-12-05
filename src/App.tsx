@@ -1,12 +1,25 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CaptureBooth } from './components/CaptureBooth';
-import { BoothModeModal } from './components/BoothModeModal';
-import { CardStudio } from './components/CardStudio';
-import { DuoBoothModal } from './components/DuoBoothModal';
-import { InfoPageView } from './components/InfoPageView';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { KioskEntrance } from './components/KioskEntrance';
-import { PrintDispenser } from './components/PrintDispenser';
 import { StudioHeader } from './components/StudioHeader';
+
+const BoothModeModal = lazy(() =>
+  import('./components/BoothModeModal').then((m) => ({ default: m.BoothModeModal })),
+);
+const CardStudio = lazy(() =>
+  import('./components/CardStudio').then((m) => ({ default: m.CardStudio })),
+);
+const CaptureBooth = lazy(() =>
+  import('./components/CaptureBooth').then((m) => ({ default: m.CaptureBooth })),
+);
+const DuoBoothModal = lazy(() =>
+  import('./components/DuoBoothModal').then((m) => ({ default: m.DuoBoothModal })),
+);
+const InfoPageView = lazy(() =>
+  import('./components/InfoPageView').then((m) => ({ default: m.InfoPageView })),
+);
+const PrintDispenser = lazy(() =>
+  import('./components/PrintDispenser').then((m) => ({ default: m.PrintDispenser })),
+);
 import { useDuoSession } from './hooks/useDuoSession';
 import { parseRoomCodeFromUrl } from './lib/duoProtocol';
 import { normalizeDuoPlacement } from './lib/duoPlacement';
@@ -421,12 +434,20 @@ export function App() {
       {appState === 'entrance' ? (
         activeInfoPage ? (
           <div key="info-reader" className="animate-view-enter">
-            <InfoPageView
-              pageId={activeInfoPage}
-              onSelectPage={handleOpenInfoPage}
-              onGoHome={handleCloseInfoPage}
-              onEnterBooth={handleEnterBooth}
-            />
+            <Suspense
+              fallback={
+                <div className="flex min-h-[100dvh] items-center justify-center bg-[#F4F1EA] font-mono text-xs uppercase tracking-[0.16em] text-[#57534C]">
+                  Loading…
+                </div>
+              }
+            >
+              <InfoPageView
+                pageId={activeInfoPage}
+                onSelectPage={handleOpenInfoPage}
+                onGoHome={handleCloseInfoPage}
+                onEnterBooth={handleEnterBooth}
+              />
+            </Suspense>
           </div>
         ) : (
           <div key="entrance" className="animate-view-enter">
@@ -465,109 +486,125 @@ export function App() {
             key={appState}
             className="animate-view-enter flex min-h-0 flex-1 flex-col"
           >
-            {appState === 'select-card' && (
-              <CardStudio
-                layoutId={layoutId}
-                onLayoutChange={handleLayoutChange}
-                finishId={options.finish}
-                onFinishChange={handleFinishChange}
-                filterId={options.filter}
-                muted={muted}
-                onStartShooting={() => setAppState('capture')}
-              />
-            )}
+            <Suspense
+              fallback={
+                <div className="flex flex-1 items-center justify-center bg-[#EAE5DA]/60 font-mono text-xs uppercase tracking-[0.16em] text-[#57534C]">
+                  Opening studio…
+                </div>
+              }
+            >
+              {appState === 'select-card' && (
+                <CardStudio
+                  layoutId={layoutId}
+                  onLayoutChange={handleLayoutChange}
+                  finishId={options.finish}
+                  onFinishChange={handleFinishChange}
+                  filterId={options.filter}
+                  muted={muted}
+                  onStartShooting={() => setAppState('capture')}
+                />
+              )}
 
-            {appState === 'capture' && (
-              <CaptureBooth
-                layoutId={layoutId}
-                finishId={options.finish}
-                filterId={options.filter}
-                onFilterChange={handleFilterChange}
-                shots={shots}
-                onSetSlotShot={handleSetSlotShot}
-                onSwapSlots={(fromIndex, toIndex) => {
-                  handleSwapSlots(fromIndex, toIndex);
-                  if (duo.isConnected) {
-                    duo.sendSwapSlots(fromIndex, toIndex);
-                  }
-                }}
-                onClearAllShots={() => {
-                  handleClearAllShots();
-                  if (duo.role === 'host' && duo.isConnected) {
-                    duo.sendClearShots();
-                  }
-                }}
-                muted={muted}
-                onBusyChange={setStudioBusy}
-                onProceedToDispenser={() => {
-                  if (duo.role === 'host' && duo.isConnected) {
-                    duo.sendEnterPrint();
-                  }
-                  setAppState('dispenser');
-                }}
-                duo={duo}
-                remoteCountdown={remoteCountdown}
-                remoteFlashTick={remoteFlashTick}
-                onOpenDuoModal={() => setDuoModalOpen(true)}
-                onTimerModeSync={setDuoTimerMode}
-                onLiveBurstSync={setDuoLiveBurst}
-                duoPlacement={duoPlacement}
-                onDuoPlacementChange={setDuoPlacementRaw}
-              />
-            )}
+              {appState === 'capture' && (
+                <CaptureBooth
+                  layoutId={layoutId}
+                  finishId={options.finish}
+                  filterId={options.filter}
+                  onFilterChange={handleFilterChange}
+                  shots={shots}
+                  onSetSlotShot={handleSetSlotShot}
+                  onSwapSlots={(fromIndex, toIndex) => {
+                    handleSwapSlots(fromIndex, toIndex);
+                    if (duo.isConnected) {
+                      duo.sendSwapSlots(fromIndex, toIndex);
+                    }
+                  }}
+                  onClearAllShots={() => {
+                    handleClearAllShots();
+                    if (duo.role === 'host' && duo.isConnected) {
+                      duo.sendClearShots();
+                    }
+                  }}
+                  muted={muted}
+                  onBusyChange={setStudioBusy}
+                  onProceedToDispenser={() => {
+                    if (duo.role === 'host' && duo.isConnected) {
+                      duo.sendEnterPrint();
+                    }
+                    setAppState('dispenser');
+                  }}
+                  duo={duo}
+                  remoteCountdown={remoteCountdown}
+                  remoteFlashTick={remoteFlashTick}
+                  onOpenDuoModal={() => setDuoModalOpen(true)}
+                  onTimerModeSync={setDuoTimerMode}
+                  onLiveBurstSync={setDuoLiveBurst}
+                  duoPlacement={duoPlacement}
+                  onDuoPlacementChange={setDuoPlacementRaw}
+                />
+              )}
 
-            {appState === 'dispenser' && (
-              <PrintDispenser
-                layoutId={layoutId}
-                shots={shots}
-                options={options}
-                onChangeOptions={handleChangeOptions}
-                onSwapSlots={(fromIndex, toIndex) => {
-                  handleSwapSlots(fromIndex, toIndex);
-                  if (duo.isConnected) {
-                    duo.sendSwapSlots(fromIndex, toIndex);
-                  }
-                }}
-                muted={muted}
-                onBusyChange={setStudioBusy}
-                onStartNewSession={handleStartNewSession}
-              />
-            )}
+              {appState === 'dispenser' && (
+                <PrintDispenser
+                  layoutId={layoutId}
+                  shots={shots}
+                  options={options}
+                  onChangeOptions={handleChangeOptions}
+                  onSwapSlots={(fromIndex, toIndex) => {
+                    handleSwapSlots(fromIndex, toIndex);
+                    if (duo.isConnected) {
+                      duo.sendSwapSlots(fromIndex, toIndex);
+                    }
+                  }}
+                  muted={muted}
+                  onBusyChange={setStudioBusy}
+                  onStartNewSession={handleStartNewSession}
+                />
+              )}
+            </Suspense>
           </div>
         </div>
       )}
 
-      <BoothModeModal
-        open={modeChooserOpen}
-        muted={muted}
-        onClose={() => setModeChooserOpen(false)}
-        onChooseSolo={handleChooseSolo}
-        onChooseDuo={handleChooseDuo}
-      />
+      {modeChooserOpen && (
+        <Suspense fallback={null}>
+          <BoothModeModal
+            open={modeChooserOpen}
+            muted={muted}
+            onClose={() => setModeChooserOpen(false)}
+            onChooseSolo={handleChooseSolo}
+            onChooseDuo={handleChooseDuo}
+          />
+        </Suspense>
+      )}
 
-      <DuoBoothModal
-        open={duoModalOpen}
-        initialJoinCode={initialInviteCode}
-        duo={duo}
-        appState={appState}
-        muted={muted}
-        gateMode={duoGateActive}
-        onGateBack={handleDuoGateBack}
-        onEnterBoothWhileWaiting={() => {
-          setDuoGateActive(false);
-          setDuoModalOpen(false);
-          setActiveInfoPage(null);
-          setAppState('select-card');
-        }}
-        onClose={() => {
-          if (duoGateActive) {
-            handleDuoGateBack();
-            return;
-          }
-          setDuoModalOpen(false);
-        }}
-        onEnterCapture={() => setAppState('capture')}
-      />
+      {duoModalOpen && (
+        <Suspense fallback={null}>
+          <DuoBoothModal
+            open={duoModalOpen}
+            initialJoinCode={initialInviteCode}
+            duo={duo}
+            appState={appState}
+            muted={muted}
+            gateMode={duoGateActive}
+            onGateBack={handleDuoGateBack}
+            onEnterBoothWhileWaiting={() => {
+              setDuoGateActive(false);
+              setDuoModalOpen(false);
+              setActiveInfoPage(null);
+              setAppState('select-card');
+            }}
+            onClose={() => {
+              if (duoGateActive) {
+                handleDuoGateBack();
+                return;
+              }
+              setDuoModalOpen(false);
+            }}
+            onEnterCapture={() => setAppState('capture')}
+          />
+        </Suspense>
+      )}
     </>
   );
 }

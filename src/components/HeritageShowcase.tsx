@@ -309,6 +309,8 @@ export function HeritageShowcase() {
                     src={era.photo}
                     alt={`${era.year} ${era.city} — ${era.headline}`}
                     draggable={false}
+                    loading="lazy"
+                    decoding="async"
                     className={`h-full w-full object-cover transition-all duration-500 ${
                       isCenter
                         ? 'brightness-105'
