@@ -74,12 +74,18 @@ export function useCamera({ active, facingMode }: UseCameraOptions): UseCameraRe
       setStatus('requesting');
       setErrorMessage(null);
 
+      const isMobile =
+        typeof window !== 'undefined' &&
+        (window.innerWidth < 768 ||
+          window.matchMedia?.('(pointer: coarse)').matches);
+
       const preferredConstraints: MediaStreamConstraints = {
         audio: false,
         video: {
           facingMode: { ideal: facingMode },
-          width: { ideal: 1280 },
-          height: { ideal: 960 },
+          width: { ideal: isMobile ? 960 : 1280 },
+          height: { ideal: isMobile ? 720 : 960 },
+          frameRate: { ideal: 30, max: 30 },
         },
       };
 
@@ -155,8 +161,19 @@ export function useCamera({ active, facingMode }: UseCameraOptions): UseCameraRe
 
     void startStream();
 
+    const onVisibilityChange = () => {
+      const activeStream = streamRef.current;
+      if (!activeStream) return;
+      const shouldEnable = !document.hidden;
+      activeStream.getVideoTracks().forEach((track) => {
+        track.enabled = shouldEnable;
+      });
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
     return () => {
       cancelled = true;
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       stopCamera();
     };
   }, [active, facingMode, retryToken, stopCamera]);

@@ -22,9 +22,14 @@ interface UseFaceFilterTrackerOptions {
 // MediaPipe Video mode strictly requires strictly-monotonic integer timestamps across calls
 let lastDetectorTimestampMs = 0;
 
-// Cap MediaPipe inference at ~20Hz so synchronous WebGL/WASM calls never starve
-// the 10fps Live Burst sampler (`sampleVideoFrameBlob` + `canvas.toBlob`) on main thread/GPU.
-const MIN_DETECT_INTERVAL_MS = 48;
+// Cap MediaPipe inference (~20Hz desktop, ~15Hz mobile) so synchronous WebGL/WASM calls
+// keep phones cool and never starve the Live Burst sampler on the main thread/GPU.
+function getMinDetectIntervalMs(): number {
+  if (typeof window !== 'undefined' && window.innerWidth < 768) {
+    return 66;
+  }
+  return 48;
+}
 
 /**
  * Runs real-time multi-face landmark tracking (up to 4 faces) whenever a live Face AR
@@ -73,6 +78,8 @@ export function useFaceFilterTracker({
     let rafId = 0;
     let lastVideoTime = -1;
     let lastDetectAt = 0;
+    let lastDrawnFilter: FaceFilterId = filterRef.current;
+    let lastDrawnMirror = mirrorRef.current;
     let missedFrames = 0;
     let lastReportedCount = 0;
 
@@ -87,20 +94,29 @@ export function useFaceFilterTracker({
           if (cancelled) return;
           rafId = window.requestAnimationFrame(tick);
 
+          if (typeof document !== 'undefined' && document.hidden) {
+            return;
+          }
+
           const video = videoRef.current;
           const canvas = overlayCanvasRef.current;
           if (!video || !canvas || video.readyState < 2 || video.videoWidth === 0) {
             return;
           }
 
-          // Run throttled inference (~20Hz) whenever a fresh video frame arrives
+          // Run throttled inference whenever a fresh video frame arrives
           const frameNow = performance.now();
+          let needsRedraw =
+            filterRef.current !== lastDrawnFilter ||
+            mirrorRef.current !== lastDrawnMirror;
+
           if (
             video.currentTime !== lastVideoTime &&
-            frameNow - lastDetectAt >= MIN_DETECT_INTERVAL_MS
+            frameNow - lastDetectAt >= getMinDetectIntervalMs()
           ) {
             lastVideoTime = video.currentTime;
             lastDetectAt = frameNow;
+            needsRedraw = true;
             const nowTs = Math.max(
               Math.round(frameNow),
               lastDetectorTimestampMs + 1,
@@ -135,11 +151,16 @@ export function useFaceFilterTracker({
             }
           }
 
-          // Draw crisp HiDPI overlay aligned 1-to-1 with object-cover video
+          if (!needsRedraw) return;
+          lastDrawnFilter = filterRef.current;
+          lastDrawnMirror = mirrorRef.current;
+
+          // Draw crisp HiDPI overlay aligned 1-to-1 with object-cover video (1.5x cap on mobile)
           const { width, height } = sizeRef.current;
           if (width <= 0 || height <= 0) return;
 
-          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
+          const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2);
           const pixelW = Math.max(1, Math.round(width * dpr));
           const pixelH = Math.max(1, Math.round(height * dpr));
           if (canvas.width !== pixelW || canvas.height !== pixelH) {
@@ -165,7 +186,7 @@ export function useFaceFilterTracker({
               width,
               height,
               mirrorRef.current,
-              performance.now(),
+              frameNow,
             );
           }
         };

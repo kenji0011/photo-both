@@ -419,7 +419,8 @@ export function CaptureBooth({
     viewfinderHeight: localOverlayHeight,
   });
 
-  // Publish local camera (with Mirror + local Face AR Filter composited at ~24fps) to peer when in Duo mode
+  // Publish local camera to peer when in Duo mode:
+  // Zero-copy raw camera stream when Face AR is Off; lightweight 20fps canvas stream only when AR is active
   const publishDuoStream = duo?.publishLocalStream;
   useEffect(() => {
     if (!isDuoActive || !publishDuoStream || cameraStatus !== 'ready' || !cameraStream) {
@@ -430,21 +431,23 @@ export function CaptureBooth({
       typeof HTMLCanvasElement !== 'undefined' &&
       typeof HTMLCanvasElement.prototype.captureStream === 'function';
 
-    if (!canCaptureCanvas) {
+    if (faceFilterId === 'none' || !canCaptureCanvas) {
       publishDuoStream(cameraStream);
       return;
     }
 
+    const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
+    const maxEdge = isMobile ? 480 : 640;
     const broadcastCanvas = document.createElement('canvas');
-    broadcastCanvas.width = 640;
-    broadcastCanvas.height = 480;
+    broadcastCanvas.width = maxEdge;
+    broadcastCanvas.height = Math.round((maxEdge * 3) / 4);
     const ctx = broadcastCanvas.getContext('2d');
     if (!ctx) {
       publishDuoStream(cameraStream);
       return;
     }
 
-    const broadcastStream = broadcastCanvas.captureStream(24);
+    const broadcastStream = broadcastCanvas.captureStream(20);
     publishDuoStream(broadcastStream);
 
     let cancelled = false;
@@ -454,15 +457,17 @@ export function CaptureBooth({
     const drawLoop = (now: number) => {
       if (cancelled) return;
       rafId = window.requestAnimationFrame(drawLoop);
-      if (now - lastDrawAt < 40) return;
+      if ((typeof document !== 'undefined' && document.hidden) || now - lastDrawAt < 50) {
+        return;
+      }
 
       const video = videoRef.current;
       if (!video || video.readyState < 2 || video.videoWidth === 0) return;
       lastDrawAt = now;
 
       const aspect = video.videoWidth / Math.max(1, video.videoHeight);
-      const targetW = aspect >= 1 ? 640 : Math.max(240, Math.round(640 * aspect));
-      const targetH = aspect >= 1 ? Math.max(240, Math.round(640 / aspect)) : 640;
+      const targetW = aspect >= 1 ? maxEdge : Math.max(240, Math.round(maxEdge * aspect));
+      const targetH = aspect >= 1 ? Math.max(240, Math.round(maxEdge / aspect)) : maxEdge;
       if (broadcastCanvas.width !== targetW || broadcastCanvas.height !== targetH) {
         broadcastCanvas.width = targetW;
         broadcastCanvas.height = targetH;
@@ -508,7 +513,15 @@ export function CaptureBooth({
       if (rafId) window.cancelAnimationFrame(rafId);
       broadcastStream.getTracks().forEach((t) => t.stop());
     };
-  }, [cameraStatus, cameraStream, isDuoActive, latestLandmarksRef, publishDuoStream, videoRef]);
+  }, [
+    cameraStatus,
+    cameraStream,
+    faceFilterId,
+    isDuoActive,
+    latestLandmarksRef,
+    publishDuoStream,
+    videoRef,
+  ]);
 
   useEffect(() => {
     if (targetedRetakeIdx !== null && targetedRetakeIdx >= layout.slotCount) {
@@ -554,12 +567,21 @@ export function CaptureBooth({
     };
   }, []);
 
-  // Rolling 1.5s Live Burst sampler — runs on whichever device owns the current turn (Host OR Guest!)
+  // On-demand 1.5s Live Burst sampler:
+  // - For 3s/5s timers: only encodes burst JPEGs during active capture (0 idle CPU/battery drain!)
+  // - For Manual mode (0s): rolls gently while slots remain open and pauses when done or tab hidden
+  const shouldSampleLiveBurst =
+    cameraStatus === 'ready' &&
+    liveBurstEnabled &&
+    (!isDuoConnected || isMyDuoTurn) &&
+    !(isComplete && targetedRetakeIdx === null) &&
+    (timerMode === 0 || isCapturing);
+
   useEffect(() => {
     burstBufferRef.current.clear();
     samplingLockRef.current = false;
 
-    if (cameraStatus !== 'ready' || !liveBurstEnabled || (isDuoConnected && !isMyDuoTurn)) {
+    if (!shouldSampleLiveBurst) {
       return;
     }
 
@@ -567,9 +589,19 @@ export function CaptureBooth({
       scratchCanvasRef.current = document.createElement('canvas');
     }
 
+    const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
+    const sampleIntervalMs =
+      timerMode === 0 && isMobile ? Math.round(BURST_INTERVAL_MS * 1.2) : BURST_INTERVAL_MS;
+
     let cancelled = false;
     const sampleOneFrame = async () => {
-      if (cancelled || samplingLockRef.current) return;
+      if (
+        cancelled ||
+        samplingLockRef.current ||
+        (typeof document !== 'undefined' && document.hidden)
+      ) {
+        return;
+      }
       const video = videoRef.current;
       const scratch = scratchCanvasRef.current;
       if (!video || !scratch) return;
@@ -629,7 +661,7 @@ export function CaptureBooth({
     void sampleOneFrame();
     const intervalId = window.setInterval(() => {
       void sampleOneFrame();
-    }, BURST_INTERVAL_MS);
+    }, sampleIntervalMs);
 
     return () => {
       cancelled = true;
@@ -639,17 +671,15 @@ export function CaptureBooth({
   }, [
     activeSlotOwner,
     buildFaceOverlayDrawer,
-    cameraStatus,
     duoSplitMode,
     duoSwapSides,
     effectiveDuoPlacement,
     faceFilterId,
     facingMode,
-    isDuoConnected,
-    isMyDuoTurn,
     isMirrored,
     layoutId,
-    liveBurstEnabled,
+    shouldSampleLiveBurst,
+    timerMode,
     videoRef,
   ]);
 
