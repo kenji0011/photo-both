@@ -14,11 +14,16 @@ interface HeritageEra {
   cssFilter: string;
   headline: string;
   caption: string;
-  /** Full-section background color evolving from 1925 antique sepia to modern sunlit paper */
-  sectionBgHex: string;
-  /** Subtle full-section atmospheric radial wash */
-  atmosphereCss: string;
-  /** Center projector spotlight bloom color */
+  /** Era-specific physical card/film palette evolving from 1925 dark celluloid to modern archival paper */
+  cardBgHex: string;
+  cardBorderHex: string;
+  activeBorderHex: string;
+  innerBorderHex: string;
+  sprocketColor: string;
+  sprocketActiveColor: string;
+  yearColor: string;
+  cityColor: string;
+  stockColor: string;
   spotlightCss: string;
 }
 
@@ -34,11 +39,17 @@ const HERITAGE_ERAS: HeritageEra[] = [
     headline: 'The Curtain Ritual Begins',
     caption:
       'Anatol Josepho patents the Photomaton, bringing instant portrait strips to street corners.',
-    sectionBgHex: '#DDD4C3',
-    atmosphereCss:
-      'radial-gradient(ellipse at 50% 45%, rgba(124, 96, 62, 0.16) 0%, rgba(74, 58, 40, 0.12) 65%, rgba(44, 34, 24, 0.16) 100%)',
+    cardBgHex: '#201A13',
+    cardBorderHex: 'rgba(214, 186, 138, 0.22)',
+    activeBorderHex: '#C9A467',
+    innerBorderHex: 'rgba(214, 186, 138, 0.35)',
+    sprocketColor: 'rgba(222, 200, 162, 0.2)',
+    sprocketActiveColor: 'rgba(222, 200, 162, 0.36)',
+    yearColor: '#D9B67C',
+    cityColor: '#F2E7D3',
+    stockColor: '#B5A286',
     spotlightCss:
-      'radial-gradient(ellipse at center, rgba(196, 166, 118, 0.38) 0%, rgba(164, 134, 88, 0.14) 46%, transparent 72%)',
+      'radial-gradient(ellipse at center, rgba(196, 166, 118, 0.36) 0%, rgba(164, 134, 88, 0.12) 46%, transparent 72%)',
   },
   {
     id: '1990s',
@@ -51,11 +62,17 @@ const HERITAGE_ERAS: HeritageEra[] = [
     headline: 'Print-Club Keepsakes',
     caption:
       'Compact Tokyo booths turn playful multi-cut strips and stickers into souvenirs traded among friends.',
-    sectionBgHex: '#D7DFDC',
-    atmosphereCss:
-      'radial-gradient(ellipse at 50% 42%, rgba(46, 98, 102, 0.14) 0%, rgba(36, 68, 76, 0.08) 60%, transparent 100%)',
+    cardBgHex: '#152124',
+    cardBorderHex: 'rgba(164, 206, 208, 0.22)',
+    activeBorderHex: '#E5B964',
+    innerBorderHex: 'rgba(164, 206, 208, 0.32)',
+    sprocketColor: 'rgba(186, 222, 224, 0.18)',
+    sprocketActiveColor: 'rgba(186, 222, 224, 0.34)',
+    yearColor: '#E5B964',
+    cityColor: '#EAF2F2',
+    stockColor: '#8FB0B3',
     spotlightCss:
-      'radial-gradient(ellipse at center, rgba(218, 174, 98, 0.36) 0%, rgba(68, 138, 136, 0.16) 48%, transparent 74%)',
+      'radial-gradient(ellipse at center, rgba(218, 174, 98, 0.34) 0%, rgba(68, 138, 136, 0.14) 48%, transparent 74%)',
   },
   {
     id: '2020s',
@@ -68,11 +85,17 @@ const HERITAGE_ERAS: HeritageEra[] = [
     headline: 'Minimalist 4-Cut Studios',
     caption:
       'Clean matte paper borders, warm archival color science, and curated seasonal frames take over.',
-    sectionBgHex: '#EDE6DF',
-    atmosphereCss:
-      'radial-gradient(ellipse at 50% 40%, rgba(224, 182, 168, 0.22) 0%, rgba(235, 218, 206, 0.1) 58%, transparent 100%)',
+    cardBgHex: '#EAE3D8',
+    cardBorderHex: 'rgba(24, 23, 21, 0.16)',
+    activeBorderHex: '#8E7D68',
+    innerBorderHex: 'rgba(24, 23, 21, 0.16)',
+    sprocketColor: 'rgba(24, 23, 21, 0.12)',
+    sprocketActiveColor: 'rgba(24, 23, 21, 0.22)',
+    yearColor: '#8C6239',
+    cityColor: '#181715',
+    stockColor: '#6D655B',
     spotlightCss:
-      'radial-gradient(ellipse at center, rgba(238, 202, 168, 0.42) 0%, rgba(226, 184, 166, 0.14) 46%, transparent 72%)',
+      'radial-gradient(ellipse at center, rgba(226, 194, 158, 0.42) 0%, rgba(226, 194, 158, 0.14) 46%, transparent 72%)',
   },
   {
     id: 'today',
@@ -85,11 +108,17 @@ const HERITAGE_ERAS: HeritageEra[] = [
     headline: 'Right Inside Your Browser',
     caption:
       'The same tactile darkroom ritual on desktop and mobile—zero apps, zero cloud uploads.',
-    sectionBgHex: '#F4F1EA',
-    atmosphereCss:
-      'radial-gradient(ellipse at 50% 38%, rgba(238, 208, 138, 0.22) 0%, rgba(244, 241, 234, 0) 68%)',
+    cardBgHex: '#FAF9F6',
+    cardBorderHex: 'rgba(24, 23, 21, 0.14)',
+    activeBorderHex: '#181715',
+    innerBorderHex: 'rgba(24, 23, 21, 0.14)',
+    sprocketColor: 'rgba(24, 23, 21, 0.1)',
+    sprocketActiveColor: 'rgba(24, 23, 21, 0.2)',
+    yearColor: '#D9381E',
+    cityColor: '#181715',
+    stockColor: '#57534C',
     spotlightCss:
-      'radial-gradient(ellipse at center, rgba(229, 196, 120, 0.38) 0%, rgba(229, 196, 120, 0.14) 45%, transparent 72%)',
+      'radial-gradient(ellipse at center, rgba(229, 196, 120, 0.36) 0%, rgba(229, 196, 120, 0.12) 45%, transparent 72%)',
   },
 ];
 
@@ -157,18 +186,7 @@ export function HeritageShowcase() {
   };
 
   return (
-    <div
-      className="relative overflow-hidden py-16 transition-colors duration-700 ease-out sm:py-22"
-      style={{ backgroundColor: current.sectionBgHex }}
-    >
-      {/* Era-Reactive Atmospheric Light Wash (1925 Sepia -> 1990s Tungsten -> 2020s Seoul -> Modern Sunlit) */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 transition-opacity duration-700"
-        style={{ background: current.atmosphereCss }}
-      />
-
-      <div className="relative z-10 mx-auto w-full max-w-5xl px-6 lg:px-8">
+    <div className="mx-auto w-full max-w-5xl px-6 lg:px-8">
       {/* Top Concise Editorial Header */}
       <div className="grid grid-cols-1 items-end gap-6 lg:grid-cols-12 lg:gap-10">
         <div className="lg:col-span-6">
@@ -250,15 +268,17 @@ export function HeritageShowcase() {
                 aria-label={`${era.year} ${era.city} — ${era.headline}`}
                 aria-current={isCenter ? 'true' : undefined}
                 tabIndex={isFar ? -1 : 0}
-                className={`group absolute top-1/2 left-1/2 w-[256px] select-none rounded-[5px] bg-[#161513] px-2.5 py-2.5 text-left text-[#F4F1EA] transition-[transform,opacity,box-shadow,border-color,filter] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:w-[310px] sm:px-3 sm:py-3 ${
+                className={`group absolute top-1/2 left-1/2 w-[256px] select-none rounded-[5px] border px-2.5 py-2.5 text-left transition-[transform,opacity,box-shadow,border-color,filter] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:w-[310px] sm:px-3 sm:py-3 ${
                   isCenter
-                    ? 'cursor-default border border-[#E5C478]/85 shadow-[0_24px_48px_-14px_rgba(22,21,19,0.56),0_0_32px_-8px_rgba(229,196,120,0.45)]'
+                    ? 'cursor-default shadow-[0_24px_48px_-14px_rgba(22,21,19,0.38),0_0_30px_-8px_rgba(229,196,120,0.36)]'
                     : isFar
-                      ? 'pointer-events-none border border-[#181715]'
-                      : 'cursor-pointer border border-[#F4F1EA]/12 shadow-[0_14px_28px_-12px_rgba(22,21,19,0.4)] hover:opacity-95'
+                      ? 'pointer-events-none'
+                      : 'cursor-pointer shadow-[0_14px_28px_-12px_rgba(22,21,19,0.28)] hover:opacity-95'
                 }`}
                 style={{
                   ...getFilmCellStyle(offset),
+                  backgroundColor: era.cardBgHex,
+                  borderColor: isCenter ? era.activeBorderHex : era.cardBorderHex,
                   backfaceVisibility: 'hidden',
                 }}
               >
@@ -270,20 +290,20 @@ export function HeritageShowcase() {
                   {Array.from({ length: 6 }).map((_, i) => (
                     <span
                       key={i}
-                      className={`h-2 flex-1 rounded-[1.5px] transition-colors duration-300 ${
-                        isCenter ? 'bg-[#EAE5DA]/30' : 'bg-[#EAE5DA]/16'
-                      }`}
+                      className="h-2 flex-1 rounded-[1.5px] transition-colors duration-300"
+                      style={{
+                        backgroundColor: isCenter
+                          ? era.sprocketActiveColor
+                          : era.sprocketColor,
+                      }}
                     />
                   ))}
                 </div>
 
                 {/* Inner Film Gate Frame */}
                 <div
-                  className={`relative aspect-[4/3] w-full overflow-hidden rounded-[2px] border bg-[#0E0D0C] transition-colors duration-300 ${
-                    isCenter
-                      ? 'border-[#E5C478]/75'
-                      : 'border-[#F4F1EA]/15'
-                  }`}
+                  className="relative aspect-[4/3] w-full overflow-hidden rounded-[2px] border bg-[#0E0D0C] transition-colors duration-300"
+                  style={{ borderColor: era.innerBorderHex }}
                 >
                   <img
                     src={era.photo}
@@ -292,7 +312,7 @@ export function HeritageShowcase() {
                     className={`h-full w-full object-cover transition-all duration-500 ${
                       isCenter
                         ? 'brightness-105'
-                        : 'brightness-75 saturate-75 group-hover:brightness-90'
+                        : 'brightness-80 saturate-80 group-hover:brightness-95'
                     }`}
                     style={{ filter: era.cssFilter }}
                   />
@@ -318,14 +338,23 @@ export function HeritageShowcase() {
                 {/* Film Margin Caption Bar */}
                 <div className="mt-2 flex items-center justify-between px-0.5">
                   <div>
-                    <div className="font-mono text-[10px] font-semibold tracking-[0.12em] text-[#E5C478]">
+                    <div
+                      className="font-mono text-[10px] font-semibold tracking-[0.12em]"
+                      style={{ color: era.yearColor }}
+                    >
                       {era.year}
                     </div>
-                    <div className="text-xs font-medium text-[#F4F1EA]">
+                    <div
+                      className="text-xs font-medium"
+                      style={{ color: era.cityColor }}
+                    >
                       {era.city}
                     </div>
                   </div>
-                  <span className="font-mono text-[9px] uppercase tracking-wider text-[#A6A096]">
+                  <span
+                    className="font-mono text-[9px] uppercase tracking-wider"
+                    style={{ color: era.stockColor }}
+                  >
                     {era.stockLabel}
                   </span>
                 </div>
@@ -338,9 +367,12 @@ export function HeritageShowcase() {
                   {Array.from({ length: 6 }).map((_, i) => (
                     <span
                       key={i}
-                      className={`h-2 flex-1 rounded-[1.5px] transition-colors duration-300 ${
-                        isCenter ? 'bg-[#EAE5DA]/30' : 'bg-[#EAE5DA]/16'
-                      }`}
+                      className="h-2 flex-1 rounded-[1.5px] transition-colors duration-300"
+                      style={{
+                        backgroundColor: isCenter
+                          ? era.sprocketActiveColor
+                          : era.sprocketColor,
+                      }}
                     />
                   ))}
                 </div>
@@ -417,7 +449,6 @@ export function HeritageShowcase() {
             </button>
           </div>
         </div>
-      </div>
       </div>
     </div>
   );

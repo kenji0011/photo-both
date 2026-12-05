@@ -275,7 +275,7 @@ export function KioskEntrance({
       {/* Visual 35mm Filmstrip Story & Photo Booth History */}
       <section
         id="story"
-        className="scroll-mt-14 border-t border-[#D6D0C4]"
+        className="scroll-mt-14 border-t border-[#D6D0C4] bg-[#EAE5DA]/75 py-16 sm:py-22"
       >
         <Reveal>
           <HeritageShowcase />
