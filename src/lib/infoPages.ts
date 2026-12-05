@@ -403,8 +403,8 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
   },
   {
     number: '06',
-    title: 'Direct Email & Policy Updates',
-    body: `If you email us directly at ${STUDIO_CONTACT_EMAIL}, we use your email address solely to read and reply to your message. We may update this Privacy Policy as KOMA Booth evolves; the latest effective date always appears at the top of this page.`,
+    title: 'Contact Form, Direct Email & Policy Updates',
+    body: `If you send a note through our Contact form or email us directly at ${STUDIO_CONTACT_EMAIL}, your message (and optional name/reply email) is forwarded to our studio inbox via FormSubmit solely so we can read and reply to you. We never sell or share contact messages. We may update this Privacy Policy as KOMA Booth evolves; the latest effective date always appears at the top of this page.`,
   },
 ];
 

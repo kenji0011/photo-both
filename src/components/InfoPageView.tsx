@@ -3,8 +3,11 @@ import {
   ArrowRight,
   Camera,
   Check,
+  CheckCircle2,
   Copy,
+  Loader2,
   Mail,
+  Send,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useSlidingIndicator } from '../hooks/useSlidingIndicator';
@@ -51,14 +54,19 @@ export function InfoPageView({
   const tabPillRect = useSlidingIndicator(tabsTrackRef, pageId);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  // Contact Us state (100% client-side mailto & clipboard helper)
+  // Contact Us state (direct in-browser email submission via FormSubmit AJAX + mailto fallback)
   const [contactTopic, setContactTopic] = useState<string>(
     CONTACT_REASONS[0].id,
   );
   const [senderName, setSenderName] = useState('');
+  const [senderEmail, setSenderEmail] = useState('');
   const [messageText, setMessageText] = useState('');
+  const [honeypot, setHoneypot] = useState('');
+  const [submitStatus, setSubmitStatus] = useState<
+    'idle' | 'sending' | 'sent' | 'error'
+  >('idle');
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [emailCopied, setEmailCopied] = useState(false);
-  const [noteCopied, setNoteCopied] = useState(false);
 
   // Scroll cleanly to top and close mobile drawer whenever switching pages
   useEffect(() => {
@@ -97,6 +105,7 @@ export function InfoPageView({
     const subject = `[KOMA Booth · ${contactTopic}]`;
     const bodyLines = [
       senderName.trim() ? `From: ${senderName.trim()}` : null,
+      senderEmail.trim() ? `Reply-To: ${senderEmail.trim()}` : null,
       `Topic: ${contactTopic}`,
       '',
       messageText.trim() || 'Hi KOMA Booth,',
@@ -106,24 +115,72 @@ export function InfoPageView({
     )}&body=${encodeURIComponent(bodyLines.join('\n'))}`;
   };
 
-  const handleCopyFormattedNote = async () => {
+  const handleSendContactForm = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmedMessage = messageText.trim();
+    if (!trimmedMessage) {
+      setSubmitError('Please write a short message before sending.');
+      return;
+    }
+    const trimmedEmail = senderEmail.trim();
+    if (trimmedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setSubmitError('Please enter a valid email address, or leave it blank.');
+      return;
+    }
+
     playToggleClick(false);
-    const formatted = [
-      `To: ${STUDIO_CONTACT_EMAIL}`,
-      `Subject: [KOMA Booth · ${contactTopic}]`,
-      senderName.trim() ? `From: ${senderName.trim()}` : null,
-      '',
-      messageText.trim() || 'Hi KOMA Booth,',
-    ]
-      .filter((line): line is string => line !== null)
-      .join('\n');
+    setSubmitStatus('sending');
+    setSubmitError(null);
 
     try {
-      await navigator.clipboard.writeText(formatted);
-      setNoteCopied(true);
-      window.setTimeout(() => setNoteCopied(false), 2000);
+      const trimmedName = senderName.trim();
+      const subjectSuffix = trimmedName ? ` from ${trimmedName}` : '';
+      const payload: Record<string, string> = {
+        topic: contactTopic,
+        name: trimmedName || 'Anonymous Visitor',
+        message: trimmedMessage,
+        _subject: `[KOMA Booth · ${contactTopic}] Message${subjectSuffix}`,
+        _template: 'table',
+        _captcha: 'false',
+        _honey: honeypot,
+      };
+      if (trimmedEmail) {
+        payload.email = trimmedEmail;
+        payload._replyto = trimmedEmail;
+      }
+
+      const response = await fetch(
+        `https://formsubmit.co/ajax/${encodeURIComponent(STUDIO_CONTACT_EMAIL)}`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+          body: JSON.stringify(payload),
+        },
+      );
+
+      const data = (await response.json().catch(() => null)) as
+        | { success?: string | boolean; message?: string }
+        | null;
+
+      if (!response.ok || (data && data.success === 'false')) {
+        throw new Error(
+          data?.message || 'Unable to send right now. Please try again.',
+        );
+      }
+
+      setSubmitStatus('sent');
+      setSenderName('');
+      setSenderEmail('');
+      setMessageText('');
+      setHoneypot('');
     } catch {
-      // Ignore unavailable clipboard
+      setSubmitStatus('error');
+      setSubmitError(
+        'Could not deliver directly right now (an ad-blocker or offline connection may have blocked it). You can retry or send via your mail app below.',
+      );
     }
   };
 
@@ -639,16 +696,16 @@ export function InfoPageView({
               })}
             </section>
 
-            {/* Transparent Client-Side Note Composer */}
+            {/* Direct In-Site Email Composer */}
             <section className="rounded-2xl border border-[#D6D0C4] bg-[#EAE5DA]/65 p-5 sm:p-7">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 className="font-editorial text-2xl text-[#181715]">
-                    Draft a Quick Note
+                    Send a Message
                   </h2>
                   <p className="mt-0.5 text-xs text-[#57534C]">
-                    Opens cleanly in your email app (nothing is stored on a
-                    server).
+                    Sends directly to our studio inbox — include your email if
+                    you&apos;d like a reply.
                   </p>
                 </div>
                 <span className="rounded-full border border-[#D6D0C4] bg-[#F4F1EA] px-3 py-1 font-mono text-[10px] uppercase tracking-[0.12em] text-[#57534C]">
@@ -656,69 +713,147 @@ export function InfoPageView({
                 </span>
               </div>
 
-              <div className="mt-4 space-y-3">
-                <div>
-                  <label
-                    htmlFor="koma-contact-name"
-                    className="mb-1 block text-xs font-medium text-[#181715]"
-                  >
-                    Your Name (optional)
-                  </label>
-                  <input
-                    id="koma-contact-name"
-                    type="text"
-                    value={senderName}
-                    onChange={(e) => setSenderName(e.target.value)}
-                    placeholder="e.g. Alex"
-                    className="w-full rounded-xl border border-[#D6D0C4] bg-[#FAF9F6] px-3.5 py-2.5 text-sm text-[#181715] placeholder:text-[#57534C]/60 focus:border-[#181715] focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="koma-contact-message"
-                    className="mb-1 block text-xs font-medium text-[#181715]"
-                  >
-                    Message
-                  </label>
-                  <textarea
-                    id="koma-contact-message"
-                    rows={4}
-                    value={messageText}
-                    onChange={(e) => setMessageText(e.target.value)}
-                    placeholder="Tell us your frame idea, device/browser details for a bug report, or collaboration details…"
-                    className="w-full resize-y rounded-xl border border-[#D6D0C4] bg-[#FAF9F6] px-3.5 py-2.5 text-sm text-[#181715] placeholder:text-[#57534C]/60 focus:border-[#181715] focus:outline-none"
-                  />
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2 pt-1">
-                  <a
-                    href={buildContactMailto()}
-                    className="tactile-btn inline-flex min-h-[42px] items-center gap-2 rounded-full border border-[#181715] bg-[#181715] px-5 text-xs font-medium text-[#F4F1EA] hover:bg-[#262421]"
-                  >
-                    <Mail className="h-3.5 w-3.5" />
-                    <span>Draft in Mail App</span>
-                  </a>
-
+              {submitStatus === 'sent' ? (
+                <div className="animate-panel-swap mt-5 rounded-2xl border border-[#181715]/15 bg-[#FAF9F6] p-5 text-center sm:p-6">
+                  <CheckCircle2 className="mx-auto h-8 w-8 text-[#3E6E3B]" />
+                  <h3 className="mt-2.5 font-editorial text-2xl text-[#181715]">
+                    Message Sent
+                  </h3>
+                  <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-[#57534C]">
+                    Thanks for writing to KOMA Booth! Your note is on its way to{' '}
+                    <span className="font-medium text-[#181715]">
+                      {STUDIO_CONTACT_EMAIL}
+                    </span>
+                    .
+                  </p>
                   <button
                     type="button"
-                    onClick={() => void handleCopyFormattedNote()}
-                    className="tactile-btn inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-[#D6D0C4] bg-[#F4F1EA] px-4 text-xs font-medium text-[#181715] hover:border-[#181715] cursor-pointer"
+                    onClick={() => {
+                      playToggleClick(false);
+                      setSubmitStatus('idle');
+                    }}
+                    className="tactile-btn mt-4 inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[#181715] bg-[#181715] px-4 text-xs font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer"
                   >
-                    {noteCopied ? (
-                      <>
-                        <Check className="h-3.5 w-3.5 text-[#3E6E3B]" />
-                        <span>Copied Note</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="h-3.5 w-3.5" />
-                        <span>Copy Formatted Note</span>
-                      </>
-                    )}
+                    <span>Send Another Message</span>
                   </button>
                 </div>
-              </div>
+              ) : (
+                <form
+                  onSubmit={(e) => void handleSendContactForm(e)}
+                  className="mt-4 space-y-3"
+                >
+                  {/* Hidden anti-spam honeypot field */}
+                  <input
+                    type="text"
+                    name="_honey"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    value={honeypot}
+                    onChange={(e) => setHoneypot(e.target.value)}
+                    className="hidden"
+                    aria-hidden="true"
+                  />
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                      <label
+                        htmlFor="koma-contact-name"
+                        className="mb-1 block text-xs font-medium text-[#181715]"
+                      >
+                        Your Name (optional)
+                      </label>
+                      <input
+                        id="koma-contact-name"
+                        type="text"
+                        value={senderName}
+                        onChange={(e) => setSenderName(e.target.value)}
+                        disabled={submitStatus === 'sending'}
+                        placeholder="e.g. Alex"
+                        className="w-full rounded-xl border border-[#D6D0C4] bg-[#FAF9F6] px-3.5 py-2.5 text-sm text-[#181715] placeholder:text-[#57534C]/60 focus:border-[#181715] focus:outline-none disabled:opacity-60"
+                      />
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="koma-contact-email"
+                        className="mb-1 block text-xs font-medium text-[#181715]"
+                      >
+                        Your Email (for reply)
+                      </label>
+                      <input
+                        id="koma-contact-email"
+                        type="email"
+                        value={senderEmail}
+                        onChange={(e) => {
+                          setSenderEmail(e.target.value);
+                          if (submitError) setSubmitError(null);
+                        }}
+                        disabled={submitStatus === 'sending'}
+                        placeholder="you@example.com"
+                        className="w-full rounded-xl border border-[#D6D0C4] bg-[#FAF9F6] px-3.5 py-2.5 text-sm text-[#181715] placeholder:text-[#57534C]/60 focus:border-[#181715] focus:outline-none disabled:opacity-60"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="koma-contact-message"
+                      className="mb-1 block text-xs font-medium text-[#181715]"
+                    >
+                      Message
+                    </label>
+                    <textarea
+                      id="koma-contact-message"
+                      rows={4}
+                      required
+                      value={messageText}
+                      onChange={(e) => {
+                        setMessageText(e.target.value);
+                        if (submitError) setSubmitError(null);
+                      }}
+                      disabled={submitStatus === 'sending'}
+                      placeholder="Tell us your frame idea, device/browser details for a bug report, or collaboration details…"
+                      className="w-full resize-y rounded-xl border border-[#D6D0C4] bg-[#FAF9F6] px-3.5 py-2.5 text-sm text-[#181715] placeholder:text-[#57534C]/60 focus:border-[#181715] focus:outline-none disabled:opacity-60"
+                    />
+                  </div>
+
+                  {submitError && (
+                    <div className="rounded-xl border border-[#D9381E]/35 bg-[#D9381E]/8 px-3.5 py-2.5 text-xs leading-relaxed text-[#A82714]">
+                      {submitError}
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <button
+                      type="submit"
+                      disabled={
+                        submitStatus === 'sending' || !messageText.trim()
+                      }
+                      className="tactile-btn inline-flex min-h-[42px] items-center gap-2 rounded-full border border-[#181715] bg-[#181715] px-5 text-xs font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {submitStatus === 'sending' ? (
+                        <>
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          <span>Sending…</span>
+                        </>
+                      ) : (
+                        <>
+                          <Send className="h-3.5 w-3.5" />
+                          <span>Send Email</span>
+                        </>
+                      )}
+                    </button>
+
+                    <a
+                      href={buildContactMailto()}
+                      className="tactile-btn inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-[#D6D0C4] bg-[#F4F1EA] px-4 text-xs font-medium text-[#181715] hover:border-[#181715]"
+                    >
+                      <Mail className="h-3.5 w-3.5" />
+                      <span>Open in Mail App</span>
+                    </a>
+                  </div>
+                </form>
+              )}
             </section>
           </div>
         )}
