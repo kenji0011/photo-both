@@ -1,4 +1,4 @@
-import { ArrowRight, Camera } from 'lucide-react';
+import { ArrowRight, Camera, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { INFO_PAGES } from '../lib/infoPages';
 import { playToggleClick } from '../lib/sound';
@@ -13,6 +13,7 @@ import { SiteFooter } from './SiteFooter';
 
 interface KioskEntranceProps {
   onEnter: () => void;
+  onEnterDuo?: () => void;
   onOpenInfoPage: (page: InfoPageId) => void;
 }
 
@@ -49,6 +50,7 @@ const HEADER_NAV_ITEMS: {
  */
 export function KioskEntrance({
   onEnter,
+  onEnterDuo,
   onOpenInfoPage,
 }: KioskEntranceProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -311,6 +313,146 @@ export function KioskEntrance({
           </Reveal>
 
           <RitualPolaroids />
+        </div>
+      </section>
+
+      {/* Duo Booth — Cross-Device Turn-Based Photobooth Showcase */}
+      <section
+        id="duo-booth"
+        className="scroll-mt-14 border-t border-[#D6D0C4] bg-[#EAE5DA]/75 py-16 sm:py-24"
+      >
+        <div className="mx-auto w-full max-w-5xl px-6 lg:px-8">
+          <Reveal>
+            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+              <div>
+                <p className="font-mono text-xs uppercase tracking-[0.16em] text-[#57534C]">
+                  Duo Booth · Two Devices
+                </p>
+                <h2 className="mt-1.5 font-editorial text-4xl leading-tight text-[#181715] sm:text-5xl">
+                  Shoot together, even <span className="italic">miles apart.</span>
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  playToggleClick(false);
+                  if (onEnterDuo) {
+                    onEnterDuo();
+                  } else {
+                    onEnter();
+                  }
+                }}
+                className="group tactile-btn inline-flex min-h-[46px] items-center justify-center gap-2 self-start rounded-full border border-[#181715] bg-[#181715] px-6 text-sm font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer sm:self-auto"
+              >
+                <Users className="h-4 w-4" strokeWidth={1.75} />
+                <span>Try Duo Booth</span>
+              </button>
+            </div>
+          </Reveal>
+
+          <Reveal delayMs={90}>
+            <div className="mt-10 grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-10">
+              {/* Left: 3 Clear Duo Booth Highlights */}
+              <div className="space-y-3.5 lg:col-span-7">
+                {[
+                  {
+                    step: '01',
+                    tag: 'PAIR',
+                    title: 'Share a 6-character code or link',
+                    body: 'Choose Duo Booth when stepping inside to generate an instant invite code. Your friend joins from any phone or laptop directly over encrypted peer-to-peer WebRTC.',
+                  },
+                  {
+                    step: '02',
+                    tag: 'TAKE TURNS',
+                    title: 'Pick your card placement & pose on cue',
+                    body: 'Arrange who appears in each frame—Alternate, Halves, Columns, Rows, Checker, or Polaroid Together. A live "Your Turn" slate pops up when it is your shot, so each person sets their own timer, Face AR filter, and shutter.',
+                  },
+                  {
+                    step: '03',
+                    tag: 'BOTH KEEP IT',
+                    title: 'Reorder frames & save the full Live strip',
+                    body: 'Every shot transfers in full resolution with its 1.5-second Live Photo burst. Drag or swap individual frames anytime, add stickers, and export PNG, Live GIF, or 9:16 Story on both devices.',
+                  },
+                ].map((item) => (
+                  <div
+                    key={item.step}
+                    className="rounded-2xl border border-[#D6D0C4] bg-[#FAF9F6] p-5"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <span className="inline-flex items-center rounded-full border border-[#181715] bg-[#181715] px-2.5 py-0.5 font-mono text-[10px] font-medium tracking-[0.14em] text-[#F4F1EA]">
+                        {item.step} · {item.tag}
+                      </span>
+                      <h3 className="font-editorial text-2xl leading-tight text-[#181715]">
+                        {item.title}
+                      </h3>
+                    </div>
+                    <p className="mt-2 text-sm leading-relaxed text-[#57534C]">
+                      {item.body}
+                    </p>
+                  </div>
+                ))}
+              </div>
+
+              {/* Right: Tactile Duo Photostrip & Room Code Visual */}
+              <div className="flex justify-center lg:col-span-5">
+                <div className="relative w-full max-w-[270px]">
+                  {/* Floating Room Code Ticket */}
+                  <div className="mb-3 flex items-center justify-between rounded-full border border-[#181715] bg-[#161513] px-4 py-2 text-[#F4F1EA]">
+                    <span className="inline-flex items-center gap-2 text-[11px] font-medium">
+                      <span className="h-2 w-2 rounded-full bg-emerald-400" />
+                      <span>Room Connected</span>
+                    </span>
+                    <span className="font-mono text-xs font-semibold tracking-[0.16em] text-[#F4F1EA] tabular-nums">
+                      7X4-K9M
+                    </span>
+                  </div>
+
+                  {/* Alternating 4-Cut Duo Strip Mockup */}
+                  <div className="strip-paper-lift relative rounded-[3px] border border-[#D6D0C4] bg-[#FAF9F6] p-3.5 pb-5">
+                    <div
+                      aria-hidden="true"
+                      className="matte-tape pointer-events-none absolute -top-2.5 left-1/2 h-4 w-16 -translate-x-1/2"
+                    />
+                    <div className="grid grid-cols-2 gap-2">
+                      {[
+                        { src: '/sample/pose-1.jpg', slot: '01', who: 'You', dot: 'bg-[#D9381E]' },
+                        { src: '/sample/pose-2.jpg', slot: '02', who: 'Friend', dot: 'bg-emerald-400' },
+                        { src: '/sample/pose-3.jpg', slot: '03', who: 'You', dot: 'bg-[#D9381E]' },
+                        { src: '/sample/pose-4.jpg', slot: '04', who: 'Friend', dot: 'bg-emerald-400' },
+                      ].map((frame) => (
+                        <div
+                          key={frame.slot}
+                          className="relative aspect-[4/5] overflow-hidden rounded-[2px] border border-[#181715]/12 bg-[#EAE5DA]"
+                        >
+                          <img
+                            src={frame.src}
+                            alt={`Duo Booth frame ${frame.slot}`}
+                            className="h-full w-full object-cover"
+                            loading="lazy"
+                          />
+                          <span className="absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 rounded-full bg-[#161513]/80 px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.1em] text-[#F4F1EA]">
+                            <span className={`h-1.5 w-1.5 rounded-full ${frame.dot}`} />
+                            <span>
+                              {frame.slot} · {frame.who}
+                            </span>
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="mt-3 flex items-center justify-between border-t border-[#181715]/12 pt-2.5">
+                      <span className="font-editorial text-lg italic leading-none text-[#181715]">
+                        Koma Duo
+                      </span>
+                      <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-[#57534C]">
+                        Alternate · 2×2
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </Reveal>
         </div>
       </section>
 

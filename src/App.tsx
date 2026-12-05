@@ -432,6 +432,7 @@ export function App() {
           <div key="entrance" className="animate-view-enter">
             <KioskEntrance
               onEnter={handleEnterBooth}
+              onEnterDuo={handleChooseDuo}
               onOpenInfoPage={handleOpenInfoPage}
             />
           </div>

@@ -48,7 +48,7 @@ describe('footer editorial info pages', () => {
 
   it('has complete content and valid film/cardstock pairing references', () => {
     expect(STUDIO_TIPS.length).toBeGreaterThanOrEqual(6);
-    expect(HOW_TO_STEPS.length).toBe(4);
+    expect(HOW_TO_STEPS.length).toBe(5);
     expect(OUR_STORY_CHAPTERS.length).toBeGreaterThanOrEqual(3);
     expect(CONTACT_REASONS.length).toBe(4);
     expect(PRIVACY_SECTIONS.length).toBeGreaterThanOrEqual(5);
