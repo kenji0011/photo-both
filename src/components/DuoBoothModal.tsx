@@ -7,7 +7,6 @@ import {
   Loader2,
   LogOut,
   Share2,
-  ShieldCheck,
   Users,
   X,
 } from 'lucide-react';
@@ -155,7 +154,7 @@ export function DuoBoothModal({
         {/* Modal Header */}
         <div className="flex items-start justify-between gap-3 border-b border-[#D6D0C4] px-5 pt-5 pb-4">
           <div>
-            {gateMode && onGateBack ? (
+            {gateMode && onGateBack && (
               <button
                 type="button"
                 onClick={() => {
@@ -167,11 +166,6 @@ export function DuoBoothModal({
                 <ArrowLeft className="h-3 w-3" />
                 <span>Solo or Duo</span>
               </button>
-            ) : (
-              <div className="mb-1 inline-flex items-center gap-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-[#57534C]">
-                <Users className="h-3.5 w-3.5 text-[#D9381E]" />
-                <span>Cross-Device Booth</span>
-              </div>
             )}
             <h2
               id="duo-modal-title"
@@ -496,15 +490,6 @@ export function DuoBoothModal({
               {duo.errorMessage}
             </div>
           )}
-
-          {/* Privacy Guarantee Footer */}
-          <div className="flex items-center gap-2 border-t border-[#D6D0C4]/80 pt-3 text-[11px] text-[#57534C]">
-            <ShieldCheck className="h-3.5 w-3.5 flex-shrink-0 text-[#181715]" />
-            <span>
-              Direct encrypted peer-to-peer WebRTC — video &amp; photos never touch
-              our servers.
-            </span>
-          </div>
         </div>
       </div>
     </div>
