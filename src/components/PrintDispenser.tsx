@@ -1985,7 +1985,7 @@ export function PrintDispenser({
             maxWidthPx={traySize.width - 8}
           />
 
-          {/* Interactive Pan & Zoom Photocard Canvas Stage */}
+          {/* Interactive Pan & Zoom Photocard Canvas Stage — clipped directly inside the printer's bottom exit slot */}
           <div
             ref={printTrayRef}
             onWheel={handleStageWheel}
@@ -1993,7 +1993,7 @@ export function PrintDispenser({
             onPointerMove={handleStagePointerMove}
             onPointerUp={handleStagePointerUp}
             onPointerCancel={handleStagePointerUp}
-            className={`relative -mt-3 flex min-h-[200px] w-full flex-1 select-none items-center justify-center overflow-hidden ${
+            className={`relative z-10 -mt-[7px] flex min-h-[200px] w-full flex-1 select-none items-center justify-center overflow-hidden pt-3 ${
               isDispensing
                 ? 'cursor-default'
                 : isPanning
@@ -2010,10 +2010,19 @@ export function PrintDispenser({
                 transition: isPanning || isDispensing ? 'none' : 'transform 160ms ease-out',
               }}
             >
-              {/* Layout-Specific Mechanical Ejection Animation Wrapper */}
+              {/* Layout-Specific Mechanical Ejection Animation Wrapper — starts 100% tucked inside the printer slot */}
               <div
                 key={`${layoutId}-${dispenseKey}`}
                 className={`${dispenserSpec.animClass} relative flex flex-shrink-0 items-center justify-center`}
+                style={
+                  {
+                    '--dispense-start-y': `${-Math.round(
+                      displayHeight +
+                        Math.max(0, (traySize.height - displayHeight) / 2) +
+                        24,
+                    )}px`,
+                  } as React.CSSProperties
+                }
               >
                 {/* Physical Card Surface (True native zoomed dimensions + sharp HiDPI Canvas + SVG Stickers) */}
                 <div
