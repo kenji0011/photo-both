@@ -93,7 +93,12 @@ export function SampleStrip() {
               key={finish.seasonalMotif}
               className="animate-soft-fade pointer-events-none absolute inset-0 z-20"
             >
-              <SeasonalDepthOverlay motif={finish.seasonalMotif} />
+              <SeasonalDepthOverlay
+                motif={finish.seasonalMotif}
+                canvasWidth={600}
+                canvasHeight={1860}
+                baseMargin={40}
+              />
             </div>
           )}
 

@@ -8,6 +8,10 @@ import { applyFilmFilterToRegion } from './filters';
 import { PAPER_FINISHES, type ThemeMotif } from './finishes';
 import { LAYOUTS, getEffectiveLayout } from './layouts';
 import { STICKERS, drawStickerOnCanvas } from './stickers';
+import {
+  drawCinemaTicketOutlineOnCanvas,
+  drawThemeOutlineOnCanvas,
+} from './themeOutlines';
 
 export interface StripFrameInput {
   source: CanvasImageSource;
@@ -115,27 +119,6 @@ function drawContactSheetSprockets(
  * SEASONAL ARTWORK: Layer A (Paper Backdrop) + Layer B (Foreground Depth Overlap!)
  * ============================================================================ */
 
-function drawNotchedCornerFrame(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  notch: number,
-): void {
-  ctx.beginPath();
-  ctx.moveTo(x + notch, y);
-  ctx.lineTo(x + w - notch, y);
-  ctx.arc(x + w, y, notch, Math.PI, Math.PI / 2, true);
-  ctx.lineTo(x + w, y + h - notch);
-  ctx.arc(x + w, y + h, notch, -Math.PI / 2, Math.PI, true);
-  ctx.lineTo(x + notch, y + h);
-  ctx.arc(x, y + h, notch, 0, -Math.PI / 2, true);
-  ctx.lineTo(x, y + notch);
-  ctx.arc(x, y, notch, Math.PI / 2, 0, true);
-  ctx.closePath();
-}
-
 function drawCinemaTicketBackdrop(
   ctx: CanvasRenderingContext2D,
   width: number,
@@ -143,72 +126,18 @@ function drawCinemaTicketBackdrop(
   headerOffset: number,
   slotCount: number,
   timestamp: number,
+  baseMargin: number,
 ): void {
-  const wine = '#5E1216';
-  const cream = '#FAF4E8';
   const ink = '#631418';
   const muted = '#8A393D';
 
   ctx.save();
 
-  // 1. Deep burgundy wine outer bleed
-  ctx.fillStyle = wine;
-  ctx.fillRect(0, 0, width, height);
-
-  // 2. Inner cream perforated ticket body
-  const padX = 24;
-  const padY = 20;
-  const cardX = padX;
-  const cardY = padY;
-  const cardW = width - padX * 2;
-  const cardH = height - padY * 2;
-
-  ctx.fillStyle = cream;
-  drawRoundedRectPath(ctx, cardX, cardY, cardW, cardH, 10);
-  ctx.fill();
-
-  // 3. Semicircular scalloped ticket perforations down left & right edges
-  const scallopR = 11;
-  const scallopPitch = 36;
-  ctx.fillStyle = wine;
-  for (let sy = cardY + 34; sy < cardY + cardH - 28; sy += scallopPitch) {
-    ctx.beginPath();
-    ctx.arc(cardX, sy, scallopR, -Math.PI / 2, Math.PI / 2, false);
-    ctx.fill();
-
-    ctx.beginPath();
-    ctx.arc(cardX + cardW, sy, scallopR, Math.PI / 2, (3 * Math.PI) / 2, false);
-    ctx.fill();
-  }
-
-  // 4. Vintage concave notched-corner double border + antique brass rivets
-  const frameX = cardX + 16;
-  const frameY = cardY + 14;
-  const frameW = cardW - 32;
-  const frameH = cardH - 28;
-  ctx.strokeStyle = ink;
-  ctx.lineWidth = 2.4;
-  drawNotchedCornerFrame(ctx, frameX, frameY, frameW, frameH, 18);
-  ctx.stroke();
-
-  ctx.strokeStyle = 'rgba(99, 20, 24, 0.32)';
-  ctx.lineWidth = 1;
-  drawNotchedCornerFrame(ctx, frameX + 5, frameY + 5, frameW - 10, frameH - 10, 15);
-  ctx.stroke();
-
-  // Four antique brass-gold corner ticket rivets
-  const rivets = [
-    [frameX + 14, frameY + 14],
-    [frameX + frameW - 14, frameY + 14],
-    [frameX + 14, frameY + frameH - 14],
-    [frameX + frameW - 14, frameY + frameH - 14],
-  ];
-  ctx.fillStyle = '#C99846';
-  for (const [rx, ry] of rivets) {
-    ctx.beginPath();
-    ctx.arc(rx, ry, 3.6, 0, Math.PI * 2);
-    ctx.fill();
-  }
+  // 1-4. Canonical burgundy bleed, true-circle scallops, notched double rule, brass rivets & diamonds
+  const m = drawCinemaTicketOutlineOnCanvas(ctx, width, height, baseMargin);
+  const frameX = m.cinemaFrameInset;
+  const frameY = m.cinemaFrameInset;
+  const frameW = width - frameX * 2;
 
   // 5. Dedicated "Theater Show" Vintage Ticket Stub Header above Frame 01
   if (headerOffset > 0) {
@@ -560,14 +489,8 @@ function drawSeasonalBackdrop(
   headerOffset: number,
   slotCount: number,
   timestamp: number,
+  baseMargin: number,
 ): void {
-  ctx.save();
-  const insetOuterX = Math.round(width * 0.028);
-  const insetOuterY = Math.round(height * 0.028);
-  const insetInnerX = Math.round(width * 0.042);
-  const insetInnerY = Math.round(height * 0.042);
-  const borderW = Math.max(1.4, width * 0.0022);
-
   if (motif === 'cinema') {
     drawCinemaTicketBackdrop(
       ctx,
@@ -576,75 +499,11 @@ function drawSeasonalBackdrop(
       headerOffset,
       slotCount,
       timestamp,
+      baseMargin,
     );
-  } else if (motif === 'midnight') {
-    const topY = Math.max(18, Math.round(height * 0.018));
-    const padX = Math.round(width * 0.048);
-    const fontSize = Math.max(11, Math.round(Math.min(width, height) * 0.022));
-    ctx.fillStyle = 'rgba(216, 180, 108, 0.92)';
-    ctx.font = `600 ${fontSize}px "IBM Plex Mono", monospace`;
-    ctx.textBaseline = 'middle';
-    ctx.textAlign = 'left';
-    ctx.fillText('KOMA 400', padX, topY);
-    ctx.textAlign = 'center';
-    ctx.fillText('PHOTOBOOTH', width / 2, topY);
-    ctx.textAlign = 'right';
-    ctx.fillText('DX', width - padX, topY);
-  } else if (motif === 'christmas') {
-    ctx.strokeStyle = 'rgba(229, 196, 120, 0.45)';
-    ctx.lineWidth = borderW;
-    ctx.strokeRect(
-      insetOuterX,
-      insetOuterY,
-      width - insetOuterX * 2,
-      height - insetOuterY * 2,
-    );
-    ctx.strokeStyle = 'rgba(229, 196, 120, 0.2)';
-    ctx.lineWidth = Math.max(1, borderW * 0.65);
-    ctx.strokeRect(
-      insetInnerX,
-      insetInnerY,
-      width - insetInnerX * 2,
-      height - insetInnerY * 2,
-    );
-  } else if (motif === 'autumn') {
-    ctx.strokeStyle = 'rgba(178, 67, 34, 0.32)';
-    ctx.lineWidth = borderW;
-    ctx.strokeRect(
-      insetOuterX,
-      insetOuterY,
-      width - insetOuterX * 2,
-      height - insetOuterY * 2,
-    );
-    ctx.strokeStyle = 'rgba(209, 132, 46, 0.22)';
-    ctx.lineWidth = Math.max(1, borderW * 0.65);
-    ctx.strokeRect(
-      insetInnerX,
-      insetInnerY,
-      width - insetInnerX * 2,
-      height - insetInnerY * 2,
-    );
-  } else if (motif === 'spring') {
-    ctx.strokeStyle = 'rgba(209, 108, 132, 0.28)';
-    ctx.lineWidth = borderW;
-    ctx.strokeRect(
-      insetOuterX,
-      insetOuterY,
-      width - insetOuterX * 2,
-      height - insetOuterY * 2,
-    );
-  } else if (motif === 'summer') {
-    ctx.strokeStyle = 'rgba(23, 52, 71, 0.22)';
-    ctx.lineWidth = borderW;
-    ctx.strokeRect(
-      insetOuterX,
-      insetOuterY,
-      width - insetOuterX * 2,
-      height - insetOuterY * 2,
-    );
+  } else {
+    drawThemeOutlineOnCanvas(ctx, motif, width, height, baseMargin);
   }
-
-  ctx.restore();
 }
 
 /**
@@ -1434,6 +1293,7 @@ export function renderStripToCanvas(
     );
   }
   if (finish.seasonalMotif) {
+    const baseMargin = Math.min(baseLayout.slots[0].x, baseLayout.slots[0].y);
     drawSeasonalBackdrop(
       ctx,
       finish.seasonalMotif,
@@ -1442,6 +1302,7 @@ export function renderStripToCanvas(
       geom.headerOffset,
       baseLayout.slotCount,
       latestTimestamp,
+      baseMargin,
     );
   }
 

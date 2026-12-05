@@ -285,72 +285,93 @@ export function CardStudio({
               height: `${fittedCard.height}px`,
               backgroundColor: finish.paperHex,
               color: finish.inkHex,
+              containerType: 'inline-size',
             }}
           >
-            {/* Foreground 3D photo-overlapping seasonal artwork & inner frame border */}
+            {/* Foreground 3D photo-overlapping seasonal artwork & canonical outline */}
             {finish.seasonalMotif && (
               <div
                 key={finish.seasonalMotif}
                 className="animate-soft-fade pointer-events-none absolute inset-0 z-20"
               >
-                <SeasonalDepthOverlay motif={finish.seasonalMotif} />
+                <SeasonalDepthOverlay
+                  motif={finish.seasonalMotif}
+                  canvasWidth={geom.canvasWidth}
+                  canvasHeight={geom.canvasHeight}
+                  baseMargin={Math.min(layout.slots[0].x, layout.slots[0].y)}
+                />
               </div>
             )}
 
-              {/* Olive Contact Sheet sprocket strip */}
+              {/* Olive Contact Sheet sprocket strip (canonical SVG, scale-invariant) */}
               {finish.hasSprockets && (
-                <div
+                <svg
+                  viewBox={`0 0 ${geom.canvasWidth} ${geom.canvasHeight}`}
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-y-[3%] left-[2%] right-[2%] flex justify-between"
+                  className="pointer-events-none absolute inset-0 h-full w-full"
                 >
-                  <div className="flex flex-col justify-between">
-                    {Array.from({ length: 12 }).map((_, i) => (
-                      <span
-                        key={i}
-                        className="block h-[4%] w-[6px] rounded-[1px] bg-[#121410]"
-                      />
-                    ))}
-                  </div>
-                  <div className="flex flex-col justify-between">
-                    {Array.from({ length: 12 }).map((_, i) => (
-                      <span
-                        key={i}
-                        className="block h-[4%] w-[6px] rounded-[1px] bg-[#121410]"
-                      />
-                    ))}
-                  </div>
-                </div>
+                  {Array.from(
+                    {
+                      length: Math.max(
+                        1,
+                        Math.floor((geom.canvasHeight - 54) / 54),
+                      ),
+                    },
+                    (_, i) => {
+                      const y = 24 + i * 54;
+                      const rightX = geom.canvasWidth - 13 - 14;
+                      return (
+                        <g key={i} fill="#121410">
+                          <rect x="13" y={y} width="14" height="22" rx="3" />
+                          <rect
+                            x={rightX}
+                            y={y}
+                            width="14"
+                            height="22"
+                            rx="3"
+                          />
+                        </g>
+                      );
+                    },
+                  )}
+                </svg>
               )}
 
               {/* Dedicated Vintage Cinema Ticket Stub Header Preview */}
               {finish.seasonalMotif === 'cinema' && geom.headerOffset > 0 && (
                 <div
-                  className="pointer-events-none absolute inset-x-[10%] top-[2.5%] z-30 flex flex-col items-center justify-center text-center"
+                  className="pointer-events-none absolute inset-x-[10%] top-[2.2%] z-30 flex flex-col items-center justify-center text-center"
                   style={{
                     height: `${(geom.headerOffset / geom.canvasHeight) * 100}%`,
                     color: finish.inkHex,
                   }}
                 >
-                  <span className="font-editorial text-sm italic leading-none sm:text-xl">
+                  <span
+                    className="font-editorial italic leading-none"
+                    style={{ fontSize: 'clamp(11px, 8.8cqw, 28px)' }}
+                  >
                     Theater Show
                   </span>
                   <div
-                    className="mt-1 grid w-full grid-cols-4 border text-[7px] font-mono sm:text-[9px]"
-                    style={{ borderColor: finish.inkHex }}
+                    className="mt-[3%] grid w-full grid-cols-4 border font-mono"
+                    style={{
+                      borderColor: finish.inkHex,
+                      fontSize: 'clamp(6px, 3.2cqw, 11px)',
+                    }}
                   >
                     <div
-                      className="border-r py-0.5 font-semibold"
+                      className="border-r py-[2%] font-semibold"
                       style={{ borderColor: finish.inkHex }}
                     >
                       B2
                     </div>
                     <div
-                      className="border-r py-0.5 font-semibold"
+                      className="border-r py-[2%] font-semibold"
                       style={{ borderColor: finish.inkHex }}
                     >
                       0{layout.slotCount}
                     </div>
-                    <div className="col-span-2 py-0.5 italic">Koma Cinema</div>
+                    <div className="col-span-2 py-[2%] italic">Koma Cinema</div>
                   </div>
                 </div>
               )}
@@ -434,8 +455,11 @@ export function CardStudio({
                     ) : (
                       <div className="flex h-full w-full flex-col items-center justify-center">
                         <span
-                          className="font-editorial text-lg opacity-45 sm:text-2xl tabular-nums"
-                          style={{ color: finish.inkHex }}
+                          className="font-editorial opacity-45 tabular-nums"
+                          style={{
+                            color: finish.inkHex,
+                            fontSize: 'clamp(11px, 9cqw, 28px)',
+                          }}
                         >
                           0{idx + 1}
                         </span>
@@ -445,9 +469,10 @@ export function CardStudio({
                     {/* Preview quartz date stamp on last slot */}
                     {idx === layout.slots.length - 1 && (
                       <span
-                        className="pointer-events-none absolute right-[4%] bottom-[4%] font-mono text-[8px] font-semibold tracking-wider tabular-nums sm:text-[10px]"
+                        className="pointer-events-none absolute right-[4%] bottom-[4%] font-mono font-semibold tracking-wider tabular-nums"
                         style={{
                           color: finish.quartzDateHex,
+                          fontSize: 'clamp(6px, 3.2cqw, 11px)',
                           textShadow: '0 1px 2px rgba(20,10,4,0.65)',
                         }}
                       >
@@ -460,20 +485,26 @@ export function CardStudio({
 
               {/* Card Footer Preview (Matches Print Canvas Footer 1-to-1) */}
               <div
-                className="pointer-events-none absolute inset-x-0 bottom-[3%] z-30 flex flex-col items-center justify-center px-2 text-center"
+                className="pointer-events-none absolute inset-x-0 bottom-[2.2%] z-30 flex flex-col items-center justify-center px-[6%] text-center"
                 style={{
                   top: `${(geom.footerY / geom.canvasHeight) * 100}%`,
                 }}
               >
-                <span className="font-editorial text-sm italic leading-none sm:text-lg">
+                <span
+                  className="font-editorial italic leading-none"
+                  style={{ fontSize: 'clamp(9px, 7cqw, 22px)' }}
+                >
                   {finish.seasonalMotif === 'cinema'
                     ? 'koma studio.'
                     : 'Koma Booth'}
                 </span>
                 {finish.editionStamp && finish.seasonalMotif !== 'cinema' && (
                   <span
-                    className="mt-1 truncate font-mono text-[7px] uppercase tracking-[0.14em] sm:text-[9px]"
-                    style={{ color: finish.mutedInkHex }}
+                    className="mt-[2%] truncate font-mono uppercase tracking-[0.14em]"
+                    style={{
+                      color: finish.mutedInkHex,
+                      fontSize: 'clamp(5.5px, 2.9cqw, 10px)',
+                    }}
                   >
                     {finish.editionStamp}
                   </span>
