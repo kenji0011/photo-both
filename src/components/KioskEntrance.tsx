@@ -396,10 +396,10 @@ export function KioskEntrance({
                     />
                     <div className="grid grid-cols-2 gap-2">
                       {[
-                        { src: '/sample/pose-1.jpg', slot: '01', who: 'You', isYou: true },
-                        { src: '/sample/pose-2.jpg', slot: '02', who: 'Friend', isYou: false },
-                        { src: '/sample/pose-3.jpg', slot: '03', who: 'You', isYou: true },
-                        { src: '/sample/pose-4.jpg', slot: '04', who: 'Friend', isYou: false },
+                        { src: '/sample/duo-you-1.jpg', slot: '01', who: 'You', isYou: true },
+                        { src: '/sample/duo-friend-1.jpg', slot: '02', who: 'Friend', isYou: false },
+                        { src: '/sample/duo-you-2.jpg', slot: '03', who: 'You', isYou: true },
+                        { src: '/sample/duo-friend-2.jpg', slot: '04', who: 'Friend', isYou: false },
                       ].map((frame) => (
                         <div
                           key={frame.slot}

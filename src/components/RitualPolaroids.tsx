@@ -168,21 +168,7 @@ export function RitualPolaroids() {
 
           {/* Heavy Polaroid Bottom Chin Copy */}
           <div className="mt-4 flex flex-1 flex-col">
-            <div className="flex items-center justify-between">
-              <span
-                className="font-mono text-[11px] font-medium tracking-[0.16em]"
-                style={{ color: cardFinish.mutedInkHex }}
-              >
-                01 · CARD
-              </span>
-              <span
-                className="font-mono text-[10px] uppercase tracking-[0.12em] opacity-75"
-                style={{ color: cardFinish.mutedInkHex }}
-              >
-                {cardFinish.shortLabel}
-              </span>
-            </div>
-            <h3 className="mt-1.5 font-editorial text-[28px] leading-tight">
+            <h3 className="font-editorial text-[28px] leading-tight">
               Pick Your Photocard
             </h3>
             <p
@@ -285,13 +271,7 @@ export function RitualPolaroids() {
 
           {/* Heavy Polaroid Bottom Chin Copy */}
           <div className="mt-4 flex flex-1 flex-col">
-            <div className="flex items-center justify-between font-mono text-[11px] text-[#57534C]">
-              <span className="font-medium tracking-[0.16em]">02 · SHOOT</span>
-              <span className="text-[10px] uppercase tracking-[0.12em]">
-                {demoFilter.label}
-              </span>
-            </div>
-            <h3 className="mt-1.5 font-editorial text-[28px] leading-tight text-[#181715]">
+            <h3 className="font-editorial text-[28px] leading-tight text-[#181715]">
               Pose &amp; Capture
             </h3>
             <p className="mt-2 text-sm leading-relaxed text-[#57534C]">
@@ -398,13 +378,7 @@ export function RitualPolaroids() {
 
           {/* Heavy Polaroid Bottom Chin Copy */}
           <div className="mt-4 flex flex-1 flex-col">
-            <div className="flex items-center justify-between font-mono text-[11px] text-[#57534C]">
-              <span className="font-medium tracking-[0.16em]">03 · PRINT</span>
-              <span className="text-[10px] uppercase tracking-[0.12em]">
-                {liveLoop ? 'Live Loop' : 'PNG · GIF'}
-              </span>
-            </div>
-            <h3 className="mt-1.5 font-editorial text-[28px] leading-tight text-[#181715]">
+            <h3 className="font-editorial text-[28px] leading-tight text-[#181715]">
               Print &amp; Share
             </h3>
             <p className="mt-2 text-sm leading-relaxed text-[#57534C]">
