@@ -1,12 +1,9 @@
 import {
-  ArrowLeftRight,
   Camera,
-  Columns2,
   FlipHorizontal2,
   Printer,
   RefreshCw,
   RotateCcw,
-  Rows2,
   SmilePlus,
   SwitchCamera,
   Upload,
@@ -32,6 +29,11 @@ import {
   sampleDuoBurstFrameBlob,
 } from '../lib/duoCompositor';
 import {
+  normalizeDuoPlacement,
+  resolveDuoSlotOwner,
+  type DuoSlotOwner,
+} from '../lib/duoPlacement';
+import {
   FACE_FILTERS,
   FACE_FILTER_ORDER,
   drawFaceFiltersOnCanvas,
@@ -46,6 +48,7 @@ import {
 } from '../lib/sound';
 import type {
   CapturedShot,
+  DuoPlacementId,
   FaceFilterId,
   FacingMode,
   FilterId,
@@ -53,6 +56,7 @@ import type {
   PaperFinishId,
   TimerMode,
 } from '../types/booth';
+import { DuoPlacementPicker } from './DuoPlacementPicker';
 import { HoverTip } from './HoverTip';
 import { LivePhotoIcon } from './LivePhotoIcon';
 import { ShutterButton } from './ShutterButton';
@@ -79,6 +83,8 @@ interface CaptureBoothProps {
   onOpenDuoModal?: () => void;
   onTimerModeSync?: (mode: TimerMode) => void;
   onLiveBurstSync?: (enabled: boolean) => void;
+  duoPlacement?: DuoPlacementId;
+  onDuoPlacementChange?: (placement: DuoPlacementId) => void;
 }
 
 const TIMER_OPTIONS: { value: TimerMode; label: string; tip: string }[] = [
@@ -117,6 +123,8 @@ export function CaptureBooth({
   onOpenDuoModal,
   onTimerModeSync,
   onLiveBurstSync,
+  duoPlacement = 'alternate',
+  onDuoPlacementChange,
 }: CaptureBoothProps) {
   const layout = LAYOUTS[layoutId];
   const finish = PAPER_FINISHES[finishId];
@@ -130,6 +138,7 @@ export function CaptureBooth({
   );
   const duoSplitMode = duo?.splitMode ?? 'side-by-side';
   const duoSwapSides = duo?.swapSides ?? false;
+  const effectiveDuoPlacement = normalizeDuoPlacement(layoutId, duoPlacement);
 
   const [facingMode, setFacingMode] = useState<FacingMode>('user');
   const [isMirrored, setIsMirrored] = useState(true);
@@ -282,12 +291,41 @@ export function CaptureBooth({
     12,
   );
 
+  const effectiveCountdown = isDuoGuest
+    ? (remoteCountdown?.secondsLeft ?? null)
+    : countdown;
+  const effectiveSlotIdx = isDuoGuest
+    ? (remoteCountdown?.slotIndex ?? null)
+    : activeSlotIdx;
+  const activeTargetSlot =
+    effectiveSlotIdx ?? targetedRetakeIdx ?? nextEmptyIndex ?? 0;
+
+  const activeSlotOwner: DuoSlotOwner = isDuoConnected
+    ? resolveDuoSlotOwner(
+        layoutId,
+        effectiveDuoPlacement,
+        activeTargetSlot,
+        duoSwapSides,
+      )
+    : 'host';
+
+  const isTogetherSplit = isDuoConnected && activeSlotOwner === 'both';
+  const isLocalMainTurn =
+    !isDuoConnected ||
+    (isDuoHost && activeSlotOwner === 'host') ||
+    (isDuoGuest && activeSlotOwner === 'guest');
+
+  const duoPlacementRef = useRef(effectiveDuoPlacement);
+  duoPlacementRef.current = effectiveDuoPlacement;
+  const activeTargetSlotRef = useRef(activeTargetSlot);
+  activeTargetSlotRef.current = activeTargetSlot;
+
   const localOverlayWidth =
-    isDuoConnected && duoSplitMode === 'side-by-side'
+    isTogetherSplit && duoSplitMode === 'side-by-side'
       ? Math.max(1, Math.round(fittedViewfinder.width / 2))
       : fittedViewfinder.width;
   const localOverlayHeight =
-    isDuoConnected && duoSplitMode === 'top-bottom'
+    isTogetherSplit && duoSplitMode === 'top-bottom'
       ? Math.max(1, Math.round(fittedViewfinder.height / 2))
       : fittedViewfinder.height;
 
@@ -465,35 +503,54 @@ export function CaptureBooth({
         const currentLayout = layoutRef.current;
         const overlayDrawer = buildFaceOverlayDrawer(video);
         const remoteEl = remoteVideoRef.current;
-        const useDuoSplit =
-          isDuoHostRef.current &&
+        const remoteReady =
           remoteEl !== null &&
           remoteEl.readyState >= 2 &&
           remoteEl.videoWidth > 0;
-
-        const blob = useDuoSplit
-          ? await sampleDuoBurstFrameBlob(
-              video,
-              remoteEl,
-              scratch,
-              currentLayout.burstWidth,
-              currentLayout.burstHeight,
-              mirrorRef.current,
-              false,
-              duoSplitModeRef.current,
+        const owner: DuoSlotOwner = isDuoHostRef.current
+          ? resolveDuoSlotOwner(
+              currentLayout.id,
+              duoPlacementRef.current,
+              activeTargetSlotRef.current,
               duoSwapSidesRef.current,
-              0.78,
-              overlayDrawer,
             )
-          : await sampleVideoFrameBlob(
-              video,
-              scratch,
-              currentLayout.burstWidth,
-              currentLayout.burstHeight,
-              mirrorRef.current,
-              0.78,
-              overlayDrawer,
-            );
+          : 'host';
+
+        let blob: Blob | null = null;
+        if (owner === 'both' && remoteReady) {
+          blob = await sampleDuoBurstFrameBlob(
+            video,
+            remoteEl,
+            scratch,
+            currentLayout.burstWidth,
+            currentLayout.burstHeight,
+            mirrorRef.current,
+            false,
+            duoSplitModeRef.current,
+            duoSwapSidesRef.current,
+            0.78,
+            overlayDrawer,
+          );
+        } else if (owner === 'guest' && remoteReady) {
+          blob = await sampleVideoFrameBlob(
+            remoteEl,
+            scratch,
+            currentLayout.burstWidth,
+            currentLayout.burstHeight,
+            false,
+            0.78,
+          );
+        } else {
+          blob = await sampleVideoFrameBlob(
+            video,
+            scratch,
+            currentLayout.burstWidth,
+            currentLayout.burstHeight,
+            mirrorRef.current,
+            0.78,
+            overlayDrawer,
+          );
+        }
         if (blob && !cancelled) {
           burstBufferRef.current.push(blob);
         }
@@ -515,10 +572,12 @@ export function CaptureBooth({
       window.clearInterval(intervalId);
     };
   }, [
+    activeSlotOwner,
     buildFaceOverlayDrawer,
     cameraStatus,
     duoSplitMode,
     duoSwapSides,
+    effectiveDuoPlacement,
     faceFilterId,
     facingMode,
     isDuoGuest,
@@ -551,18 +610,25 @@ export function CaptureBooth({
       if (!slot) return false;
 
       const remoteEl = remoteVideoRef.current;
-      const useDuoSplit =
-        isDuoHostRef.current &&
+      const remoteReady =
         remoteEl !== null &&
         remoteEl.readyState >= 2 &&
         remoteEl.videoWidth > 0;
+      const slotOwner: DuoSlotOwner = isDuoHostRef.current
+        ? resolveDuoSlotOwner(
+            currentLayout.id,
+            duoPlacementRef.current,
+            slotIndex,
+            duoSwapSidesRef.current,
+          )
+        : 'host';
 
       const burstBlobs = liveBurstRef.current
         ? burstBufferRef.current.snapshot()
         : [];
 
       // If Live Burst is enabled but the ring buffer was just cleared or starved
-      // (e.g., right after enabling/switching an AR filter or rapid Manual snaps),
+      // (e.g., right after switching turns or enabling an AR filter),
       // capture a quick pre-snap mini-burst so every camera slot animates in Print.
       const MIN_LIVE_BURST_FRAMES = 4;
       if (liveBurstRef.current && burstBlobs.length < MIN_LIVE_BURST_FRAMES) {
@@ -570,29 +636,41 @@ export function CaptureBooth({
         const needed = MIN_LIVE_BURST_FRAMES - burstBlobs.length;
         for (let f = 0; f < needed; f++) {
           try {
-            const frameBlob = useDuoSplit
-              ? await sampleDuoBurstFrameBlob(
-                  video,
-                  remoteEl,
-                  fallbackCanvas,
-                  currentLayout.burstWidth,
-                  currentLayout.burstHeight,
-                  mirrorRef.current,
-                  false,
-                  duoSplitModeRef.current,
-                  duoSwapSidesRef.current,
-                  0.78,
-                  buildFaceOverlayDrawer(video),
-                )
-              : await sampleVideoFrameBlob(
-                  video,
-                  fallbackCanvas,
-                  currentLayout.burstWidth,
-                  currentLayout.burstHeight,
-                  mirrorRef.current,
-                  0.78,
-                  buildFaceOverlayDrawer(video),
-                );
+            let frameBlob: Blob | null = null;
+            if (slotOwner === 'both' && remoteReady) {
+              frameBlob = await sampleDuoBurstFrameBlob(
+                video,
+                remoteEl,
+                fallbackCanvas,
+                currentLayout.burstWidth,
+                currentLayout.burstHeight,
+                mirrorRef.current,
+                false,
+                duoSplitModeRef.current,
+                duoSwapSidesRef.current,
+                0.78,
+                buildFaceOverlayDrawer(video),
+              );
+            } else if (slotOwner === 'guest' && remoteReady) {
+              frameBlob = await sampleVideoFrameBlob(
+                remoteEl,
+                fallbackCanvas,
+                currentLayout.burstWidth,
+                currentLayout.burstHeight,
+                false,
+                0.78,
+              );
+            } else {
+              frameBlob = await sampleVideoFrameBlob(
+                video,
+                fallbackCanvas,
+                currentLayout.burstWidth,
+                currentLayout.burstHeight,
+                mirrorRef.current,
+                0.78,
+                buildFaceOverlayDrawer(video),
+              );
+            }
             if (frameBlob) {
               burstBlobs.push(frameBlob);
               burstBufferRef.current.push(frameBlob);
@@ -614,25 +692,35 @@ export function CaptureBooth({
 
       const overlayDrawer = buildFaceOverlayDrawer(video);
 
-      const stillBlob = useDuoSplit
-        ? await captureDuoHighResStill(
-            video,
-            remoteEl,
-            slot.width,
-            slot.height,
-            mirrorRef.current,
-            false,
-            duoSplitModeRef.current,
-            duoSwapSidesRef.current,
-            overlayDrawer,
-          )
-        : await captureHighResStill(
-            video,
-            slot.width,
-            slot.height,
-            mirrorRef.current,
-            overlayDrawer,
-          );
+      let stillBlob: Blob;
+      if (slotOwner === 'both' && remoteReady) {
+        stillBlob = await captureDuoHighResStill(
+          video,
+          remoteEl,
+          slot.width,
+          slot.height,
+          mirrorRef.current,
+          false,
+          duoSplitModeRef.current,
+          duoSwapSidesRef.current,
+          overlayDrawer,
+        );
+      } else if (slotOwner === 'guest' && remoteReady) {
+        stillBlob = await captureHighResStill(
+          remoteEl,
+          slot.width,
+          slot.height,
+          false,
+        );
+      } else {
+        stillBlob = await captureHighResStill(
+          video,
+          slot.width,
+          slot.height,
+          mirrorRef.current,
+          overlayDrawer,
+        );
+      }
 
       const shot: CapturedShot = {
         id: `${Date.now()}-${slotIndex}-${Math.random().toString(36).slice(2, 7)}`,
@@ -864,13 +952,6 @@ export function CaptureBooth({
     }
   };
 
-  const effectiveCountdown = isDuoGuest
-    ? (remoteCountdown?.secondsLeft ?? null)
-    : countdown;
-  const effectiveSlotIdx = isDuoGuest
-    ? (remoteCountdown?.slotIndex ?? null)
-    : activeSlotIdx;
-
   const viewfinderStatus = useMemo(() => {
     if (isDuoGuest && duo?.transferProgress) {
       return `Syncing shot ${duo.transferProgress.slotIndex + 1}…`;
@@ -963,25 +1044,29 @@ export function CaptureBooth({
                   height: `${fittedViewfinder.height}px`,
                 }}
               >
-                {/* Live Camera Surface: Solo Full-Frame OR Duo 50/50 Split-Frame */}
+                {/* Live Camera Surface: Solo Full-Frame, Turn-Based Duo (Main + PiP), or Polaroid Together Split */}
                 <div
                   className={`relative flex h-full w-full ${
-                    isDuoConnected
+                    isTogetherSplit
                       ? duoSplitMode === 'top-bottom'
                         ? 'flex-col'
                         : 'flex-row'
                       : ''
                   }`}
                 >
-                  {/* Local Camera Half (or Full Frame when Solo) */}
+                  {/* Local Camera Panel (Full-frame on Solo / Your Turn, Half on Together, Corner PiP on Friend's Turn) */}
                   <div
-                    className={`relative overflow-hidden ${
-                      isDuoConnected
-                        ? duoSplitMode === 'top-bottom'
-                          ? 'h-1/2 w-full'
-                          : 'h-full w-1/2'
-                        : 'h-full w-full'
-                    } ${isDuoConnected ? (localPanelFirst ? 'order-1' : 'order-3') : ''}`}
+                    className={
+                      isTogetherSplit
+                        ? `relative overflow-hidden ${
+                            duoSplitMode === 'top-bottom'
+                              ? 'h-1/2 w-full'
+                              : 'h-full w-1/2'
+                          } ${localPanelFirst ? 'order-1' : 'order-3'}`
+                        : isDuoConnected && !isLocalMainTurn
+                          ? 'absolute right-2.5 bottom-2.5 z-10 aspect-[4/3] w-[28%] max-w-[128px] overflow-hidden rounded-lg border border-[#F4F1EA]/45 bg-[#0E0D0C] shadow-md transition-all duration-200'
+                          : 'relative h-full w-full overflow-hidden'
+                    }
                   >
                     <video
                       ref={videoRef}
@@ -997,12 +1082,14 @@ export function CaptureBooth({
                       }}
                     />
 
-                    {/* Real-Time Messenger-Style Face AR Overlay Canvas (aligned 1-to-1 with local panel) */}
+                    {/* Real-Time Messenger-Style Face AR Overlay Canvas (hidden in tiny PiP to keep framing clean) */}
                     <canvas
                       ref={faceOverlayCanvasRef}
                       aria-hidden="true"
                       className={`pointer-events-none absolute inset-0 h-full w-full transition-opacity duration-150 ${
-                        cameraStatus === 'ready' && faceFilterId !== 'none'
+                        cameraStatus === 'ready' &&
+                        faceFilterId !== 'none' &&
+                        (isTogetherSplit || isLocalMainTurn)
                           ? 'opacity-100'
                           : 'opacity-0'
                       }`}
@@ -1010,14 +1097,14 @@ export function CaptureBooth({
                     />
 
                     {isDuoConnected && cameraStatus === 'ready' && (
-                      <span className="pointer-events-none absolute bottom-2 left-2 z-10 rounded-full bg-[#161513]/70 px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em] text-[#F4F1EA]">
+                      <span className="pointer-events-none absolute bottom-1.5 left-1.5 z-10 rounded-full bg-[#161513]/75 px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em] text-[#F4F1EA]">
                         You
                       </span>
                     )}
                   </div>
 
-                  {/* Archival Hairline Split Seam */}
-                  {isDuoConnected && (
+                  {/* Archival Hairline Split Seam (Polaroid "Together" mode only) */}
+                  {isTogetherSplit && (
                     <div
                       aria-hidden="true"
                       className={`order-2 flex-shrink-0 bg-[#FAF9F6]/70 ${
@@ -1028,14 +1115,20 @@ export function CaptureBooth({
                     />
                   )}
 
-                  {/* Remote Friend Camera Half (Duo Mode Only) */}
+                  {/* Remote Friend Camera Panel (Always mounted when Duo connected so turn swaps never flicker) */}
                   {isDuoConnected && (
                     <div
-                      className={`relative overflow-hidden bg-[#141311] ${
-                        duoSplitMode === 'top-bottom'
-                          ? 'h-1/2 w-full'
-                          : 'h-full w-1/2'
-                      } ${localPanelFirst ? 'order-3' : 'order-1'}`}
+                      className={
+                        isTogetherSplit
+                          ? `relative overflow-hidden bg-[#141311] ${
+                              duoSplitMode === 'top-bottom'
+                                ? 'h-1/2 w-full'
+                                : 'h-full w-1/2'
+                            } ${localPanelFirst ? 'order-3' : 'order-1'}`
+                          : isLocalMainTurn
+                            ? 'absolute right-2.5 bottom-2.5 z-10 aspect-[4/3] w-[28%] max-w-[128px] overflow-hidden rounded-lg border border-[#F4F1EA]/45 bg-[#141311] shadow-md transition-all duration-200'
+                            : 'relative h-full w-full overflow-hidden bg-[#141311]'
+                      }
                     >
                       <video
                         ref={remoteVideoRef}
@@ -1051,20 +1144,42 @@ export function CaptureBooth({
                       />
 
                       {!remoteVideoReady && (
-                        <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 p-3 text-center">
+                        <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 p-2 text-center">
                           <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
-                          <span className="text-[11px] font-medium text-[#C4BEB4]">
-                            Waiting for friend&apos;s camera…
+                          <span className="text-[10px] font-medium text-[#C4BEB4]">
+                            Waiting for friend…
                           </span>
                         </div>
                       )}
 
-                      <span className="pointer-events-none absolute bottom-2 left-2 z-10 rounded-full bg-[#161513]/70 px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em] text-[#F4F1EA]">
+                      <span className="pointer-events-none absolute bottom-1.5 left-1.5 z-10 rounded-full bg-[#161513]/75 px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em] text-[#F4F1EA]">
                         Friend
                       </span>
                     </div>
                   )}
                 </div>
+
+                {/* Top-Right Turn Indicator Pill in Duo Mode */}
+                {isDuoConnected && cameraStatus === 'ready' && (
+                  <div className="pointer-events-none absolute top-3.5 right-3.5 z-10 inline-flex items-center gap-1.5 rounded-full bg-[#161513]/82 px-3 py-1 text-[11px] font-medium text-[#F4F1EA] sm:top-5 sm:right-5">
+                    <span
+                      className={`h-2 w-2 rounded-full ${
+                        isTogetherSplit
+                          ? 'bg-emerald-400'
+                          : isLocalMainTurn
+                            ? 'bg-[#D9381E]'
+                            : 'bg-emerald-400'
+                      }`}
+                    />
+                    <span>
+                      {isTogetherSplit
+                        ? 'Both together'
+                        : isLocalMainTurn
+                          ? `Your turn · 0${activeTargetSlot + 1}`
+                          : `Friend's turn · 0${activeTargetSlot + 1}`}
+                    </span>
+                  </div>
+                )}
 
                 {cameraStatus === 'ready' && filterPreset.previewTint && (
                   <div
@@ -1237,68 +1352,20 @@ export function CaptureBooth({
                   </div>
                 )}
 
-                {/* Darkroom Hardware Bar: Left = Duo Split/Swap Controls, Right = Face AR / Mirror / Switch / Upload */}
+                {/* Darkroom Hardware Bar: Left = Duo Placement Picker, Right = Face AR / Mirror / Switch / Upload */}
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5">
-                    {isDuoHost && duo && (
-                      <>
-                        <HoverTip
-                          text={
-                            duoSplitMode === 'side-by-side'
-                              ? 'Switch split frame to Top / Bottom'
-                              : 'Switch split frame to Side-by-Side'
-                          }
-                        >
-                          <button
-                            type="button"
-                            onClick={() => {
-                              playToggleClick(muted);
-                              duo.setSplitMode(
-                                duoSplitMode === 'side-by-side'
-                                  ? 'top-bottom'
-                                  : 'side-by-side',
-                              );
-                            }}
-                            disabled={isCapturing}
-                            aria-label="Toggle Duo split orientation"
-                            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#F4F1EA]/30 bg-[#201E1B] px-3 text-[11px] font-medium text-[#F4F1EA] transition-colors hover:border-[#F4F1EA]/80 cursor-pointer disabled:opacity-40"
-                          >
-                            {duoSplitMode === 'side-by-side' ? (
-                              <>
-                                <Columns2 className="h-3.5 w-3.5" />
-                                <span className="hidden sm:inline">Side-by-Side</span>
-                              </>
-                            ) : (
-                              <>
-                                <Rows2 className="h-3.5 w-3.5" />
-                                <span className="hidden sm:inline">Top / Bottom</span>
-                              </>
-                            )}
-                          </button>
-                        </HoverTip>
-
-                        <HoverTip text="Swap which half you and your friend appear in">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              playToggleClick(muted);
-                              duo.toggleSwapSides();
-                            }}
-                            disabled={isCapturing}
-                            aria-label="Swap sides"
-                            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#F4F1EA]/25 bg-[#201E1B] text-[#F4F1EA] transition-colors hover:border-[#F4F1EA]/80 cursor-pointer disabled:opacity-40"
-                          >
-                            <ArrowLeftRight className="h-3.5 w-3.5" />
-                          </button>
-                        </HoverTip>
-                      </>
-                    )}
-
-                    {isDuoGuest && (
-                      <span className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#F4F1EA]/18 bg-[#201E1B] px-3 text-[11px] font-medium text-[#F4F1EA]/85">
-                        <span className="h-2 w-2 rounded-full bg-emerald-400" />
-                        <span>Synced with Host</span>
-                      </span>
+                    {isDuoConnected && duo && (
+                      <DuoPlacementPicker
+                        layoutId={layoutId}
+                        placement={effectiveDuoPlacement}
+                        swap={duoSwapSides}
+                        editable={isDuoHost}
+                        disabled={isCapturing}
+                        muted={muted}
+                        onChange={onDuoPlacementChange}
+                        onToggleSwap={duo.toggleSwapSides}
+                      />
                     )}
 
                     {duo?.status === 'disconnected' && onOpenDuoModal && (
@@ -1942,13 +2009,38 @@ export function CaptureBooth({
                           </button>
                         </>
                       ) : (
-                        <div className="flex h-full w-full items-center justify-center">
+                        <div className="flex h-full w-full flex-col items-center justify-center gap-1">
                           <span
                             className="font-editorial text-2xl opacity-35 tabular-nums"
                             style={{ color: finish.inkHex }}
                           >
                             0{slot.index + 1}
                           </span>
+                          {isDuoConnected && (
+                            <span
+                              className="rounded-full px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em] opacity-70"
+                              style={{
+                                color: finish.inkHex,
+                                backgroundColor: finish.isDark
+                                  ? 'rgba(244,241,234,0.12)'
+                                  : 'rgba(24,23,21,0.08)',
+                              }}
+                            >
+                              {(() => {
+                                const owner = resolveDuoSlotOwner(
+                                  layoutId,
+                                  effectiveDuoPlacement,
+                                  slot.index,
+                                  duoSwapSides,
+                                );
+                                if (owner === 'both') return 'Both';
+                                const isMine =
+                                  (isDuoHost && owner === 'host') ||
+                                  (isDuoGuest && owner === 'guest');
+                                return isMine ? 'You' : 'Friend';
+                              })()}
+                            </span>
+                          )}
                         </div>
                       )}
                     </div>

@@ -1,4 +1,5 @@
 import {
+  ArrowLeft,
   Camera,
   Check,
   Copy,
@@ -27,6 +28,10 @@ interface DuoBoothModalProps {
   duo: DuoSessionController;
   appState: AppState;
   muted: boolean;
+  /** When true, the modal is the required pairing gate before entering the booth */
+  gateMode?: boolean;
+  onGateBack?: () => void;
+  onEnterBoothWhileWaiting?: () => void;
   onClose: () => void;
   onEnterCapture: () => void;
 }
@@ -37,6 +42,9 @@ export function DuoBoothModal({
   duo,
   appState,
   muted,
+  gateMode = false,
+  onGateBack,
+  onEnterBoothWhileWaiting,
   onClose,
   onEnterCapture,
 }: DuoBoothModalProps) {
@@ -122,7 +130,7 @@ export function DuoBoothModal({
     e.preventDefault();
     playToggleClick(muted);
     const ok = await duo.joinRoom(joinInput);
-    if (ok) {
+    if (ok && !gateMode) {
       onEnterCapture();
     }
   };
@@ -145,16 +153,35 @@ export function DuoBoothModal({
         {/* Modal Header */}
         <div className="flex items-start justify-between gap-3 border-b border-[#D6D0C4] px-5 pt-5 pb-4">
           <div>
-            <div className="mb-1 inline-flex items-center gap-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-[#57534C]">
-              <Users className="h-3.5 w-3.5 text-[#D9381E]" />
-              <span>Cross-Device Booth</span>
-            </div>
+            {gateMode && onGateBack ? (
+              <button
+                type="button"
+                onClick={() => {
+                  playToggleClick(muted);
+                  onGateBack();
+                }}
+                className="mb-1.5 inline-flex items-center gap-1 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-[#57534C] transition-colors hover:text-[#181715] cursor-pointer"
+              >
+                <ArrowLeft className="h-3 w-3" />
+                <span>Solo or Duo</span>
+              </button>
+            ) : (
+              <div className="mb-1 inline-flex items-center gap-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-[#57534C]">
+                <Users className="h-3.5 w-3.5 text-[#D9381E]" />
+                <span>Cross-Device Booth</span>
+              </div>
+            )}
             <h2
               id="duo-modal-title"
               className="font-editorial text-[30px] leading-none text-[#181715]"
             >
               Duo <span className="italic">Booth</span>
             </h2>
+            {gateMode && (
+              <p className="mt-1.5 text-xs text-[#57534C]">
+                Generate a room or join a friend first — then step into the booth together.
+              </p>
+            )}
           </div>
 
           <button
@@ -216,8 +243,8 @@ export function DuoBoothModal({
 
                 <p className="mt-3 text-xs leading-relaxed text-[#57534C]">
                   {duo.role === 'host'
-                    ? 'You control the photocard theme, split framing, and shutter. Both of you receive the full Live Photo strip in Print.'
-                    : 'You are synced live with the host. You can toggle your own Mirror, Camera, and Face AR Filter while they run the shutter.'}
+                    ? 'You control the photocard theme, who appears in each frame, and the shutter. Both of you receive the full Live Photo strip in Print.'
+                    : 'You are synced live with the host. Take turns filling the card — you can toggle your own Mirror, Camera, and Face AR Filter.'}
                 </p>
               </div>
 
@@ -367,12 +394,18 @@ export function DuoBoothModal({
                           type="button"
                           onClick={() => {
                             playToggleClick(muted);
+                            if (gateMode && onEnterBoothWhileWaiting) {
+                              onEnterBoothWhileWaiting();
+                              return;
+                            }
                             onEnterCapture();
                             onClose();
                           }}
                           className="text-xs font-medium text-[#181715] underline underline-offset-4 hover:opacity-70 cursor-pointer"
                         >
-                          Preview camera while waiting
+                          {gateMode
+                            ? 'Enter booth while waiting'
+                            : 'Preview camera while waiting'}
                         </button>
                         <button
                           type="button"
@@ -390,8 +423,8 @@ export function DuoBoothModal({
                     <div className="space-y-3.5">
                       <p className="text-[13px] leading-relaxed text-[#57534C]">
                         Generate a one-time invite link or 6-character code so a
-                        friend on another phone or laptop can step into the same
-                        split-frame photobooth with you.
+                        friend on another phone or laptop can join you. You&apos;ll
+                        take turns filling the same photocard.
                       </p>
                       <button
                         type="button"

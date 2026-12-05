@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CaptureBooth } from './components/CaptureBooth';
+import { BoothModeModal } from './components/BoothModeModal';
 import { CardStudio } from './components/CardStudio';
 import { DuoBoothModal } from './components/DuoBoothModal';
 import { InfoPageView } from './components/InfoPageView';
@@ -8,12 +9,14 @@ import { PrintDispenser } from './components/PrintDispenser';
 import { StudioHeader } from './components/StudioHeader';
 import { useDuoSession } from './hooks/useDuoSession';
 import { parseRoomCodeFromUrl } from './lib/duoProtocol';
+import { normalizeDuoPlacement } from './lib/duoPlacement';
 import { getInfoPageHash, parseInfoPageHash } from './lib/infoPages';
 import { LAYOUTS } from './lib/layouts';
 import type {
   AppState,
   CapturedShot,
   CustomizationOptions,
+  DuoPlacementId,
   DuoSyncConfig,
   FilterId,
   InfoPageId,
@@ -49,12 +52,17 @@ export function App() {
       ? parseRoomCodeFromUrl(window.location.search)
       : null,
   );
-  const [appState, setAppState] = useState<AppState>(() =>
-    initialInviteCode ? 'capture' : 'entrance',
-  );
+  const [appState, setAppState] = useState<AppState>('entrance');
   const [duoModalOpen, setDuoModalOpen] = useState<boolean>(() =>
     Boolean(initialInviteCode),
   );
+  // Solo / Duo chooser shown when entering the booth, and the required Duo pairing gate
+  const [modeChooserOpen, setModeChooserOpen] = useState(false);
+  const [duoGateActive, setDuoGateActive] = useState<boolean>(() =>
+    Boolean(initialInviteCode),
+  );
+  const [duoPlacementRaw, setDuoPlacementRaw] =
+    useState<DuoPlacementId>('alternate');
   const [activeInfoPage, setActiveInfoPage] = useState<InfoPageId | null>(() =>
     typeof window !== 'undefined' && !initialInviteCode
       ? parseInfoPageHash(window.location.hash)
@@ -90,6 +98,9 @@ export function App() {
   duoTimerRef.current = duoTimerMode;
   const duoLiveRef = useRef(duoLiveBurst);
   duoLiveRef.current = duoLiveBurst;
+  const duoPlacement = normalizeDuoPlacement(layoutId, duoPlacementRaw);
+  const duoPlacementRef = useRef(duoPlacement);
+  duoPlacementRef.current = duoPlacement;
 
   useEffect(() => {
     setStudioBusy(false);
@@ -138,12 +149,6 @@ export function App() {
     if (typeof window !== 'undefined') {
       window.scrollTo({ top: 0, behavior: 'auto' });
     }
-  }, [clearInfoHashIfPresent]);
-
-  const handleEnterBooth = useCallback(() => {
-    setActiveInfoPage(null);
-    clearInfoHashIfPresent();
-    setAppState('select-card');
   }, [clearInfoHashIfPresent]);
 
   useEffect(() => {
@@ -214,6 +219,9 @@ export function App() {
     }));
     setDuoTimerMode(config.timerMode);
     setDuoLiveBurst(config.liveBurstEnabled);
+    if (config.placement) {
+      setDuoPlacementRaw(config.placement);
+    }
     if (config.step === 'capture' && appStateRef.current === 'select-card') {
       setAppState('capture');
     }
@@ -228,6 +236,7 @@ export function App() {
       liveBurstEnabled: duoLiveRef.current,
       splitMode: 'side-by-side',
       swapSides: false,
+      placement: duoPlacementRef.current,
       step: appStateRef.current,
     }),
     onRemoteConfig: handleApplyRemoteConfig,
@@ -288,12 +297,14 @@ export function App() {
       liveBurstEnabled: duoLiveBurst,
       splitMode: duoSplitMode,
       swapSides: duoSwapSides,
+      placement: duoPlacement,
       step: appState,
     });
   }, [
     appState,
     duoIsConnected,
     duoLiveBurst,
+    duoPlacement,
     duoRole,
     duoSendConfig,
     duoSplitMode,
@@ -304,12 +315,50 @@ export function App() {
     options.finish,
   ]);
 
-  // Auto-close modal once Guest or Host connects from the pairing sheet
+  // Once connected: close pairing sheet and, if this was the entry gate, step into the booth
   useEffect(() => {
-    if (duo.isConnected) {
-      setDuoModalOpen(false);
+    if (!duoIsConnected) return;
+    setDuoModalOpen(false);
+    if (duoGateActive) {
+      setDuoGateActive(false);
+      setActiveInfoPage(null);
+      setAppState(duoRole === 'guest' ? 'capture' : 'select-card');
     }
-  }, [duo.isConnected]);
+  }, [duoGateActive, duoIsConnected, duoRole]);
+
+  const handleEnterBooth = useCallback(() => {
+    setActiveInfoPage(null);
+    clearInfoHashIfPresent();
+    if (duoIsConnected) {
+      setAppState(duoRole === 'guest' ? 'capture' : 'select-card');
+      return;
+    }
+    setModeChooserOpen(true);
+  }, [clearInfoHashIfPresent, duoIsConnected, duoRole]);
+
+  const handleChooseSolo = useCallback(() => {
+    setModeChooserOpen(false);
+    setDuoGateActive(false);
+    if (duo.role !== 'solo') {
+      duo.leaveRoom();
+    }
+    setAppState('select-card');
+  }, [duo]);
+
+  const handleChooseDuo = useCallback(() => {
+    setModeChooserOpen(false);
+    setDuoGateActive(true);
+    setDuoModalOpen(true);
+  }, []);
+
+  const handleDuoGateBack = useCallback(() => {
+    if (!duo.isConnected && duo.role !== 'solo') {
+      duo.leaveRoom();
+    }
+    setDuoModalOpen(false);
+    setDuoGateActive(false);
+    setModeChooserOpen(true);
+  }, [duo]);
 
   const handleChangeOptions = useCallback(
     (patch: Partial<CustomizationOptions>) => {
@@ -433,6 +482,8 @@ export function App() {
                 onOpenDuoModal={() => setDuoModalOpen(true)}
                 onTimerModeSync={setDuoTimerMode}
                 onLiveBurstSync={setDuoLiveBurst}
+                duoPlacement={duoPlacement}
+                onDuoPlacementChange={setDuoPlacementRaw}
               />
             )}
 
@@ -448,18 +499,40 @@ export function App() {
               />
             )}
           </div>
-
-          <DuoBoothModal
-            open={duoModalOpen}
-            initialJoinCode={initialInviteCode}
-            duo={duo}
-            appState={appState}
-            muted={muted}
-            onClose={() => setDuoModalOpen(false)}
-            onEnterCapture={() => setAppState('capture')}
-          />
         </div>
       )}
+
+      <BoothModeModal
+        open={modeChooserOpen}
+        muted={muted}
+        onClose={() => setModeChooserOpen(false)}
+        onChooseSolo={handleChooseSolo}
+        onChooseDuo={handleChooseDuo}
+      />
+
+      <DuoBoothModal
+        open={duoModalOpen}
+        initialJoinCode={initialInviteCode}
+        duo={duo}
+        appState={appState}
+        muted={muted}
+        gateMode={duoGateActive}
+        onGateBack={handleDuoGateBack}
+        onEnterBoothWhileWaiting={() => {
+          setDuoGateActive(false);
+          setDuoModalOpen(false);
+          setActiveInfoPage(null);
+          setAppState('select-card');
+        }}
+        onClose={() => {
+          if (duoGateActive) {
+            handleDuoGateBack();
+            return;
+          }
+          setDuoModalOpen(false);
+        }}
+        onEnterCapture={() => setAppState('capture')}
+      />
     </>
   );
 }

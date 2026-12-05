@@ -176,6 +176,15 @@ export type DuoRole = 'solo' | 'host' | 'guest';
 
 export type DuoSplitMode = 'side-by-side' | 'top-bottom';
 
+export type DuoPlacementId =
+  | 'alternate'
+  | 'halves'
+  | 'columns'
+  | 'rows'
+  | 'checker'
+  | 'single'
+  | 'together';
+
 export type DuoConnectionStatus =
   | 'idle'
   | 'creating'
@@ -193,6 +202,7 @@ export interface DuoSyncConfig {
   liveBurstEnabled: boolean;
   splitMode: DuoSplitMode;
   swapSides: boolean;
+  placement: DuoPlacementId;
   step: AppState;
 }
 
