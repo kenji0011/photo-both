@@ -1,4 +1,5 @@
 import {
+  ArrowLeftRight,
   Camera,
   FlipHorizontal2,
   Printer,
@@ -69,6 +70,7 @@ interface CaptureBoothProps {
   onFilterChange: (filterId: FilterId) => void;
   shots: (CapturedShot | null)[];
   onSetSlotShot: (index: number, shot: CapturedShot | null) => void;
+  onSwapSlots?: (fromIndex: number, toIndex: number) => void;
   onClearAllShots: () => void;
   muted: boolean;
   onBusyChange: (busy: boolean) => void;
@@ -113,6 +115,7 @@ export function CaptureBooth({
   onFilterChange,
   shots,
   onSetSlotShot,
+  onSwapSlots,
   onClearAllShots,
   muted,
   onBusyChange,
@@ -152,6 +155,14 @@ export function CaptureBooth({
   const [countdown, setCountdown] = useState<number | null>(null);
   const [activeSlotIdx, setActiveSlotIdx] = useState<number | null>(null);
   const [targetedRetakeIdx, setTargetedRetakeIdx] = useState<number | null>(null);
+  const [swapSourceIdx, setSwapSourceIdx] = useState<number | null>(null);
+  const [dragSlotIdx, setDragSlotIdx] = useState<number | null>(null);
+  const [dragOverSlotIdx, setDragOverSlotIdx] = useState<number | null>(null);
+  const [turnAlertBanner, setTurnAlertBanner] = useState<{
+    key: number;
+    slotIndex: number;
+    isTogether: boolean;
+  } | null>(null);
   const [flashKey, setFlashKey] = useState(0);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -242,10 +253,10 @@ export function CaptureBooth({
     });
   }, [duo?.remoteStream, isDuoConnected, duoSplitMode, duoSwapSides]);
 
-  // Guest hears synced countdown ticks & sees shutter flash triggered by Host
+  // Both Host & Guest hear synced countdown ticks & see shutter flash when their friend shoots
   const prevRemoteFlashRef = useRef(remoteFlashTick);
   useEffect(() => {
-    if (!isDuoGuest) {
+    if (!isDuoConnected) {
       prevRemoteFlashRef.current = remoteFlashTick;
       return;
     }
@@ -254,11 +265,11 @@ export function CaptureBooth({
       setFlashKey((k) => k + 1);
       playShutterClick(mutedRef.current);
     }
-  }, [isDuoGuest, remoteFlashTick]);
+  }, [isDuoConnected, remoteFlashTick]);
 
   const prevRemoteCountdownKeyRef = useRef<string | null>(null);
   useEffect(() => {
-    if (!isDuoGuest || !remoteCountdown || remoteCountdown.secondsLeft === null) {
+    if (!isDuoConnected || !remoteCountdown || remoteCountdown.secondsLeft === null) {
       prevRemoteCountdownKeyRef.current = null;
       return;
     }
@@ -267,7 +278,7 @@ export function CaptureBooth({
       prevRemoteCountdownKeyRef.current = key;
       playCountdownTick(mutedRef.current, remoteCountdown.secondsLeft === 1);
     }
-  }, [isDuoGuest, remoteCountdown]);
+  }, [isDuoConnected, remoteCountdown]);
 
   const filledCount = useMemo(
     () => shots.slice(0, layout.slotCount).filter(Boolean).length,
@@ -291,10 +302,12 @@ export function CaptureBooth({
     12,
   );
 
-  const effectiveCountdown = isDuoGuest
+  const isFriendCountingDown =
+    isDuoConnected && !isCapturing && remoteCountdown !== null && remoteCountdown.secondsLeft !== null;
+  const effectiveCountdown = isFriendCountingDown
     ? (remoteCountdown?.secondsLeft ?? null)
     : countdown;
-  const effectiveSlotIdx = isDuoGuest
+  const effectiveSlotIdx = isFriendCountingDown
     ? (remoteCountdown?.slotIndex ?? null)
     : activeSlotIdx;
   const activeTargetSlot =
@@ -314,11 +327,68 @@ export function CaptureBooth({
     !isDuoConnected ||
     (isDuoHost && activeSlotOwner === 'host') ||
     (isDuoGuest && activeSlotOwner === 'guest');
+  const isMyDuoTurn =
+    !isDuoConnected ||
+    (isTogetherSplit ? isDuoHost : isLocalMainTurn);
+  const isWaitingForFriendTurn =
+    isDuoConnected && !isMyDuoTurn && (!isComplete || targetedRetakeIdx !== null);
 
   const duoPlacementRef = useRef(effectiveDuoPlacement);
   duoPlacementRef.current = effectiveDuoPlacement;
   const activeTargetSlotRef = useRef(activeTargetSlot);
   activeTargetSlotRef.current = activeTargetSlot;
+  const isMyDuoTurnRef = useRef(isMyDuoTurn);
+  isMyDuoTurnRef.current = isMyDuoTurn;
+  const isDuoConnectedRef = useRef(isDuoConnected);
+  isDuoConnectedRef.current = isDuoConnected;
+
+  // Trigger the creative "Your Turn" spotlight alert whenever the active Duo slot lands on you
+  const lastTurnAlertIdRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (
+      !isDuoConnected ||
+      cameraStatus !== 'ready' ||
+      isCapturing ||
+      isFriendCountingDown ||
+      (isComplete && targetedRetakeIdx === null) ||
+      !isMyDuoTurn
+    ) {
+      if (!isMyDuoTurn || isCapturing) {
+        setTurnAlertBanner(null);
+      }
+      return;
+    }
+
+    const turnId = `${layoutId}-${effectiveDuoPlacement}-${duoSwapSides}-${activeTargetSlot}-${filledCount}`;
+    if (lastTurnAlertIdRef.current === turnId) return;
+    lastTurnAlertIdRef.current = turnId;
+
+    playCountdownTick(mutedRef.current, false);
+    const key = Date.now();
+    setTurnAlertBanner({
+      key,
+      slotIndex: activeTargetSlot,
+      isTogether: isTogetherSplit,
+    });
+    const timer = window.setTimeout(() => {
+      setTurnAlertBanner((prev) => (prev?.key === key ? null : prev));
+    }, 2450);
+    return () => window.clearTimeout(timer);
+  }, [
+    activeTargetSlot,
+    cameraStatus,
+    duoSwapSides,
+    effectiveDuoPlacement,
+    filledCount,
+    isCapturing,
+    isComplete,
+    isDuoConnected,
+    isFriendCountingDown,
+    isMyDuoTurn,
+    isTogetherSplit,
+    layoutId,
+    targetedRetakeIdx,
+  ]);
 
   const localOverlayWidth =
     isTogetherSplit && duoSplitMode === 'side-by-side'
@@ -478,12 +548,12 @@ export function CaptureBooth({
     };
   }, []);
 
-  // Rolling 1.5s Live Burst sampler (resets & immediately primes on camera/filter/layout/split changes)
+  // Rolling 1.5s Live Burst sampler — runs on whichever device owns the current turn (Host OR Guest!)
   useEffect(() => {
     burstBufferRef.current.clear();
     samplingLockRef.current = false;
 
-    if (cameraStatus !== 'ready' || !liveBurstEnabled || isDuoGuest) {
+    if (cameraStatus !== 'ready' || !liveBurstEnabled || (isDuoConnected && !isMyDuoTurn)) {
       return;
     }
 
@@ -507,7 +577,7 @@ export function CaptureBooth({
           remoteEl !== null &&
           remoteEl.readyState >= 2 &&
           remoteEl.videoWidth > 0;
-        const owner: DuoSlotOwner = isDuoHostRef.current
+        const owner: DuoSlotOwner = isDuoConnectedRef.current
           ? resolveDuoSlotOwner(
               currentLayout.id,
               duoPlacementRef.current,
@@ -516,41 +586,30 @@ export function CaptureBooth({
             )
           : 'host';
 
-        let blob: Blob | null = null;
-        if (owner === 'both' && remoteReady) {
-          blob = await sampleDuoBurstFrameBlob(
-            video,
-            remoteEl,
-            scratch,
-            currentLayout.burstWidth,
-            currentLayout.burstHeight,
-            mirrorRef.current,
-            false,
-            duoSplitModeRef.current,
-            duoSwapSidesRef.current,
-            0.78,
-            overlayDrawer,
-          );
-        } else if (owner === 'guest' && remoteReady) {
-          blob = await sampleVideoFrameBlob(
-            remoteEl,
-            scratch,
-            currentLayout.burstWidth,
-            currentLayout.burstHeight,
-            false,
-            0.78,
-          );
-        } else {
-          blob = await sampleVideoFrameBlob(
-            video,
-            scratch,
-            currentLayout.burstWidth,
-            currentLayout.burstHeight,
-            mirrorRef.current,
-            0.78,
-            overlayDrawer,
-          );
-        }
+        const blob =
+          owner === 'both' && remoteReady
+            ? await sampleDuoBurstFrameBlob(
+                video,
+                remoteEl,
+                scratch,
+                currentLayout.burstWidth,
+                currentLayout.burstHeight,
+                mirrorRef.current,
+                false,
+                duoSplitModeRef.current,
+                duoSwapSidesRef.current,
+                0.78,
+                overlayDrawer,
+              )
+            : await sampleVideoFrameBlob(
+                video,
+                scratch,
+                currentLayout.burstWidth,
+                currentLayout.burstHeight,
+                mirrorRef.current,
+                0.78,
+                overlayDrawer,
+              );
         if (blob && !cancelled) {
           burstBufferRef.current.push(blob);
         }
@@ -580,8 +639,8 @@ export function CaptureBooth({
     effectiveDuoPlacement,
     faceFilterId,
     facingMode,
-    isDuoGuest,
-    isDuoHost,
+    isDuoConnected,
+    isMyDuoTurn,
     isMirrored,
     layoutId,
     liveBurstEnabled,
@@ -593,7 +652,7 @@ export function CaptureBooth({
     setIsCapturing(false);
     setCountdown(null);
     setActiveSlotIdx(null);
-    if (isDuoHostRef.current) {
+    if (isDuoConnectedRef.current) {
       duoRef.current?.sendCountdownTick(0, null, layoutRef.current.slotCount);
     }
   }, []);
@@ -614,7 +673,7 @@ export function CaptureBooth({
         remoteEl !== null &&
         remoteEl.readyState >= 2 &&
         remoteEl.videoWidth > 0;
-      const slotOwner: DuoSlotOwner = isDuoHostRef.current
+      const slotOwner: DuoSlotOwner = isDuoConnectedRef.current
         ? resolveDuoSlotOwner(
             currentLayout.id,
             duoPlacementRef.current,
@@ -622,55 +681,41 @@ export function CaptureBooth({
             duoSwapSidesRef.current,
           )
         : 'host';
+      const useTogetherSplit = slotOwner === 'both' && remoteReady;
 
       const burstBlobs = liveBurstRef.current
         ? burstBufferRef.current.snapshot()
         : [];
 
-      // If Live Burst is enabled but the ring buffer was just cleared or starved
-      // (e.g., right after switching turns or enabling an AR filter),
-      // capture a quick pre-snap mini-burst so every camera slot animates in Print.
       const MIN_LIVE_BURST_FRAMES = 4;
       if (liveBurstRef.current && burstBlobs.length < MIN_LIVE_BURST_FRAMES) {
         const fallbackCanvas = document.createElement('canvas');
         const needed = MIN_LIVE_BURST_FRAMES - burstBlobs.length;
         for (let f = 0; f < needed; f++) {
           try {
-            let frameBlob: Blob | null = null;
-            if (slotOwner === 'both' && remoteReady) {
-              frameBlob = await sampleDuoBurstFrameBlob(
-                video,
-                remoteEl,
-                fallbackCanvas,
-                currentLayout.burstWidth,
-                currentLayout.burstHeight,
-                mirrorRef.current,
-                false,
-                duoSplitModeRef.current,
-                duoSwapSidesRef.current,
-                0.78,
-                buildFaceOverlayDrawer(video),
-              );
-            } else if (slotOwner === 'guest' && remoteReady) {
-              frameBlob = await sampleVideoFrameBlob(
-                remoteEl,
-                fallbackCanvas,
-                currentLayout.burstWidth,
-                currentLayout.burstHeight,
-                false,
-                0.78,
-              );
-            } else {
-              frameBlob = await sampleVideoFrameBlob(
-                video,
-                fallbackCanvas,
-                currentLayout.burstWidth,
-                currentLayout.burstHeight,
-                mirrorRef.current,
-                0.78,
-                buildFaceOverlayDrawer(video),
-              );
-            }
+            const frameBlob = useTogetherSplit
+              ? await sampleDuoBurstFrameBlob(
+                  video,
+                  remoteEl,
+                  fallbackCanvas,
+                  currentLayout.burstWidth,
+                  currentLayout.burstHeight,
+                  mirrorRef.current,
+                  false,
+                  duoSplitModeRef.current,
+                  duoSwapSidesRef.current,
+                  0.78,
+                  buildFaceOverlayDrawer(video),
+                )
+              : await sampleVideoFrameBlob(
+                  video,
+                  fallbackCanvas,
+                  currentLayout.burstWidth,
+                  currentLayout.burstHeight,
+                  mirrorRef.current,
+                  0.78,
+                  buildFaceOverlayDrawer(video),
+                );
             if (frameBlob) {
               burstBlobs.push(frameBlob);
               burstBufferRef.current.push(frameBlob);
@@ -686,41 +731,31 @@ export function CaptureBooth({
 
       setFlashKey((k) => k + 1);
       playShutterClick(mutedRef.current);
-      if (isDuoHostRef.current) {
+      if (isDuoConnectedRef.current) {
         duoRef.current?.sendShutterFlash(slotIndex);
       }
 
       const overlayDrawer = buildFaceOverlayDrawer(video);
 
-      let stillBlob: Blob;
-      if (slotOwner === 'both' && remoteReady) {
-        stillBlob = await captureDuoHighResStill(
-          video,
-          remoteEl,
-          slot.width,
-          slot.height,
-          mirrorRef.current,
-          false,
-          duoSplitModeRef.current,
-          duoSwapSidesRef.current,
-          overlayDrawer,
-        );
-      } else if (slotOwner === 'guest' && remoteReady) {
-        stillBlob = await captureHighResStill(
-          remoteEl,
-          slot.width,
-          slot.height,
-          false,
-        );
-      } else {
-        stillBlob = await captureHighResStill(
-          video,
-          slot.width,
-          slot.height,
-          mirrorRef.current,
-          overlayDrawer,
-        );
-      }
+      const stillBlob = useTogetherSplit
+        ? await captureDuoHighResStill(
+            video,
+            remoteEl,
+            slot.width,
+            slot.height,
+            mirrorRef.current,
+            false,
+            duoSplitModeRef.current,
+            duoSwapSidesRef.current,
+            overlayDrawer,
+          )
+        : await captureHighResStill(
+            video,
+            slot.width,
+            slot.height,
+            mirrorRef.current,
+            overlayDrawer,
+          );
 
       const shot: CapturedShot = {
         id: `${Date.now()}-${slotIndex}-${Math.random().toString(36).slice(2, 7)}`,
@@ -732,7 +767,7 @@ export function CaptureBooth({
       };
 
       onSetSlotShot(slotIndex, shot);
-      if (isDuoHostRef.current) {
+      if (isDuoConnectedRef.current) {
         void duoRef.current?.sendCapturedShot(slotIndex, shot);
       }
       return true;
@@ -742,13 +777,14 @@ export function CaptureBooth({
 
   const runCaptureForSlots = useCallback(
     async (targetSlots: number[]) => {
-      if (cameraStatus !== 'ready' || targetSlots.length === 0 || isDuoGuestRef.current) {
+      if (cameraStatus !== 'ready' || targetSlots.length === 0) {
         return;
       }
 
       const token = abortSessionRef.current + 1;
       abortSessionRef.current = token;
       setIsCapturing(true);
+      setTurnAlertBanner(null);
       setUploadError(null);
 
       try {
@@ -762,7 +798,7 @@ export function CaptureBooth({
               if (abortSessionRef.current !== token) return;
               setCountdown(sec);
               playCountdownTick(mutedRef.current, sec === 1);
-              if (isDuoHostRef.current) {
+              if (isDuoConnectedRef.current) {
                 duoRef.current?.sendCountdownTick(
                   slotIndex,
                   sec,
@@ -773,7 +809,7 @@ export function CaptureBooth({
             }
             if (abortSessionRef.current !== token) return;
             setCountdown(null);
-            if (isDuoHostRef.current) {
+            if (isDuoConnectedRef.current) {
               duoRef.current?.sendCountdownTick(
                 slotIndex,
                 null,
@@ -794,7 +830,7 @@ export function CaptureBooth({
           setCountdown(null);
           setActiveSlotIdx(null);
           setTargetedRetakeIdx(null);
-          if (isDuoHostRef.current) {
+          if (isDuoConnectedRef.current) {
             duoRef.current?.sendCountdownTick(0, null, layoutRef.current.slotCount);
           }
         }
@@ -804,7 +840,7 @@ export function CaptureBooth({
   );
 
   const handleShutterPress = useCallback(() => {
-    if (isDuoGuest) return;
+    if (isDuoConnected && !isMyDuoTurn) return;
     if (isCapturing) {
       stopCaptureSequence();
       return;
@@ -815,9 +851,20 @@ export function CaptureBooth({
     }
 
     setFaceTrayOpen(false);
+    setTurnAlertBanner(null);
 
     if (targetedRetakeIdx !== null) {
       void runCaptureForSlots([targetedRetakeIdx]);
+      return;
+    }
+
+    // In Duo Booth, each shutter press snaps YOUR single turn so the next person can set their own countdown & snap
+    if (isDuoConnected) {
+      if (nextEmptyIndex !== null) {
+        void runCaptureForSlots([nextEmptyIndex]);
+      } else {
+        void runCaptureForSlots([activeTargetSlot]);
+      }
       return;
     }
 
@@ -842,9 +889,11 @@ export function CaptureBooth({
       void runCaptureForSlots(allSlots);
     }
   }, [
+    activeTargetSlot,
     cameraStatus,
     isCapturing,
-    isDuoGuest,
+    isDuoConnected,
+    isMyDuoTurn,
     layout.slotCount,
     nextEmptyIndex,
     runCaptureForSlots,
@@ -890,7 +939,27 @@ export function CaptureBooth({
 
   const handleSelectRetakeSlot = (index: number) => {
     if (isCapturing) return;
+    setSwapSourceIdx(null);
     setTargetedRetakeIdx((prev) => (prev === index ? null : index));
+  };
+
+  const handleTapSlotForSwap = (index: number) => {
+    if (isCapturing || !onSwapSlots) return;
+    setTargetedRetakeIdx(null);
+    if (swapSourceIdx === null) {
+      if (!shots[index]) return;
+      playToggleClick(muted);
+      setSwapSourceIdx(index);
+      return;
+    }
+    if (swapSourceIdx === index) {
+      playToggleClick(muted);
+      setSwapSourceIdx(null);
+      return;
+    }
+    playToggleClick(muted);
+    onSwapSlots(swapSourceIdx, index);
+    setSwapSourceIdx(null);
   };
 
   const handleFilesSelected = async (files: FileList | null) => {
@@ -1207,6 +1276,37 @@ export function CaptureBooth({
                   </div>
                 )}
 
+                {/* Creative Editorial "Your Turn" Center-Viewfinder Slate Alert */}
+                {turnAlertBanner && effectiveCountdown === null && (
+                  <div
+                    key={turnAlertBanner.key}
+                    className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center px-4"
+                  >
+                    <div className="animate-turn-spotlight flex flex-col items-center rounded-2xl border border-[#F4F1EA]/30 bg-[#161513]/88 px-6 py-4 text-center backdrop-blur-[3px]">
+                      <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-[#C4BEB4]">
+                        <span className="h-2 w-2 animate-pulse rounded-full bg-[#D9381E]" />
+                        <span>
+                          Frame 0{turnAlertBanner.slotIndex + 1} · Ready
+                        </span>
+                      </span>
+                      <span className="mt-1 font-editorial text-4xl leading-none text-[#FAF9F6] sm:text-5xl">
+                        {turnAlertBanner.isTogether ? (
+                          <>
+                            Both <span className="italic">Together</span>
+                          </>
+                        ) : (
+                          <>
+                            Your <span className="italic">Turn</span>
+                          </>
+                        )}
+                      </span>
+                      <span className="mt-1.5 text-[11px] text-[#C4BEB4]">
+                        Pick your timer &amp; press the shutter
+                      </span>
+                    </div>
+                  </div>
+                )}
+
                 {/* Joyful Countdown + Editorial Pose Cue */}
                 {effectiveCountdown !== null && (
                   <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center bg-[#161513]/25">
@@ -1497,6 +1597,7 @@ export function CaptureBooth({
                 {layout.slots.map((slot) => {
                   const shot = shots[slot.index] ?? null;
                   const isTargeted = targetedRetakeIdx === slot.index;
+                  const isSwapOrigin = swapSourceIdx === slot.index;
                   const isHighlighted = highlightSlotIdx === slot.index;
                   const thumbWidth =
                     layout.slotCount >= 6
@@ -1508,21 +1609,31 @@ export function CaptureBooth({
                     <button
                       key={slot.index}
                       type="button"
-                      onClick={() =>
-                        shot ? handleSelectRetakeSlot(slot.index) : undefined
-                      }
+                      onClick={() => {
+                        if (swapSourceIdx !== null) {
+                          handleTapSlotForSwap(slot.index);
+                        } else if (shot) {
+                          handleSelectRetakeSlot(slot.index);
+                        }
+                      }}
                       aria-label={
-                        shot
-                          ? `Retake shot ${slot.index + 1}`
-                          : `Empty slot ${slot.index + 1}`
+                        swapSourceIdx !== null
+                          ? `Swap with slot ${slot.index + 1}`
+                          : shot
+                            ? `Retake shot ${slot.index + 1}`
+                            : `Empty slot ${slot.index + 1}`
                       }
                       className={`relative h-10 overflow-hidden rounded-[2px] border transition-colors ${
-                        isTargeted
+                        isSwapOrigin
                           ? 'border-[#D9381E] ring-2 ring-[#D9381E]'
-                          : isHighlighted
-                            ? 'border-[#181715]'
-                            : 'border-black/20'
-                      } ${shot ? 'cursor-pointer' : 'cursor-default'}`}
+                          : isTargeted
+                            ? 'border-[#D9381E] ring-2 ring-[#D9381E]'
+                            : swapSourceIdx !== null
+                              ? 'border-dashed border-[#181715]'
+                              : isHighlighted
+                                ? 'border-[#181715]'
+                                : 'border-black/20'
+                      } ${shot || swapSourceIdx !== null ? 'cursor-pointer' : 'cursor-default'}`}
                       style={{
                         width: thumbWidth,
                         backgroundColor: finish.isDark ? '#201F1C' : '#DFD9CB',
@@ -1541,11 +1652,15 @@ export function CaptureBooth({
                               style={{ filter: filterPreset.cssFilter }}
                             />
                           </div>
-                          {isTargeted && (
+                          {isSwapOrigin ? (
+                            <span className="absolute inset-0 flex items-center justify-center bg-[#D9381E]/80 text-[9px] font-medium text-[#FAF9F6]">
+                              Move
+                            </span>
+                          ) : isTargeted ? (
                             <span className="absolute inset-0 flex items-center justify-center bg-[#161513]/75 text-[9px] font-medium text-[#F4F1EA]">
                               Retake
                             </span>
-                          )}
+                          ) : null}
                         </>
                       ) : (
                         <span
@@ -1560,8 +1675,19 @@ export function CaptureBooth({
                 })}
               </div>
 
-              <div className="flex shrink-0 items-center justify-end">
-                {targetedRetakeIdx !== null ? (
+              <div className="flex shrink-0 items-center justify-end gap-1">
+                {swapSourceIdx !== null ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playToggleClick(muted);
+                      setSwapSourceIdx(null);
+                    }}
+                    className="rounded-full border border-[#D9381E]/40 bg-[#D9381E]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#B8251E] cursor-pointer"
+                  >
+                    Tap slot · Cancel
+                  </button>
+                ) : targetedRetakeIdx !== null ? (
                   <button
                     type="button"
                     onClick={() => {
@@ -1571,6 +1697,18 @@ export function CaptureBooth({
                     className="rounded-full border border-[#D9381E]/40 bg-[#D9381E]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#B8251E] cursor-pointer"
                   >
                     Cancel
+                  </button>
+                ) : filledCount >= 2 && onSwapSlots && !isCapturing ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const firstFilled = shots.findIndex(Boolean);
+                      if (firstFilled !== -1) handleTapSlotForSwap(firstFilled);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-full border border-[#D6D0C4] bg-[#F4F1EA] px-2.5 py-0.5 text-[10px] font-medium text-[#181715] cursor-pointer"
+                  >
+                    <ArrowLeftRight className="h-3 w-3" />
+                    <span>Swap</span>
                   </button>
                 ) : filledCount > 0 && !isCapturing ? (
                   <span className="text-[10px] font-medium text-[#57534C]">
@@ -1730,19 +1868,19 @@ export function CaptureBooth({
               </div>
 
               <div className="justify-self-center">
-                {isDuoGuest ? (
+                {isWaitingForFriendTurn ? (
                   <div className="inline-flex min-h-[42px] items-center gap-2 rounded-full border border-[#D6D0C4] bg-[#F4F1EA] px-4 text-xs font-medium text-[#181715]">
-                    <Users className="h-3.5 w-3.5 text-[#D9381E]" />
+                    <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-600" />
                     <span>
                       {duo?.transferProgress
                         ? `Receiving shot ${duo.transferProgress.slotIndex + 1}…`
-                        : 'Host controls shutter'}
+                        : `Friend's turn · 0${activeTargetSlot + 1}`}
                     </span>
                   </div>
                 ) : (
                   <ShutterButton
                     isCapturing={isCapturing}
-                    disabled={isUploading}
+                    disabled={isUploading || (isDuoConnected && isComplete && targetedRetakeIdx === null)}
                     pressed={isSpacePressed}
                     size="lg"
                     ariaLabel={isCapturing ? 'Stop capture' : 'Take photo'}
@@ -1891,19 +2029,19 @@ export function CaptureBooth({
               </div>
 
               <div className="justify-self-center">
-                {isDuoGuest ? (
+                {isWaitingForFriendTurn ? (
                   <div className="inline-flex min-h-[42px] items-center gap-2 rounded-full border border-[#D6D0C4] bg-[#F4F1EA] px-4 text-xs font-medium text-[#181715]">
-                    <span className="h-2 w-2 rounded-full bg-emerald-600" />
+                    <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-600" />
                     <span>
                       {duo?.transferProgress
                         ? `Receiving shot ${duo.transferProgress.slotIndex + 1}…`
-                        : 'Host controls shutter · You are live'}
+                        : `Friend's turn · Frame 0${activeTargetSlot + 1}`}
                     </span>
                   </div>
                 ) : (
                   <ShutterButton
                     isCapturing={isCapturing}
-                    disabled={isUploading}
+                    disabled={isUploading || (isDuoConnected && isComplete && targetedRetakeIdx === null)}
                     pressed={isSpacePressed}
                     size="md"
                     ariaLabel={
@@ -1915,13 +2053,15 @@ export function CaptureBooth({
               </div>
 
               <div className="flex justify-end text-xs text-[#57534C]">
-                {isDuoGuest
-                  ? 'Toggle your Face Filter or Mirror above'
-                  : targetedRetakeIdx !== null
-                    ? `Retaking shot ${targetedRetakeIdx + 1}`
-                    : isCapturing
-                      ? 'Press shutter to stop'
-                      : 'Press Space to snap'}
+                {isWaitingForFriendTurn
+                  ? 'Waiting for your friend to snap'
+                  : isDuoConnected && isMyDuoTurn && !isComplete
+                    ? `Your turn · Frame 0${activeTargetSlot + 1}`
+                    : targetedRetakeIdx !== null
+                      ? `Retaking shot ${targetedRetakeIdx + 1}`
+                      : isCapturing
+                        ? 'Press shutter to stop'
+                        : 'Press Space to snap'}
               </div>
             </div>
           </div>
@@ -1933,9 +2073,24 @@ export function CaptureBooth({
             <h2 className="text-sm font-medium text-[#181715]">
               Your Photocard
             </h2>
-            <span className="font-mono text-xs text-[#57534C] tabular-nums">
-              {filledCount} / {layout.slotCount}
-            </span>
+            <div className="flex items-center gap-2">
+              {swapSourceIdx !== null ? (
+                <button
+                  type="button"
+                  onClick={() => setSwapSourceIdx(null)}
+                  className="rounded-full border border-[#D9381E]/40 bg-[#D9381E]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#B8251E] cursor-pointer"
+                >
+                  Click target slot · Cancel
+                </button>
+              ) : filledCount >= 2 && onSwapSlots ? (
+                <span className="text-[11px] text-[#57534C]">
+                  Drag to reorder
+                </span>
+              ) : null}
+              <span className="font-mono text-xs text-[#57534C] tabular-nums">
+                {filledCount} / {layout.slotCount}
+              </span>
+            </div>
           </div>
 
           <div className="flex flex-1 items-start justify-center overflow-y-auto p-5 koma-scroll">
@@ -1957,23 +2112,66 @@ export function CaptureBooth({
                 {layout.slots.map((slot) => {
                   const shot = shots[slot.index] ?? null;
                   const isTargeted = targetedRetakeIdx === slot.index;
-                  const isActive = activeSlotIdx === slot.index;
+                  const isSwapOrigin = swapSourceIdx === slot.index;
+                  const isDragOver = dragOverSlotIdx === slot.index && dragSlotIdx !== slot.index;
+                  const isActive = effectiveSlotIdx === slot.index;
                   const isNext = !shot && nextEmptyIndex === slot.index;
 
                   return (
                     <div
                       key={slot.index}
+                      draggable={Boolean(shot && onSwapSlots && !isCapturing)}
+                      onDragStart={(e) => {
+                        if (!shot || !onSwapSlots || isCapturing) return;
+                        setDragSlotIdx(slot.index);
+                        e.dataTransfer.effectAllowed = 'move';
+                        e.dataTransfer.setData('text/plain', String(slot.index));
+                      }}
+                      onDragOver={(e) => {
+                        if (dragSlotIdx === null || !onSwapSlots) return;
+                        e.preventDefault();
+                        e.dataTransfer.dropEffect = 'move';
+                        if (dragOverSlotIdx !== slot.index) {
+                          setDragOverSlotIdx(slot.index);
+                        }
+                      }}
+                      onDragLeave={() => {
+                        if (dragOverSlotIdx === slot.index) {
+                          setDragOverSlotIdx(null);
+                        }
+                      }}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        const from = dragSlotIdx;
+                        setDragSlotIdx(null);
+                        setDragOverSlotIdx(null);
+                        if (from !== null && from !== slot.index && onSwapSlots) {
+                          playToggleClick(muted);
+                          onSwapSlots(from, slot.index);
+                        }
+                      }}
+                      onDragEnd={() => {
+                        setDragSlotIdx(null);
+                        setDragOverSlotIdx(null);
+                      }}
+                      onClick={() => {
+                        if (swapSourceIdx !== null) {
+                          handleTapSlotForSwap(slot.index);
+                        }
+                      }}
                       className={`group relative overflow-hidden rounded-[2px] border transition-colors ${
-                        isTargeted || isActive
+                        isDragOver || isSwapOrigin || isTargeted || isActive
                           ? 'border-[#D9381E] ring-2 ring-[#D9381E]'
-                          : isNext
-                            ? 'border-[#181715]'
-                            : ''
-                      }`}
+                          : swapSourceIdx !== null
+                            ? 'cursor-pointer border-dashed border-[#181715]'
+                            : isNext
+                              ? 'border-[#181715]'
+                              : ''
+                      } ${shot && onSwapSlots && !isCapturing ? 'cursor-grab active:cursor-grabbing' : ''}`}
                       style={{
                         aspectRatio: `${layout.slotAspect}`,
                         borderColor:
-                          isTargeted || isActive
+                          isDragOver || isSwapOrigin || isTargeted || isActive
                             ? '#D9381E'
                             : finish.photoBorderHex,
                         backgroundColor: finish.isDark ? '#201F1C' : '#DFD9CB',
@@ -1988,25 +2186,52 @@ export function CaptureBooth({
                             <img
                               src={shot.stillUrl}
                               alt={`Shot ${slot.index + 1}`}
+                              draggable={false}
                               className="h-full w-full object-cover"
                               style={{ filter: filterPreset.cssFilter }}
                             />
                           </div>
-                          <button
-                            type="button"
-                            onClick={() => handleSelectRetakeSlot(slot.index)}
-                            disabled={isCapturing}
-                            className={`absolute inset-0 flex flex-col items-center justify-center gap-1 bg-[#161513]/70 text-xs font-medium text-[#F4F1EA] transition-opacity cursor-pointer disabled:pointer-events-none ${
-                              isTargeted
-                                ? 'opacity-100'
-                                : 'opacity-0 group-hover:opacity-100 focus:opacity-100'
-                            }`}
-                          >
-                            <RotateCcw className="h-4 w-4" />
-                            <span>
-                              {isTargeted ? 'Press Shutter' : 'Retake'}
-                            </span>
-                          </button>
+                          {swapSourceIdx === null && (
+                            <div
+                              className={`absolute inset-0 flex items-center justify-center gap-2 bg-[#161513]/70 text-xs font-medium text-[#F4F1EA] transition-opacity ${
+                                isTargeted
+                                  ? 'opacity-100'
+                                  : 'opacity-0 group-hover:opacity-100 focus-within:opacity-100'
+                              }`}
+                            >
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleSelectRetakeSlot(slot.index);
+                                }}
+                                disabled={isCapturing}
+                                className="inline-flex items-center gap-1 rounded-full border border-[#F4F1EA]/40 bg-[#161513]/85 px-2.5 py-1 text-[11px] font-medium text-[#F4F1EA] hover:border-[#F4F1EA] cursor-pointer disabled:pointer-events-none"
+                              >
+                                <RotateCcw className="h-3 w-3" />
+                                <span>{isTargeted ? 'Snap' : 'Retake'}</span>
+                              </button>
+                              {onSwapSlots && layout.slotCount > 1 && (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleTapSlotForSwap(slot.index);
+                                  }}
+                                  disabled={isCapturing}
+                                  className="inline-flex items-center gap-1 rounded-full border border-[#F4F1EA]/40 bg-[#161513]/85 px-2.5 py-1 text-[11px] font-medium text-[#F4F1EA] hover:border-[#F4F1EA] cursor-pointer disabled:pointer-events-none"
+                                >
+                                  <ArrowLeftRight className="h-3 w-3" />
+                                  <span>Move</span>
+                                </button>
+                              )}
+                            </div>
+                          )}
+                          {isSwapOrigin && (
+                            <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-[#D9381E]/75 text-xs font-medium text-[#FAF9F6]">
+                              Moving… pick slot
+                            </div>
+                          )}
                         </>
                       ) : (
                         <div className="flex h-full w-full flex-col items-center justify-center gap-1">

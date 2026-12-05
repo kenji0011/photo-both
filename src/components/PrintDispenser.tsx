@@ -85,6 +85,7 @@ interface PrintDispenserProps {
   shots: (CapturedShot | null)[];
   options: CustomizationOptions;
   onChangeOptions: (patch: Partial<CustomizationOptions>) => void;
+  onSwapSlots?: (fromIndex: number, toIndex: number) => void;
   muted: boolean;
   onBusyChange: (busy: boolean) => void;
   onStartNewSession: () => void;
@@ -273,6 +274,7 @@ export function PrintDispenser({
   shots,
   options,
   onChangeOptions,
+  onSwapSlots,
   muted,
   onBusyChange,
   onStartNewSession,
@@ -282,6 +284,9 @@ export function PrintDispenser({
   const liveAvailable = useMemo(() => hasLiveBurstFrames(shots), [shots]);
   const videoCodec = useMemo(() => getSupportedVideoMimeType(), []);
   const nativeShareAvailable = useMemo(() => canNativeShareFiles(), []);
+  const [swapOriginIdx, setSwapOriginIdx] = useState<number | null>(null);
+  const [dragOriginIdx, setDragOriginIdx] = useState<number | null>(null);
+  const [dragTargetIdx, setDragTargetIdx] = useState<number | null>(null);
 
   const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const printTrayRef = useRef<HTMLDivElement | null>(null);
@@ -1782,6 +1787,106 @@ export function PrintDispenser({
           </button>
         </HoverTip>
       </div>
+
+      {/* Reorder / Swap Individual Photos on Photocard */}
+      {onSwapSlots && layout.slotCount > 1 && (
+        <div className="border-t border-[#D6D0C4]/80 pt-2.5">
+          <div className="mb-1.5 flex items-center justify-between gap-2">
+            <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-[#57534C]">
+              Reorder Photos
+            </span>
+            <span className="text-[11px] text-[#57534C]">
+              {swapOriginIdx !== null
+                ? `Tap another frame to swap with 0${swapOriginIdx + 1}`
+                : 'Drag or tap two frames to swap'}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 koma-no-scrollbar">
+            {layout.slots.map((slot) => {
+              const shot = shots[slot.index] ?? null;
+              const isSelected = swapOriginIdx === slot.index;
+              const isDropTarget =
+                dragTargetIdx === slot.index && dragOriginIdx !== slot.index;
+              return (
+                <button
+                  key={slot.index}
+                  type="button"
+                  draggable={Boolean(shot)}
+                  onDragStart={(e) => {
+                    if (!shot) return;
+                    setDragOriginIdx(slot.index);
+                    e.dataTransfer.effectAllowed = 'move';
+                    e.dataTransfer.setData('text/plain', String(slot.index));
+                  }}
+                  onDragOver={(e) => {
+                    if (dragOriginIdx === null) return;
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = 'move';
+                    if (dragTargetIdx !== slot.index) setDragTargetIdx(slot.index);
+                  }}
+                  onDragLeave={() => {
+                    if (dragTargetIdx === slot.index) setDragTargetIdx(null);
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    const from = dragOriginIdx;
+                    setDragOriginIdx(null);
+                    setDragTargetIdx(null);
+                    if (from !== null && from !== slot.index) {
+                      playToggleClick(muted);
+                      onSwapSlots(from, slot.index);
+                    }
+                  }}
+                  onDragEnd={() => {
+                    setDragOriginIdx(null);
+                    setDragTargetIdx(null);
+                  }}
+                  onClick={() => {
+                    if (swapOriginIdx === null) {
+                      if (!shot) return;
+                      playToggleClick(muted);
+                      setSwapOriginIdx(slot.index);
+                    } else if (swapOriginIdx === slot.index) {
+                      playToggleClick(muted);
+                      setSwapOriginIdx(null);
+                    } else {
+                      playToggleClick(muted);
+                      onSwapSlots(swapOriginIdx, slot.index);
+                      setSwapOriginIdx(null);
+                    }
+                  }}
+                  aria-label={`Photo slot ${slot.index + 1}`}
+                  className={`relative h-12 w-12 flex-shrink-0 overflow-hidden rounded-lg border transition-all cursor-grab active:cursor-grabbing ${
+                    isSelected || isDropTarget
+                      ? 'border-[#D9381E] ring-2 ring-[#D9381E]'
+                      : swapOriginIdx !== null
+                        ? 'border-dashed border-[#181715]'
+                        : 'border-[#D6D0C4] hover:border-[#181715]'
+                  }`}
+                >
+                  {shot ? (
+                    <img
+                      src={shot.stillUrl}
+                      alt={`Frame ${slot.index + 1}`}
+                      draggable={false}
+                      className="h-full w-full object-cover"
+                      style={{ filter: FILM_FILTERS[options.filter].cssFilter }}
+                    />
+                  ) : (
+                    <span className="flex h-full w-full items-center justify-center bg-[#EAE5DA] font-mono text-[10px] text-[#57534C]">
+                      0{slot.index + 1}
+                    </span>
+                  )}
+                  <span className="pointer-events-none absolute right-0.5 bottom-0.5 rounded bg-[#161513]/80 px-1 py-[1px] font-mono text-[9px] text-[#F4F1EA]">
+                    0{slot.index + 1}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Margin Ink Stamps Row */}
       <div className="border-t border-[#D6D0C4]/80 pt-2.5">

@@ -195,6 +195,25 @@ export function App() {
     [],
   );
 
+  const handleSwapSlots = useCallback((fromIndex: number, toIndex: number) => {
+    if (fromIndex === toIndex) return;
+    setShots((prev) => {
+      if (
+        fromIndex < 0 ||
+        toIndex < 0 ||
+        fromIndex >= prev.length ||
+        toIndex >= prev.length
+      ) {
+        return prev;
+      }
+      const next = [...prev];
+      const temp = next[fromIndex];
+      next[fromIndex] = next[toIndex];
+      next[toIndex] = temp;
+      return next;
+    });
+  }, []);
+
   const handleClearAllShots = useCallback(() => {
     setShots((prev) => {
       revokeShots(prev);
@@ -253,6 +272,9 @@ export function App() {
     },
     onRemoteShot: ({ slotIndex, shot }) => {
       handleSetSlotShot(slotIndex, shot);
+    },
+    onRemoteSwapSlots: (fromIndex, toIndex) => {
+      handleSwapSlots(fromIndex, toIndex);
     },
     onRemoteClearShots: () => {
       setRemoteCountdown(null);
@@ -462,6 +484,12 @@ export function App() {
                 onFilterChange={handleFilterChange}
                 shots={shots}
                 onSetSlotShot={handleSetSlotShot}
+                onSwapSlots={(fromIndex, toIndex) => {
+                  handleSwapSlots(fromIndex, toIndex);
+                  if (duo.isConnected) {
+                    duo.sendSwapSlots(fromIndex, toIndex);
+                  }
+                }}
                 onClearAllShots={() => {
                   handleClearAllShots();
                   if (duo.role === 'host' && duo.isConnected) {
@@ -493,6 +521,12 @@ export function App() {
                 shots={shots}
                 options={options}
                 onChangeOptions={handleChangeOptions}
+                onSwapSlots={(fromIndex, toIndex) => {
+                  handleSwapSlots(fromIndex, toIndex);
+                  if (duo.isConnected) {
+                    duo.sendSwapSlots(fromIndex, toIndex);
+                  }
+                }}
                 muted={muted}
                 onBusyChange={setStudioBusy}
                 onStartNewSession={handleStartNewSession}

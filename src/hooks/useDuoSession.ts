@@ -70,6 +70,7 @@ export interface DuoSessionCallbacks {
   ) => void;
   onRemoteFlash?: (slotIndex: number) => void;
   onRemoteShot?: (event: ReassembledShotEvent) => void;
+  onRemoteSwapSlots?: (fromIndex: number, toIndex: number) => void;
   onRemoteClearShots?: () => void;
   onRemoteEnterPrint?: () => void;
 }
@@ -99,6 +100,7 @@ export interface DuoSessionController {
   ) => void;
   sendShutterFlash: (slotIndex: number) => void;
   sendCapturedShot: (slotIndex: number, shot: CapturedShot) => Promise<void>;
+  sendSwapSlots: (fromIndex: number, toIndex: number) => void;
   sendClearShots: () => void;
   sendEnterPrint: () => void;
 }
@@ -309,6 +311,9 @@ export function useDuoSession(callbacks: DuoSessionCallbacks): DuoSessionControl
         }
         break;
       }
+      case 'SWAP_SLOTS':
+        callbacksRef.current.onRemoteSwapSlots?.(raw.fromIndex, raw.toIndex);
+        break;
       case 'CLEAR_SHOTS':
         reassemblerRef.current.clear();
         setTransferProgress(null);
@@ -641,7 +646,7 @@ export function useDuoSession(callbacks: DuoSessionCallbacks): DuoSessionControl
 
   const sendCountdownTick = useCallback(
     (slotIndex: number, secondsLeft: number | null, totalSlots: number) => {
-      if (roleRef.current !== 'host') return;
+      if (roleRef.current === 'solo') return;
       sendMessage({
         type: 'COUNTDOWN_TICK',
         slotIndex,
@@ -654,7 +659,7 @@ export function useDuoSession(callbacks: DuoSessionCallbacks): DuoSessionControl
 
   const sendShutterFlash = useCallback(
     (slotIndex: number) => {
-      if (roleRef.current !== 'host') return;
+      if (roleRef.current === 'solo') return;
       sendMessage({ type: 'SHUTTER_FLASH', slotIndex });
     },
     [sendMessage],
@@ -663,7 +668,7 @@ export function useDuoSession(callbacks: DuoSessionCallbacks): DuoSessionControl
   const sendCapturedShot = useCallback(
     async (slotIndex: number, shot: CapturedShot): Promise<void> => {
       const conn = dataConnRef.current;
-      if (roleRef.current !== 'host' || !conn || !conn.open) return;
+      if (roleRef.current === 'solo' || !conn || !conn.open) return;
 
       const transferId = `${shot.id}-${Date.now()}`;
       setIsSendingShot(true);
@@ -723,6 +728,14 @@ export function useDuoSession(callbacks: DuoSessionCallbacks): DuoSessionControl
     [],
   );
 
+  const sendSwapSlots = useCallback(
+    (fromIndex: number, toIndex: number) => {
+      if (roleRef.current === 'solo' || fromIndex === toIndex) return;
+      sendMessage({ type: 'SWAP_SLOTS', fromIndex, toIndex });
+    },
+    [sendMessage],
+  );
+
   const sendClearShots = useCallback(() => {
     if (roleRef.current !== 'host') return;
     sendMessage({ type: 'CLEAR_SHOTS' });
@@ -760,6 +773,7 @@ export function useDuoSession(callbacks: DuoSessionCallbacks): DuoSessionControl
     sendCountdownTick,
     sendShutterFlash,
     sendCapturedShot,
+    sendSwapSlots,
     sendClearShots,
     sendEnterPrint,
   };

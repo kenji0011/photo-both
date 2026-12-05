@@ -98,6 +98,7 @@ export type DuoMessage =
       totalChunks: number;
       data: ArrayBuffer | Uint8Array;
     }
+  | { type: 'SWAP_SLOTS'; fromIndex: number; toIndex: number }
   | { type: 'CLEAR_SHOTS' }
   | { type: 'ENTER_PRINT' }
   | { type: 'LEAVE' };
