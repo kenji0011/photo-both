@@ -14,6 +14,12 @@ interface HeritageEra {
   cssFilter: string;
   headline: string;
   caption: string;
+  /** Full-section background color evolving from 1925 antique sepia to modern sunlit paper */
+  sectionBgHex: string;
+  /** Subtle full-section atmospheric radial wash */
+  atmosphereCss: string;
+  /** Center projector spotlight bloom color */
+  spotlightCss: string;
 }
 
 const HERITAGE_ERAS: HeritageEra[] = [
@@ -28,6 +34,11 @@ const HERITAGE_ERAS: HeritageEra[] = [
     headline: 'The Curtain Ritual Begins',
     caption:
       'Anatol Josepho patents the Photomaton, bringing instant portrait strips to street corners.',
+    sectionBgHex: '#DDD4C3',
+    atmosphereCss:
+      'radial-gradient(ellipse at 50% 45%, rgba(124, 96, 62, 0.16) 0%, rgba(74, 58, 40, 0.12) 65%, rgba(44, 34, 24, 0.16) 100%)',
+    spotlightCss:
+      'radial-gradient(ellipse at center, rgba(196, 166, 118, 0.38) 0%, rgba(164, 134, 88, 0.14) 46%, transparent 72%)',
   },
   {
     id: '1990s',
@@ -40,6 +51,11 @@ const HERITAGE_ERAS: HeritageEra[] = [
     headline: 'Print-Club Keepsakes',
     caption:
       'Compact Tokyo booths turn playful multi-cut strips and stickers into souvenirs traded among friends.',
+    sectionBgHex: '#D7DFDC',
+    atmosphereCss:
+      'radial-gradient(ellipse at 50% 42%, rgba(46, 98, 102, 0.14) 0%, rgba(36, 68, 76, 0.08) 60%, transparent 100%)',
+    spotlightCss:
+      'radial-gradient(ellipse at center, rgba(218, 174, 98, 0.36) 0%, rgba(68, 138, 136, 0.16) 48%, transparent 74%)',
   },
   {
     id: '2020s',
@@ -52,6 +68,11 @@ const HERITAGE_ERAS: HeritageEra[] = [
     headline: 'Minimalist 4-Cut Studios',
     caption:
       'Clean matte paper borders, warm archival color science, and curated seasonal frames take over.',
+    sectionBgHex: '#EDE6DF',
+    atmosphereCss:
+      'radial-gradient(ellipse at 50% 40%, rgba(224, 182, 168, 0.22) 0%, rgba(235, 218, 206, 0.1) 58%, transparent 100%)',
+    spotlightCss:
+      'radial-gradient(ellipse at center, rgba(238, 202, 168, 0.42) 0%, rgba(226, 184, 166, 0.14) 46%, transparent 72%)',
   },
   {
     id: 'today',
@@ -64,6 +85,11 @@ const HERITAGE_ERAS: HeritageEra[] = [
     headline: 'Right Inside Your Browser',
     caption:
       'The same tactile darkroom ritual on desktop and mobile—zero apps, zero cloud uploads.',
+    sectionBgHex: '#F4F1EA',
+    atmosphereCss:
+      'radial-gradient(ellipse at 50% 38%, rgba(238, 208, 138, 0.22) 0%, rgba(244, 241, 234, 0) 68%)',
+    spotlightCss:
+      'radial-gradient(ellipse at center, rgba(229, 196, 120, 0.38) 0%, rgba(229, 196, 120, 0.14) 45%, transparent 72%)',
   },
 ];
 
@@ -131,7 +157,18 @@ export function HeritageShowcase() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-6 lg:px-8">
+    <div
+      className="relative overflow-hidden py-16 transition-colors duration-700 ease-out sm:py-22"
+      style={{ backgroundColor: current.sectionBgHex }}
+    >
+      {/* Era-Reactive Atmospheric Light Wash (1925 Sepia -> 1990s Tungsten -> 2020s Seoul -> Modern Sunlit) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 transition-opacity duration-700"
+        style={{ background: current.atmosphereCss }}
+      />
+
+      <div className="relative z-10 mx-auto w-full max-w-5xl px-6 lg:px-8">
       {/* Top Concise Editorial Header */}
       <div className="grid grid-cols-1 items-end gap-6 lg:grid-cols-12 lg:gap-10">
         <div className="lg:col-span-6">
@@ -185,8 +222,7 @@ export function HeritageShowcase() {
           aria-hidden="true"
           className="pointer-events-none absolute top-1/2 left-1/2 h-[320px] w-[360px] -translate-x-1/2 -translate-y-1/2 rounded-full transition-opacity duration-500 sm:h-[360px] sm:w-[440px]"
           style={{
-            background:
-              'radial-gradient(ellipse at center, rgba(229, 196, 120, 0.34) 0%, rgba(229, 196, 120, 0.12) 44%, transparent 72%)',
+            background: current.spotlightCss,
           }}
         />
 
@@ -381,6 +417,7 @@ export function HeritageShowcase() {
             </button>
           </div>
         </div>
+      </div>
       </div>
     </div>
   );
