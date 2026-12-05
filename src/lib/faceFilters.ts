@@ -123,6 +123,28 @@ export const FACE_FILTER_ORDER: FaceFilterId[] = [
  * CANVAS2D AR RENDERING PRIMITIVES (Resolution-independent, smooth & sharp!)
  * ============================================================================ */
 
+function traceRoundedRectPath(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  radius: number,
+): void {
+  const r = Math.min(Math.max(0, radius), w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
 function drawSoftBlush(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -603,8 +625,7 @@ function drawSingleFaceFilter(
 
     const drawLens = (lx: number) => {
       const ly = -lensH / 2;
-      ctx.beginPath();
-      ctx.roundRect(lx, ly, lensW, lensH, frameRadius);
+      traceRoundedRectPath(ctx, lx, ly, lensW, lensH, frameRadius);
       const grad = ctx.createLinearGradient(lx, ly, lx + lensW, ly + lensH);
       grad.addColorStop(0, 'rgba(34, 31, 28, 0.94)');
       grad.addColorStop(0.55, 'rgba(20, 19, 17, 0.92)');

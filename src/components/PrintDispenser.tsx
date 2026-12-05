@@ -440,12 +440,19 @@ export function PrintDispenser({
 
           const decodedBurst: DecodedImage[] = [];
           for (const b of shot.burstBlobs) {
-            const db = await loadImageFromBlob(b);
-            if (cancelled) {
-              db.cleanup();
-              throw new Error('cancelled');
+            try {
+              const db = await loadImageFromBlob(b);
+              if (cancelled) {
+                db.cleanup();
+                throw new Error('cancelled');
+              }
+              decodedBurst.push(db);
+            } catch (err) {
+              if (cancelled || (err instanceof Error && err.message === 'cancelled')) {
+                throw err;
+              }
+              // Skip any single unreadable burst frame without breaking the rest of the strip
             }
-            decodedBurst.push(db);
           }
           bursts.push(decodedBurst);
           if (decodedBurst.length > maxBurstLen) {

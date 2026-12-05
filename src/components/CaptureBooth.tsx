@@ -200,9 +200,34 @@ export function CaptureBooth({
     }
   }, [layout.slotCount, targetedRetakeIdx]);
 
-  useEffect(() => {
-    burstBufferRef.current.clear();
-  }, [layoutId, isMirrored, facingMode, faceFilterId]);
+  const buildFaceOverlayDrawer = useCallback(
+    (video: HTMLVideoElement) => {
+      const activeFaceFilter = faceFilterRef.current;
+      const trackedFaces = latestLandmarksRef.current;
+      if (activeFaceFilter === 'none' || trackedFaces.length === 0) {
+        return undefined;
+      }
+      const frozenFaces = trackedFaces;
+      return (
+        ctx: CanvasRenderingContext2D,
+        targetW: number,
+        targetH: number,
+      ) => {
+        drawFaceFiltersOnCanvas(
+          ctx,
+          frozenFaces,
+          activeFaceFilter,
+          video.videoWidth,
+          video.videoHeight,
+          targetW,
+          targetH,
+          mirrorRef.current,
+          performance.now(),
+        );
+      };
+    },
+    [latestLandmarksRef],
+  );
 
   useEffect(() => {
     return () => {
@@ -213,10 +238,12 @@ export function CaptureBooth({
     };
   }, []);
 
-  // Rolling 1.5s Live Burst sampler
+  // Rolling 1.5s Live Burst sampler (resets & immediately primes on camera/filter/layout changes)
   useEffect(() => {
+    burstBufferRef.current.clear();
+    samplingLockRef.current = false;
+
     if (cameraStatus !== 'ready' || !liveBurstEnabled) {
-      burstBufferRef.current.clear();
       return;
     }
 
@@ -225,7 +252,7 @@ export function CaptureBooth({
     }
 
     let cancelled = false;
-    const intervalId = window.setInterval(async () => {
+    const sampleOneFrame = async () => {
       if (cancelled || samplingLockRef.current) return;
       const video = videoRef.current;
       const scratch = scratchCanvasRef.current;
@@ -234,28 +261,7 @@ export function CaptureBooth({
       samplingLockRef.current = true;
       try {
         const currentLayout = layoutRef.current;
-        const activeFaceFilter = faceFilterRef.current;
-        const trackedFaces = latestLandmarksRef.current;
-        const overlayDrawer =
-          activeFaceFilter !== 'none' && trackedFaces.length > 0
-            ? (
-                ctx: CanvasRenderingContext2D,
-                targetW: number,
-                targetH: number,
-              ) => {
-                drawFaceFiltersOnCanvas(
-                  ctx,
-                  trackedFaces,
-                  activeFaceFilter,
-                  video.videoWidth,
-                  video.videoHeight,
-                  targetW,
-                  targetH,
-                  mirrorRef.current,
-                  performance.now(),
-                );
-              }
-            : undefined;
+        const overlayDrawer = buildFaceOverlayDrawer(video);
         const blob = await sampleVideoFrameBlob(
           video,
           scratch,
@@ -273,13 +279,28 @@ export function CaptureBooth({
       } finally {
         samplingLockRef.current = false;
       }
+    };
+
+    void sampleOneFrame();
+    const intervalId = window.setInterval(() => {
+      void sampleOneFrame();
     }, BURST_INTERVAL_MS);
 
     return () => {
       cancelled = true;
+      samplingLockRef.current = false;
       window.clearInterval(intervalId);
     };
-  }, [cameraStatus, liveBurstEnabled, videoRef]);
+  }, [
+    buildFaceOverlayDrawer,
+    cameraStatus,
+    faceFilterId,
+    facingMode,
+    isMirrored,
+    layoutId,
+    liveBurstEnabled,
+    videoRef,
+  ]);
 
   const stopCaptureSequence = useCallback(() => {
     abortSessionRef.current += 1;
@@ -303,31 +324,41 @@ export function CaptureBooth({
         ? burstBufferRef.current.snapshot()
         : [];
 
+      // If Live Burst is enabled but the ring buffer was just cleared or starved
+      // (e.g., right after enabling/switching an AR filter or rapid Manual snaps),
+      // capture a quick pre-snap mini-burst so every camera slot animates in Print.
+      const MIN_LIVE_BURST_FRAMES = 4;
+      if (liveBurstRef.current && burstBlobs.length < MIN_LIVE_BURST_FRAMES) {
+        const fallbackCanvas = document.createElement('canvas');
+        const needed = MIN_LIVE_BURST_FRAMES - burstBlobs.length;
+        for (let f = 0; f < needed; f++) {
+          try {
+            const frameBlob = await sampleVideoFrameBlob(
+              video,
+              fallbackCanvas,
+              currentLayout.burstWidth,
+              currentLayout.burstHeight,
+              mirrorRef.current,
+              0.78,
+              buildFaceOverlayDrawer(video),
+            );
+            if (frameBlob) {
+              burstBlobs.push(frameBlob);
+              burstBufferRef.current.push(frameBlob);
+            }
+          } catch {
+            // Best-effort fallback frame
+          }
+          if (f < needed - 1) {
+            await sleep(75);
+          }
+        }
+      }
+
       setFlashKey((k) => k + 1);
       playShutterClick(mutedRef.current);
 
-      const activeFaceFilter = faceFilterRef.current;
-      const trackedFaces = latestLandmarksRef.current;
-      const overlayDrawer =
-        activeFaceFilter !== 'none' && trackedFaces.length > 0
-          ? (
-              ctx: CanvasRenderingContext2D,
-              targetW: number,
-              targetH: number,
-            ) => {
-              drawFaceFiltersOnCanvas(
-                ctx,
-                trackedFaces,
-                activeFaceFilter,
-                video.videoWidth,
-                video.videoHeight,
-                targetW,
-                targetH,
-                mirrorRef.current,
-                performance.now(),
-              );
-            }
-          : undefined;
+      const overlayDrawer = buildFaceOverlayDrawer(video);
 
       const stillBlob = await captureHighResStill(
         video,
@@ -349,7 +380,7 @@ export function CaptureBooth({
       onSetSlotShot(slotIndex, shot);
       return true;
     },
-    [onSetSlotShot, videoRef],
+    [buildFaceOverlayDrawer, onSetSlotShot, videoRef],
   );
 
   const runCaptureForSlots = useCallback(

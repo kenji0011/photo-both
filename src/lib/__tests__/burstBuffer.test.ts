@@ -1,5 +1,10 @@
-import { describe, expect, it } from 'vitest';
-import { BURST_FRAME_COUNT, RingBuffer } from '../burstBuffer';
+import { describe, expect, it, vi } from 'vitest';
+import {
+  BURST_FRAME_COUNT,
+  RingBuffer,
+  canvasToBlob,
+  sampleVideoFrameBlob,
+} from '../burstBuffer';
 
 describe('RingBuffer', () => {
   it('retains only the latest N items in chronological FIFO order', () => {
@@ -30,5 +35,74 @@ describe('RingBuffer', () => {
 
   it('throws if initialized with capacity < 1', () => {
     expect(() => new RingBuffer(0)).toThrow();
+  });
+});
+
+describe('live burst capture resilience', () => {
+  it('still encodes a burst frame if the AR overlay drawer throws', async () => {
+    const fakeBlob = new Blob(['jpeg-bytes'], { type: 'image/jpeg' });
+    const fakeCtx = {
+      save: vi.fn(),
+      restore: vi.fn(),
+      translate: vi.fn(),
+      scale: vi.fn(),
+      drawImage: vi.fn(),
+    } as unknown as CanvasRenderingContext2D;
+
+    const fakeCanvas = {
+      width: 0,
+      height: 0,
+      getContext: vi.fn(() => fakeCtx),
+      toBlob: vi.fn((cb: BlobCallback) => cb(fakeBlob)),
+    } as unknown as HTMLCanvasElement;
+
+    const fakeVideo = {
+      readyState: 4,
+      videoWidth: 640,
+      videoHeight: 480,
+    } as unknown as HTMLVideoElement;
+
+    const result = await sampleVideoFrameBlob(
+      fakeVideo,
+      fakeCanvas,
+      240,
+      180,
+      true,
+      0.78,
+      () => {
+        throw new Error('simulated AR overlay error');
+      },
+    );
+
+    expect(result).toBe(fakeBlob);
+    expect(fakeCtx.drawImage).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects cleanly when canvas.toBlob hangs beyond timeoutMs', async () => {
+    const originalWindow = globalThis.window;
+    Object.defineProperty(globalThis, 'window', {
+      value: {
+        setTimeout: globalThis.setTimeout.bind(globalThis),
+        clearTimeout: globalThis.clearTimeout.bind(globalThis),
+      },
+      configurable: true,
+      writable: true,
+    });
+
+    try {
+      const stalledCanvas = {
+        toBlob: vi.fn(),
+      } as unknown as HTMLCanvasElement;
+
+      await expect(
+        canvasToBlob(stalledCanvas, 'image/jpeg', 0.8, 25),
+      ).rejects.toThrow(/Timed out/i);
+    } finally {
+      Object.defineProperty(globalThis, 'window', {
+        value: originalWindow,
+        configurable: true,
+        writable: true,
+      });
+    }
   });
 });

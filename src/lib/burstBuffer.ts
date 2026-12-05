@@ -46,16 +46,31 @@ export const BURST_FRAME_COUNT = Math.round((BURST_DURATION_MS / 1000) * BURST_F
 export const BURST_INTERVAL_MS = Math.round(1000 / BURST_FPS); // 100ms
 
 /**
- * Helper to turn a Canvas into a Blob reliably across Safari & Chromium.
+ * Helper to turn a Canvas into a Blob reliably across Safari & Chromium,
+ * with a safety timeout so WebGL/MediaPipe GPU contention can never hang a capture loop.
  */
 export function canvasToBlob(
   canvas: HTMLCanvasElement,
   type = 'image/jpeg',
   quality = 0.88,
+  timeoutMs = 1500,
 ): Promise<Blob> {
   return new Promise((resolve, reject) => {
+    let settled = false;
+    const timer =
+      typeof window !== 'undefined' && timeoutMs > 0
+        ? window.setTimeout(() => {
+            if (settled) return;
+            settled = true;
+            reject(new Error('Timed out encoding canvas to Blob'));
+          }, timeoutMs)
+        : null;
+
     canvas.toBlob(
       (blob) => {
+        if (settled) return;
+        settled = true;
+        if (timer !== null) window.clearTimeout(timer);
         if (blob) {
           resolve(blob);
         } else {
@@ -108,7 +123,13 @@ export async function sampleVideoFrameBlob(
     targetHeight,
     mirror,
   );
-  overlayDraw?.(ctx, targetWidth, targetHeight);
+  if (overlayDraw) {
+    try {
+      overlayDraw(ctx, targetWidth, targetHeight);
+    } catch {
+      // Never let an overlay hiccup drop a live burst frame
+    }
+  }
   return canvasToBlob(scratchCanvas, 'image/jpeg', quality);
 }
 
@@ -146,7 +167,13 @@ export async function captureHighResStill(
     captureHeight,
     mirror,
   );
-  overlayDraw?.(ctx, captureWidth, captureHeight);
+  if (overlayDraw) {
+    try {
+      overlayDraw(ctx, captureWidth, captureHeight);
+    } catch {
+      // Never let an overlay hiccup abort a shutter capture
+    }
+  }
 
   return canvasToBlob(canvas, 'image/jpeg', 0.94);
 }

@@ -22,6 +22,10 @@ interface UseFaceFilterTrackerOptions {
 // MediaPipe Video mode strictly requires strictly-monotonic integer timestamps across calls
 let lastDetectorTimestampMs = 0;
 
+// Cap MediaPipe inference at ~20Hz so synchronous WebGL/WASM calls never starve
+// the 10fps Live Burst sampler (`sampleVideoFrameBlob` + `canvas.toBlob`) on main thread/GPU.
+const MIN_DETECT_INTERVAL_MS = 48;
+
 /**
  * Runs real-time multi-face landmark tracking (up to 4 faces) whenever a live Face AR
  * filter is selected, smoothly rendering the Messenger-style filter onto the viewfinder
@@ -68,6 +72,7 @@ export function useFaceFilterTracker({
     let cancelled = false;
     let rafId = 0;
     let lastVideoTime = -1;
+    let lastDetectAt = 0;
     let missedFrames = 0;
     let lastReportedCount = 0;
 
@@ -88,11 +93,16 @@ export function useFaceFilterTracker({
             return;
           }
 
-          // Run inference whenever a fresh video frame arrives
-          if (video.currentTime !== lastVideoTime) {
+          // Run throttled inference (~20Hz) whenever a fresh video frame arrives
+          const frameNow = performance.now();
+          if (
+            video.currentTime !== lastVideoTime &&
+            frameNow - lastDetectAt >= MIN_DETECT_INTERVAL_MS
+          ) {
             lastVideoTime = video.currentTime;
+            lastDetectAt = frameNow;
             const nowTs = Math.max(
-              Math.round(performance.now()),
+              Math.round(frameNow),
               lastDetectorTimestampMs + 1,
             );
             lastDetectorTimestampMs = nowTs;
