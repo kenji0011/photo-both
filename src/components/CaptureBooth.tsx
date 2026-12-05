@@ -161,7 +161,7 @@ export function CaptureBooth({
   const [turnAlertBanner, setTurnAlertBanner] = useState<{
     key: number;
     slotIndex: number;
-    isTogether: boolean;
+    kind: 'mine' | 'friend' | 'together';
   } | null>(null);
   const [flashKey, setFlashKey] = useState(0);
   const [isUploading, setIsUploading] = useState(false);
@@ -342,7 +342,7 @@ export function CaptureBooth({
   const isDuoConnectedRef = useRef(isDuoConnected);
   isDuoConnectedRef.current = isDuoConnected;
 
-  // Trigger the creative "Your Turn" spotlight alert whenever the active Duo slot lands on you
+  // Trigger the editorial center-viewfinder turn popup whenever the active Duo turn changes
   const lastTurnAlertIdRef = useRef<string | null>(null);
   useEffect(() => {
     if (
@@ -350,25 +350,31 @@ export function CaptureBooth({
       cameraStatus !== 'ready' ||
       isCapturing ||
       isFriendCountingDown ||
-      (isComplete && targetedRetakeIdx === null) ||
-      !isMyDuoTurn
+      (isComplete && targetedRetakeIdx === null)
     ) {
-      if (!isMyDuoTurn || isCapturing) {
+      if (isCapturing || isFriendCountingDown) {
         setTurnAlertBanner(null);
       }
       return;
     }
 
-    const turnId = `${layoutId}-${effectiveDuoPlacement}-${duoSwapSides}-${activeTargetSlot}-${filledCount}`;
+    const kind: 'mine' | 'friend' | 'together' = isTogetherSplit
+      ? 'together'
+      : isMyDuoTurn
+        ? 'mine'
+        : 'friend';
+    const turnId = `${layoutId}-${effectiveDuoPlacement}-${duoSwapSides}-${activeTargetSlot}-${filledCount}-${kind}`;
     if (lastTurnAlertIdRef.current === turnId) return;
     lastTurnAlertIdRef.current = turnId;
 
-    playCountdownTick(mutedRef.current, false);
+    if (kind !== 'friend') {
+      playCountdownTick(mutedRef.current, false);
+    }
     const key = Date.now();
     setTurnAlertBanner({
       key,
       slotIndex: activeTargetSlot,
-      isTogether: isTogetherSplit,
+      kind,
     });
     const timer = window.setTimeout(() => {
       setTurnAlertBanner((prev) => (prev?.key === key ? null : prev));
@@ -1228,28 +1234,6 @@ export function CaptureBooth({
                   )}
                 </div>
 
-                {/* Top-Right Turn Indicator Pill in Duo Mode */}
-                {isDuoConnected && cameraStatus === 'ready' && (
-                  <div className="pointer-events-none absolute top-3.5 right-3.5 z-10 inline-flex items-center gap-1.5 rounded-full bg-[#161513]/82 px-3 py-1 text-[11px] font-medium text-[#F4F1EA] sm:top-5 sm:right-5">
-                    <span
-                      className={`h-2 w-2 rounded-full ${
-                        isTogetherSplit
-                          ? 'bg-emerald-400'
-                          : isLocalMainTurn
-                            ? 'bg-[#D9381E]'
-                            : 'bg-emerald-400'
-                      }`}
-                    />
-                    <span>
-                      {isTogetherSplit
-                        ? 'Both together'
-                        : isLocalMainTurn
-                          ? `Your turn · 0${activeTargetSlot + 1}`
-                          : `Friend's turn · 0${activeTargetSlot + 1}`}
-                    </span>
-                  </div>
-                )}
-
                 {cameraStatus === 'ready' && filterPreset.previewTint && (
                   <div
                     aria-hidden="true"
@@ -1276,7 +1260,7 @@ export function CaptureBooth({
                   </div>
                 )}
 
-                {/* Creative Editorial "Your Turn" Center-Viewfinder Slate Alert */}
+                {/* Creative Editorial Turn Slate Popup (Your Turn / Friend's Turn / Both Together) */}
                 {turnAlertBanner && effectiveCountdown === null && (
                   <div
                     key={turnAlertBanner.key}
@@ -1284,24 +1268,39 @@ export function CaptureBooth({
                   >
                     <div className="animate-turn-spotlight flex flex-col items-center rounded-2xl border border-[#F4F1EA]/30 bg-[#161513]/88 px-6 py-4 text-center backdrop-blur-[3px]">
                       <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-[#C4BEB4]">
-                        <span className="h-2 w-2 animate-pulse rounded-full bg-[#D9381E]" />
+                        <span
+                          className={`h-2 w-2 animate-pulse rounded-full ${
+                            turnAlertBanner.kind === 'friend'
+                              ? 'bg-emerald-400'
+                              : 'bg-[#D9381E]'
+                          }`}
+                        />
                         <span>
-                          Frame 0{turnAlertBanner.slotIndex + 1} · Ready
+                          Frame 0{turnAlertBanner.slotIndex + 1} ·{' '}
+                          {turnAlertBanner.kind === 'friend'
+                            ? 'Standby'
+                            : 'Ready'}
                         </span>
                       </span>
                       <span className="mt-1 font-editorial text-4xl leading-none text-[#FAF9F6] sm:text-5xl">
-                        {turnAlertBanner.isTogether ? (
+                        {turnAlertBanner.kind === 'together' ? (
                           <>
                             Both <span className="italic">Together</span>
                           </>
-                        ) : (
+                        ) : turnAlertBanner.kind === 'mine' ? (
                           <>
                             Your <span className="italic">Turn</span>
+                          </>
+                        ) : (
+                          <>
+                            Friend&apos;s <span className="italic">Turn</span>
                           </>
                         )}
                       </span>
                       <span className="mt-1.5 text-[11px] text-[#C4BEB4]">
-                        Pick your timer &amp; press the shutter
+                        {turnAlertBanner.kind === 'friend'
+                          ? 'Your friend is posing for this frame'
+                          : 'Pick your timer & press the shutter'}
                       </span>
                     </div>
                   </div>
