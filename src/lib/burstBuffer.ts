@@ -45,15 +45,28 @@ export const BURST_DURATION_MS = 1500;
 export const BURST_FRAME_COUNT = Math.round((BURST_DURATION_MS / 1000) * BURST_FPS); // 15 frames
 export const BURST_INTERVAL_MS = Math.round(1000 / BURST_FPS); // 100ms
 
+function dataUrlToBlob(dataUrl: string, fallbackType: string): Blob {
+  const [header, base64] = dataUrl.split(',');
+  const mimeMatch = header.match(/data:([^;]+)/);
+  const mime = mimeMatch ? mimeMatch[1] : fallbackType;
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return new Blob([bytes], { type: mime });
+}
+
 /**
  * Helper to turn a Canvas into a Blob reliably across Safari & Chromium,
- * with a safety timeout so WebGL/MediaPipe GPU contention can never hang a capture loop.
+ * with a configurable safety timeout (short for rolling burst frames, generous
+ * for full print-res lossless PNG exports on mobile CPUs).
  */
 export function canvasToBlob(
   canvas: HTMLCanvasElement,
   type = 'image/jpeg',
   quality = 0.88,
-  timeoutMs = 1500,
+  timeoutMs = 12_000,
 ): Promise<Blob> {
   return new Promise((resolve, reject) => {
     let settled = false;
@@ -73,7 +86,11 @@ export function canvasToBlob(
         if (timer !== null) window.clearTimeout(timer);
         if (blob) {
           resolve(blob);
-        } else {
+          return;
+        }
+        try {
+          resolve(dataUrlToBlob(canvas.toDataURL(type, quality), type));
+        } catch {
           reject(new Error('Failed to encode canvas to Blob'));
         }
       },
@@ -130,7 +147,8 @@ export async function sampleVideoFrameBlob(
       // Never let an overlay hiccup drop a live burst frame
     }
   }
-  return canvasToBlob(scratchCanvas, 'image/jpeg', quality);
+  // Short 1.8s timeout only for rolling live burst sampling so a stalled frame never locks the loop
+  return canvasToBlob(scratchCanvas, 'image/jpeg', quality, 1800);
 }
 
 /**

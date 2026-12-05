@@ -193,7 +193,7 @@ export async function sampleDuoBurstFrameBlob(
     { splitMode, swapSides },
   );
 
-  return canvasToBlob(scratchCanvas, 'image/jpeg', quality);
+  return canvasToBlob(scratchCanvas, 'image/jpeg', quality, 1800);
 }
 
 /**

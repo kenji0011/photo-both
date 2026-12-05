@@ -90,7 +90,8 @@ export async function exportHighResPng(
 
     const canvas = document.createElement('canvas');
     renderStripToCanvas(canvas, layoutId, frames, options, 1, 0);
-    return await canvasToBlob(canvas, 'image/png', 1);
+    // Lossless PNG encoding of full print-res strips with detailed phone photos can take 2–5s on mobile
+    return await canvasToBlob(canvas, 'image/png', 1, 20_000);
   } finally {
     decoded.forEach((d) => d?.cleanup());
   }
