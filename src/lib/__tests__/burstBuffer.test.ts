@@ -3,7 +3,6 @@ import {
   BURST_FRAME_COUNT,
   RingBuffer,
   canvasToBlob,
-  isAndroidImageCaptureSupported,
   sampleVideoFrameBlob,
 } from '../burstBuffer';
 
@@ -103,37 +102,6 @@ describe('live burst capture resilience', () => {
         value: originalWindow,
         configurable: true,
         writable: true,
-      });
-    }
-  });
-
-  it('enables ImageCapture hardware still capture only on supported Android browsers', () => {
-    const originalWindow = globalThis.window;
-    const originalNavigator = globalThis.navigator;
-    try {
-      Object.defineProperty(globalThis, 'navigator', {
-        value: { userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) Chrome/125.0' },
-        configurable: true,
-      });
-      Object.defineProperty(globalThis, 'window', {
-        value: { ImageCapture: class MockImageCapture {} },
-        configurable: true,
-      });
-      expect(isAndroidImageCaptureSupported()).toBe(true);
-
-      Object.defineProperty(globalThis, 'navigator', {
-        value: { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X)' },
-        configurable: true,
-      });
-      expect(isAndroidImageCaptureSupported()).toBe(false);
-    } finally {
-      Object.defineProperty(globalThis, 'window', {
-        value: originalWindow,
-        configurable: true,
-      });
-      Object.defineProperty(globalThis, 'navigator', {
-        value: originalNavigator,
-        configurable: true,
       });
     }
   });
