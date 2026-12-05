@@ -195,53 +195,39 @@ export function DuoBoothModal({
 
         {/* Body */}
         <div className="space-y-4 px-5 py-5">
-          {/* Active Connected Banner */}
+          {/* Active Connected State */}
           {duo.isConnected && duo.roomCode ? (
             <div className="space-y-4">
-              <div className="rounded-2xl border border-[#181715]/15 bg-[#EAE5DA] p-4">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-2 text-xs font-semibold text-[#181715]">
-                    <span className="h-2.5 w-2.5 rounded-full bg-emerald-600" />
-                    <span>Connected · Live P2P</span>
-                  </span>
-                  <span className="rounded-full border border-[#D6D0C4] bg-[#F4F1EA] px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-[#57534C]">
-                    {duo.role === 'host' ? 'Host' : 'Guest'}
-                  </span>
-                </div>
-
-                <div className="mt-3 flex items-baseline justify-between gap-3">
-                  <div>
-                    <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#57534C]">
-                      Room Code
-                    </div>
-                    <div className="mt-0.5 font-mono text-2xl font-semibold tracking-[0.14em] text-[#181715] tabular-nums">
-                      {formatRoomCode(duo.roomCode)}
-                    </div>
+              <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#D6D0C4] bg-[#FAF9F6] px-4 py-3.5">
+                <div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="h-2 w-2 rounded-full bg-emerald-600" />
+                    <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-[#57534C]">
+                      Connected · Room Code
+                    </span>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => void handleCopy('link')}
-                    className="tactile-btn inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-[#D6D0C4] bg-[#F4F1EA] px-3 text-xs font-medium text-[#181715] hover:border-[#181715] cursor-pointer"
-                  >
-                    {copiedKind === 'link' ? (
-                      <>
-                        <Check className="h-3.5 w-3.5 text-emerald-700" />
-                        <span>Copied</span>
-                      </>
-                    ) : (
-                      <>
-                        <Link2 className="h-3.5 w-3.5" />
-                        <span>Copy Link</span>
-                      </>
-                    )}
-                  </button>
+                  <div className="mt-1 font-mono text-2xl font-semibold tracking-[0.16em] text-[#181715] tabular-nums">
+                    {formatRoomCode(duo.roomCode)}
+                  </div>
                 </div>
 
-                <p className="mt-3 text-xs leading-relaxed text-[#57534C]">
-                  {duo.role === 'host'
-                    ? 'You control the photocard theme, who appears in each frame, and the shutter. Both of you receive the full Live Photo strip in Print.'
-                    : 'You are synced live with the host. Take turns filling the card — you can toggle your own Mirror, Camera, and Face AR Filter.'}
-                </p>
+                <button
+                  type="button"
+                  onClick={() => void handleCopy('link')}
+                  className="tactile-btn inline-flex min-h-[36px] flex-shrink-0 items-center gap-1.5 rounded-full border border-[#D6D0C4] bg-[#EAE5DA] px-3.5 text-xs font-medium text-[#181715] hover:border-[#181715] cursor-pointer"
+                >
+                  {copiedKind === 'link' ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-emerald-700" />
+                      <span>Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Link2 className="h-3.5 w-3.5" />
+                      <span>Copy Link</span>
+                    </>
+                  )}
+                </button>
               </div>
 
               <div className="flex items-center gap-2">
@@ -256,7 +242,7 @@ export function DuoBoothModal({
                     className="tactile-btn inline-flex min-h-[42px] flex-1 items-center justify-center gap-2 rounded-full border border-[#181715] bg-[#181715] px-4 text-xs font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer"
                   >
                     <Camera className="h-4 w-4" />
-                    <span>Open Shoot Viewfinder</span>
+                    <span>Open Shoot</span>
                   </button>
                 )}
                 <button
@@ -265,7 +251,9 @@ export function DuoBoothModal({
                     playToggleClick(muted);
                     duo.leaveRoom();
                   }}
-                  className="tactile-btn inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full border border-[#D9381E]/40 bg-[#FAF9F6] px-4 text-xs font-medium text-[#D9381E] hover:bg-[#D9381E] hover:text-[#FAF9F6] cursor-pointer"
+                  className={`tactile-btn inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full border border-[#D9381E]/40 bg-[#FAF9F6] px-4 text-xs font-medium text-[#D9381E] hover:bg-[#D9381E] hover:text-[#FAF9F6] cursor-pointer ${
+                    appState === 'capture' ? 'w-full' : ''
+                  }`}
                 >
                   <LogOut className="h-3.5 w-3.5" />
                   <span>Leave Room</span>
