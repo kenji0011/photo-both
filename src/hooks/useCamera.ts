@@ -8,6 +8,7 @@ interface UseCameraOptions {
 
 interface UseCameraResult {
   videoRef: React.RefObject<HTMLVideoElement | null>;
+  stream: MediaStream | null;
   status: CameraStatus;
   errorMessage: string | null;
   hasMultipleCameras: boolean;
@@ -19,6 +20,7 @@ export function useCamera({ active, facingMode }: UseCameraOptions): UseCameraRe
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
 
+  const [stream, setStream] = useState<MediaStream | null>(null);
   const [status, setStatus] = useState<CameraStatus>('idle');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [hasMultipleCameras, setHasMultipleCameras] = useState(false);
@@ -35,6 +37,7 @@ export function useCamera({ active, facingMode }: UseCameraOptions): UseCameraRe
       });
       streamRef.current = null;
     }
+    setStream(null);
     if (videoRef.current) {
       videoRef.current.srcObject = null;
     }
@@ -98,6 +101,7 @@ export function useCamera({ active, facingMode }: UseCameraOptions): UseCameraRe
         }
 
         streamRef.current = stream;
+        setStream(stream);
 
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
@@ -159,6 +163,7 @@ export function useCamera({ active, facingMode }: UseCameraOptions): UseCameraRe
 
   return {
     videoRef,
+    stream,
     status,
     errorMessage,
     hasMultipleCameras,

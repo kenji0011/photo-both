@@ -1,20 +1,25 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CaptureBooth } from './components/CaptureBooth';
 import { CardStudio } from './components/CardStudio';
+import { DuoBoothModal } from './components/DuoBoothModal';
 import { InfoPageView } from './components/InfoPageView';
 import { KioskEntrance } from './components/KioskEntrance';
 import { PrintDispenser } from './components/PrintDispenser';
 import { StudioHeader } from './components/StudioHeader';
+import { useDuoSession } from './hooks/useDuoSession';
+import { parseRoomCodeFromUrl } from './lib/duoProtocol';
 import { getInfoPageHash, parseInfoPageHash } from './lib/infoPages';
 import { LAYOUTS } from './lib/layouts';
 import type {
   AppState,
   CapturedShot,
   CustomizationOptions,
+  DuoSyncConfig,
   FilterId,
   InfoPageId,
   LayoutId,
   PaperFinishId,
+  TimerMode,
 } from './types/booth';
 
 const DEFAULT_CUSTOMIZATION: CustomizationOptions = {
@@ -39,9 +44,19 @@ function revokeShots(shots: (CapturedShot | null)[]): void {
 }
 
 export function App() {
-  const [appState, setAppState] = useState<AppState>('entrance');
-  const [activeInfoPage, setActiveInfoPage] = useState<InfoPageId | null>(() =>
+  const [initialInviteCode] = useState<string | null>(() =>
     typeof window !== 'undefined'
+      ? parseRoomCodeFromUrl(window.location.search)
+      : null,
+  );
+  const [appState, setAppState] = useState<AppState>(() =>
+    initialInviteCode ? 'capture' : 'entrance',
+  );
+  const [duoModalOpen, setDuoModalOpen] = useState<boolean>(() =>
+    Boolean(initialInviteCode),
+  );
+  const [activeInfoPage, setActiveInfoPage] = useState<InfoPageId | null>(() =>
+    typeof window !== 'undefined' && !initialInviteCode
       ? parseInfoPageHash(window.location.hash)
       : null,
   );
@@ -54,9 +69,27 @@ export function App() {
   );
   const [muted, setMuted] = useState(false);
   const [studioBusy, setStudioBusy] = useState(false);
+  const [duoTimerMode, setDuoTimerMode] = useState<TimerMode>(3);
+  const [duoLiveBurst, setDuoLiveBurst] = useState(true);
+  const [remoteCountdown, setRemoteCountdown] = useState<{
+    slotIndex: number;
+    secondsLeft: number | null;
+    totalSlots: number;
+  } | null>(null);
+  const [remoteFlashTick, setRemoteFlashTick] = useState(0);
 
   const shotsRef = useRef(shots);
   shotsRef.current = shots;
+  const layoutIdRef = useRef(layoutId);
+  layoutIdRef.current = layoutId;
+  const optionsRef = useRef(options);
+  optionsRef.current = options;
+  const appStateRef = useRef(appState);
+  appStateRef.current = appState;
+  const duoTimerRef = useRef(duoTimerMode);
+  duoTimerRef.current = duoTimerMode;
+  const duoLiveRef = useRef(duoLiveBurst);
+  duoLiveRef.current = duoLiveBurst;
 
   useEffect(() => {
     setStudioBusy(false);
@@ -164,6 +197,120 @@ export function App() {
     });
   }, [layoutId]);
 
+  const handleApplyRemoteConfig = useCallback((config: DuoSyncConfig) => {
+    if (config.layoutId !== layoutIdRef.current) {
+      const nextSlotCount = LAYOUTS[config.layoutId].slotCount;
+      setLayoutId(config.layoutId);
+      setShots((prev) => {
+        const overflow = prev.slice(nextSlotCount);
+        revokeShots(overflow);
+        return Array.from({ length: nextSlotCount }, (_, i) => prev[i] ?? null);
+      });
+    }
+    setOptions((prev) => ({
+      ...prev,
+      finish: config.finishId,
+      filter: config.filterId,
+    }));
+    setDuoTimerMode(config.timerMode);
+    setDuoLiveBurst(config.liveBurstEnabled);
+    if (config.step === 'capture' && appStateRef.current === 'select-card') {
+      setAppState('capture');
+    }
+  }, []);
+
+  const duo = useDuoSession({
+    getHostSyncConfig: () => ({
+      layoutId: layoutIdRef.current,
+      finishId: optionsRef.current.finish,
+      filterId: optionsRef.current.filter,
+      timerMode: duoTimerRef.current,
+      liveBurstEnabled: duoLiveRef.current,
+      splitMode: 'side-by-side',
+      swapSides: false,
+      step: appStateRef.current,
+    }),
+    onRemoteConfig: handleApplyRemoteConfig,
+    onRemoteCountdown: (slotIndex, secondsLeft, totalSlots) => {
+      if (secondsLeft === null) {
+        setRemoteCountdown(null);
+      } else {
+        setRemoteCountdown({ slotIndex, secondsLeft, totalSlots });
+      }
+    },
+    onRemoteFlash: () => {
+      setRemoteCountdown(null);
+      setRemoteFlashTick((n) => n + 1);
+    },
+    onRemoteShot: ({ slotIndex, shot }) => {
+      handleSetSlotShot(slotIndex, shot);
+    },
+    onRemoteClearShots: () => {
+      setRemoteCountdown(null);
+      setShots((prev) => {
+        revokeShots(prev);
+        return Array.from(
+          { length: LAYOUTS[layoutIdRef.current].slotCount },
+          () => null,
+        );
+      });
+    },
+    onRemoteEnterPrint: () => {
+      setRemoteCountdown(null);
+      setAppState('dispenser');
+    },
+  });
+
+  // Clean ?room= param from the address bar once handled so refreshing doesn't re-open stale invites
+  useEffect(() => {
+    if (!initialInviteCode || typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete('room');
+    window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+  }, [initialInviteCode]);
+
+  // Whenever Host updates Card/Layout/Filter/Step while connected, sync to Guest
+  const {
+    role: duoRole,
+    isConnected: duoIsConnected,
+    sendConfig: duoSendConfig,
+    splitMode: duoSplitMode,
+    swapSides: duoSwapSides,
+  } = duo;
+
+  useEffect(() => {
+    if (duoRole !== 'host' || !duoIsConnected) return;
+    duoSendConfig({
+      layoutId,
+      finishId: options.finish,
+      filterId: options.filter,
+      timerMode: duoTimerMode,
+      liveBurstEnabled: duoLiveBurst,
+      splitMode: duoSplitMode,
+      swapSides: duoSwapSides,
+      step: appState,
+    });
+  }, [
+    appState,
+    duoIsConnected,
+    duoLiveBurst,
+    duoRole,
+    duoSendConfig,
+    duoSplitMode,
+    duoSwapSides,
+    duoTimerMode,
+    layoutId,
+    options.filter,
+    options.finish,
+  ]);
+
+  // Auto-close modal once Guest or Host connects from the pairing sheet
+  useEffect(() => {
+    if (duo.isConnected) {
+      setDuoModalOpen(false);
+    }
+  }, [duo.isConnected]);
+
   const handleChangeOptions = useCallback(
     (patch: Partial<CustomizationOptions>) => {
       setOptions((prev) => ({ ...prev, ...patch }));
@@ -182,13 +329,19 @@ export function App() {
 
   const handleStartNewSession = useCallback(() => {
     resetSessionState();
-    setAppState('select-card');
-  }, [resetSessionState]);
+    if (duo.role === 'host' && duo.isConnected) {
+      duo.sendClearShots();
+    }
+    setAppState(duo.role === 'guest' && duo.isConnected ? 'capture' : 'select-card');
+  }, [duo, resetSessionState]);
 
   const handleGoHomeFromDispenser = useCallback(() => {
+    if (duo.role !== 'solo') {
+      duo.leaveRoom();
+    }
     resetSessionState();
     setAppState('entrance');
-  }, [resetSessionState]);
+  }, [duo, resetSessionState]);
 
   return (
     <>
@@ -219,6 +372,8 @@ export function App() {
             canAccessPrint={canAccessPrint && !studioBusy}
             disabled={studioBusy}
             muted={muted}
+            duoStatus={duo.status}
+            onOpenDuo={() => setDuoModalOpen(true)}
             onToggleMute={() => setMuted((m) => !m)}
             onGoHome={
               appState === 'dispenser'
@@ -227,6 +382,9 @@ export function App() {
             }
             onSelectStep={(step) => {
               if (step === 'dispenser' && !canAccessPrint) return;
+              if (step === 'select-card' && duo.role === 'guest' && duo.isConnected) {
+                return;
+              }
               setAppState(step);
             }}
           />
@@ -255,10 +413,26 @@ export function App() {
                 onFilterChange={handleFilterChange}
                 shots={shots}
                 onSetSlotShot={handleSetSlotShot}
-                onClearAllShots={handleClearAllShots}
+                onClearAllShots={() => {
+                  handleClearAllShots();
+                  if (duo.role === 'host' && duo.isConnected) {
+                    duo.sendClearShots();
+                  }
+                }}
                 muted={muted}
                 onBusyChange={setStudioBusy}
-                onProceedToDispenser={() => setAppState('dispenser')}
+                onProceedToDispenser={() => {
+                  if (duo.role === 'host' && duo.isConnected) {
+                    duo.sendEnterPrint();
+                  }
+                  setAppState('dispenser');
+                }}
+                duo={duo}
+                remoteCountdown={remoteCountdown}
+                remoteFlashTick={remoteFlashTick}
+                onOpenDuoModal={() => setDuoModalOpen(true)}
+                onTimerModeSync={setDuoTimerMode}
+                onLiveBurstSync={setDuoLiveBurst}
               />
             )}
 
@@ -274,6 +448,16 @@ export function App() {
               />
             )}
           </div>
+
+          <DuoBoothModal
+            open={duoModalOpen}
+            initialJoinCode={initialInviteCode}
+            duo={duo}
+            appState={appState}
+            muted={muted}
+            onClose={() => setDuoModalOpen(false)}
+            onEnterCapture={() => setAppState('capture')}
+          />
         </div>
       )}
     </>

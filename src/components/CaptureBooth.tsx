@@ -1,15 +1,20 @@
 import {
+  ArrowLeftRight,
   Camera,
+  Columns2,
   FlipHorizontal2,
   Printer,
   RefreshCw,
   RotateCcw,
+  Rows2,
   SmilePlus,
   SwitchCamera,
   Upload,
+  Users,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useCamera } from '../hooks/useCamera';
+import type { DuoSessionController } from '../hooks/useDuoSession';
 import { useFaceFilterTracker } from '../hooks/useFaceFilterTracker';
 import { computeFittedSize, useMeasuredSize } from '../hooks/useMeasuredSize';
 import { useSlidingIndicator } from '../hooks/useSlidingIndicator';
@@ -21,6 +26,11 @@ import {
   normalizeUploadedImage,
   sampleVideoFrameBlob,
 } from '../lib/burstBuffer';
+import { drawImageCover } from '../lib/cropMath';
+import {
+  captureDuoHighResStill,
+  sampleDuoBurstFrameBlob,
+} from '../lib/duoCompositor';
 import {
   FACE_FILTERS,
   FACE_FILTER_ORDER,
@@ -59,6 +69,16 @@ interface CaptureBoothProps {
   muted: boolean;
   onBusyChange: (busy: boolean) => void;
   onProceedToDispenser: () => void;
+  duo?: DuoSessionController;
+  remoteCountdown?: {
+    slotIndex: number;
+    secondsLeft: number | null;
+    totalSlots: number;
+  } | null;
+  remoteFlashTick?: number;
+  onOpenDuoModal?: () => void;
+  onTimerModeSync?: (mode: TimerMode) => void;
+  onLiveBurstSync?: (enabled: boolean) => void;
 }
 
 const TIMER_OPTIONS: { value: TimerMode; label: string; tip: string }[] = [
@@ -91,10 +111,25 @@ export function CaptureBooth({
   muted,
   onBusyChange,
   onProceedToDispenser,
+  duo,
+  remoteCountdown = null,
+  remoteFlashTick = 0,
+  onOpenDuoModal,
+  onTimerModeSync,
+  onLiveBurstSync,
 }: CaptureBoothProps) {
   const layout = LAYOUTS[layoutId];
   const finish = PAPER_FINISHES[finishId];
   const filterPreset = FILM_FILTERS[filterId];
+
+  const isDuoConnected = Boolean(duo?.isConnected);
+  const isDuoHost = isDuoConnected && duo?.role === 'host';
+  const isDuoGuest = isDuoConnected && duo?.role === 'guest';
+  const isDuoActive = Boolean(
+    duo && duo.role !== 'solo' && duo.status !== 'idle',
+  );
+  const duoSplitMode = duo?.splitMode ?? 'side-by-side';
+  const duoSwapSides = duo?.swapSides ?? false;
 
   const [facingMode, setFacingMode] = useState<FacingMode>('user');
   const [isMirrored, setIsMirrored] = useState(true);
@@ -115,6 +150,8 @@ export function CaptureBooth({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const viewfinderBayRef = useRef<HTMLDivElement | null>(null);
   const faceOverlayCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const remoteVideoRef = useRef<HTMLVideoElement | null>(null);
+  const [remoteVideoReady, setRemoteVideoReady] = useState(false);
   const desktopFilmRef = useRef<HTMLDivElement | null>(null);
   const desktopTimerRef = useRef<HTMLDivElement | null>(null);
   const mobileFilmRef = useRef<HTMLDivElement | null>(null);
@@ -150,6 +187,7 @@ export function CaptureBooth({
 
   const {
     videoRef,
+    stream: cameraStream,
     status: cameraStatus,
     errorMessage,
     retry: retryCamera,
@@ -157,6 +195,70 @@ export function CaptureBooth({
     active: true,
     facingMode,
   });
+
+  const duoRef = useRef(duo);
+  duoRef.current = duo;
+  const duoSplitModeRef = useRef(duoSplitMode);
+  duoSplitModeRef.current = duoSplitMode;
+  const duoSwapSidesRef = useRef(duoSwapSides);
+  duoSwapSidesRef.current = duoSwapSides;
+  const isDuoHostRef = useRef(isDuoHost);
+  isDuoHostRef.current = isDuoHost;
+  const isDuoGuestRef = useRef(isDuoGuest);
+  isDuoGuestRef.current = isDuoGuest;
+
+  useEffect(() => {
+    onTimerModeSync?.(timerMode);
+  }, [onTimerModeSync, timerMode]);
+
+  useEffect(() => {
+    onLiveBurstSync?.(liveBurstEnabled);
+  }, [liveBurstEnabled, onLiveBurstSync]);
+
+  // Attach incoming WebRTC MediaStream from peer into the remote <video> element
+  useEffect(() => {
+    const remoteEl = remoteVideoRef.current;
+    const remoteStream = duo?.remoteStream ?? null;
+    if (!remoteStream) {
+      setRemoteVideoReady(false);
+      if (remoteEl) {
+        remoteEl.srcObject = null;
+      }
+      return;
+    }
+    if (!remoteEl) return;
+    remoteEl.srcObject = remoteStream;
+    void remoteEl.play().catch(() => {
+      // Autoplay with muted + playsInline resolves on metadata
+    });
+  }, [duo?.remoteStream, isDuoConnected, duoSplitMode, duoSwapSides]);
+
+  // Guest hears synced countdown ticks & sees shutter flash triggered by Host
+  const prevRemoteFlashRef = useRef(remoteFlashTick);
+  useEffect(() => {
+    if (!isDuoGuest) {
+      prevRemoteFlashRef.current = remoteFlashTick;
+      return;
+    }
+    if (remoteFlashTick !== prevRemoteFlashRef.current) {
+      prevRemoteFlashRef.current = remoteFlashTick;
+      setFlashKey((k) => k + 1);
+      playShutterClick(mutedRef.current);
+    }
+  }, [isDuoGuest, remoteFlashTick]);
+
+  const prevRemoteCountdownKeyRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!isDuoGuest || !remoteCountdown || remoteCountdown.secondsLeft === null) {
+      prevRemoteCountdownKeyRef.current = null;
+      return;
+    }
+    const key = `${remoteCountdown.slotIndex}-${remoteCountdown.secondsLeft}`;
+    if (key !== prevRemoteCountdownKeyRef.current) {
+      prevRemoteCountdownKeyRef.current = key;
+      playCountdownTick(mutedRef.current, remoteCountdown.secondsLeft === 1);
+    }
+  }, [isDuoGuest, remoteCountdown]);
 
   const filledCount = useMemo(
     () => shots.slice(0, layout.slotCount).filter(Boolean).length,
@@ -180,6 +282,15 @@ export function CaptureBooth({
     12,
   );
 
+  const localOverlayWidth =
+    isDuoConnected && duoSplitMode === 'side-by-side'
+      ? Math.max(1, Math.round(fittedViewfinder.width / 2))
+      : fittedViewfinder.width;
+  const localOverlayHeight =
+    isDuoConnected && duoSplitMode === 'top-bottom'
+      ? Math.max(1, Math.round(fittedViewfinder.height / 2))
+      : fittedViewfinder.height;
+
   const {
     status: faceTrackerStatus,
     detectedFaceCount,
@@ -190,9 +301,100 @@ export function CaptureBooth({
     active: cameraStatus === 'ready',
     faceFilterId,
     isMirrored,
-    viewfinderWidth: fittedViewfinder.width,
-    viewfinderHeight: fittedViewfinder.height,
+    viewfinderWidth: localOverlayWidth,
+    viewfinderHeight: localOverlayHeight,
   });
+
+  // Publish local camera (with Mirror + local Face AR Filter composited at ~24fps) to peer when in Duo mode
+  const publishDuoStream = duo?.publishLocalStream;
+  useEffect(() => {
+    if (!isDuoActive || !publishDuoStream || cameraStatus !== 'ready' || !cameraStream) {
+      return;
+    }
+
+    const canCaptureCanvas =
+      typeof HTMLCanvasElement !== 'undefined' &&
+      typeof HTMLCanvasElement.prototype.captureStream === 'function';
+
+    if (!canCaptureCanvas) {
+      publishDuoStream(cameraStream);
+      return;
+    }
+
+    const broadcastCanvas = document.createElement('canvas');
+    broadcastCanvas.width = 640;
+    broadcastCanvas.height = 480;
+    const ctx = broadcastCanvas.getContext('2d');
+    if (!ctx) {
+      publishDuoStream(cameraStream);
+      return;
+    }
+
+    const broadcastStream = broadcastCanvas.captureStream(24);
+    publishDuoStream(broadcastStream);
+
+    let cancelled = false;
+    let rafId = 0;
+    let lastDrawAt = 0;
+
+    const drawLoop = (now: number) => {
+      if (cancelled) return;
+      rafId = window.requestAnimationFrame(drawLoop);
+      if (now - lastDrawAt < 40) return;
+
+      const video = videoRef.current;
+      if (!video || video.readyState < 2 || video.videoWidth === 0) return;
+      lastDrawAt = now;
+
+      const aspect = video.videoWidth / Math.max(1, video.videoHeight);
+      const targetW = aspect >= 1 ? 640 : Math.max(240, Math.round(640 * aspect));
+      const targetH = aspect >= 1 ? Math.max(240, Math.round(640 / aspect)) : 640;
+      if (broadcastCanvas.width !== targetW || broadcastCanvas.height !== targetH) {
+        broadcastCanvas.width = targetW;
+        broadcastCanvas.height = targetH;
+      }
+
+      drawImageCover(
+        ctx,
+        video,
+        video.videoWidth,
+        video.videoHeight,
+        0,
+        0,
+        targetW,
+        targetH,
+        mirrorRef.current,
+      );
+
+      const activeFace = faceFilterRef.current;
+      const faces = latestLandmarksRef.current;
+      if (activeFace !== 'none' && faces.length > 0) {
+        try {
+          drawFaceFiltersOnCanvas(
+            ctx,
+            faces,
+            activeFace,
+            video.videoWidth,
+            video.videoHeight,
+            targetW,
+            targetH,
+            mirrorRef.current,
+            now,
+          );
+        } catch {
+          // Ignore single-frame overlay hiccup
+        }
+      }
+    };
+
+    rafId = window.requestAnimationFrame(drawLoop);
+
+    return () => {
+      cancelled = true;
+      if (rafId) window.cancelAnimationFrame(rafId);
+      broadcastStream.getTracks().forEach((t) => t.stop());
+    };
+  }, [cameraStatus, cameraStream, isDuoActive, latestLandmarksRef, publishDuoStream, videoRef]);
 
   useEffect(() => {
     if (targetedRetakeIdx !== null && targetedRetakeIdx >= layout.slotCount) {
@@ -238,12 +440,12 @@ export function CaptureBooth({
     };
   }, []);
 
-  // Rolling 1.5s Live Burst sampler (resets & immediately primes on camera/filter/layout changes)
+  // Rolling 1.5s Live Burst sampler (resets & immediately primes on camera/filter/layout/split changes)
   useEffect(() => {
     burstBufferRef.current.clear();
     samplingLockRef.current = false;
 
-    if (cameraStatus !== 'ready' || !liveBurstEnabled) {
+    if (cameraStatus !== 'ready' || !liveBurstEnabled || isDuoGuest) {
       return;
     }
 
@@ -262,15 +464,36 @@ export function CaptureBooth({
       try {
         const currentLayout = layoutRef.current;
         const overlayDrawer = buildFaceOverlayDrawer(video);
-        const blob = await sampleVideoFrameBlob(
-          video,
-          scratch,
-          currentLayout.burstWidth,
-          currentLayout.burstHeight,
-          mirrorRef.current,
-          0.78,
-          overlayDrawer,
-        );
+        const remoteEl = remoteVideoRef.current;
+        const useDuoSplit =
+          isDuoHostRef.current &&
+          remoteEl !== null &&
+          remoteEl.readyState >= 2 &&
+          remoteEl.videoWidth > 0;
+
+        const blob = useDuoSplit
+          ? await sampleDuoBurstFrameBlob(
+              video,
+              remoteEl,
+              scratch,
+              currentLayout.burstWidth,
+              currentLayout.burstHeight,
+              mirrorRef.current,
+              false,
+              duoSplitModeRef.current,
+              duoSwapSidesRef.current,
+              0.78,
+              overlayDrawer,
+            )
+          : await sampleVideoFrameBlob(
+              video,
+              scratch,
+              currentLayout.burstWidth,
+              currentLayout.burstHeight,
+              mirrorRef.current,
+              0.78,
+              overlayDrawer,
+            );
         if (blob && !cancelled) {
           burstBufferRef.current.push(blob);
         }
@@ -294,8 +517,12 @@ export function CaptureBooth({
   }, [
     buildFaceOverlayDrawer,
     cameraStatus,
+    duoSplitMode,
+    duoSwapSides,
     faceFilterId,
     facingMode,
+    isDuoGuest,
+    isDuoHost,
     isMirrored,
     layoutId,
     liveBurstEnabled,
@@ -307,6 +534,9 @@ export function CaptureBooth({
     setIsCapturing(false);
     setCountdown(null);
     setActiveSlotIdx(null);
+    if (isDuoHostRef.current) {
+      duoRef.current?.sendCountdownTick(0, null, layoutRef.current.slotCount);
+    }
   }, []);
 
   const snapSingleSlot = useCallback(
@@ -319,6 +549,13 @@ export function CaptureBooth({
       const currentLayout = layoutRef.current;
       const slot = currentLayout.slots[slotIndex];
       if (!slot) return false;
+
+      const remoteEl = remoteVideoRef.current;
+      const useDuoSplit =
+        isDuoHostRef.current &&
+        remoteEl !== null &&
+        remoteEl.readyState >= 2 &&
+        remoteEl.videoWidth > 0;
 
       const burstBlobs = liveBurstRef.current
         ? burstBufferRef.current.snapshot()
@@ -333,15 +570,29 @@ export function CaptureBooth({
         const needed = MIN_LIVE_BURST_FRAMES - burstBlobs.length;
         for (let f = 0; f < needed; f++) {
           try {
-            const frameBlob = await sampleVideoFrameBlob(
-              video,
-              fallbackCanvas,
-              currentLayout.burstWidth,
-              currentLayout.burstHeight,
-              mirrorRef.current,
-              0.78,
-              buildFaceOverlayDrawer(video),
-            );
+            const frameBlob = useDuoSplit
+              ? await sampleDuoBurstFrameBlob(
+                  video,
+                  remoteEl,
+                  fallbackCanvas,
+                  currentLayout.burstWidth,
+                  currentLayout.burstHeight,
+                  mirrorRef.current,
+                  false,
+                  duoSplitModeRef.current,
+                  duoSwapSidesRef.current,
+                  0.78,
+                  buildFaceOverlayDrawer(video),
+                )
+              : await sampleVideoFrameBlob(
+                  video,
+                  fallbackCanvas,
+                  currentLayout.burstWidth,
+                  currentLayout.burstHeight,
+                  mirrorRef.current,
+                  0.78,
+                  buildFaceOverlayDrawer(video),
+                );
             if (frameBlob) {
               burstBlobs.push(frameBlob);
               burstBufferRef.current.push(frameBlob);
@@ -357,16 +608,31 @@ export function CaptureBooth({
 
       setFlashKey((k) => k + 1);
       playShutterClick(mutedRef.current);
+      if (isDuoHostRef.current) {
+        duoRef.current?.sendShutterFlash(slotIndex);
+      }
 
       const overlayDrawer = buildFaceOverlayDrawer(video);
 
-      const stillBlob = await captureHighResStill(
-        video,
-        slot.width,
-        slot.height,
-        mirrorRef.current,
-        overlayDrawer,
-      );
+      const stillBlob = useDuoSplit
+        ? await captureDuoHighResStill(
+            video,
+            remoteEl,
+            slot.width,
+            slot.height,
+            mirrorRef.current,
+            false,
+            duoSplitModeRef.current,
+            duoSwapSidesRef.current,
+            overlayDrawer,
+          )
+        : await captureHighResStill(
+            video,
+            slot.width,
+            slot.height,
+            mirrorRef.current,
+            overlayDrawer,
+          );
 
       const shot: CapturedShot = {
         id: `${Date.now()}-${slotIndex}-${Math.random().toString(36).slice(2, 7)}`,
@@ -378,6 +644,9 @@ export function CaptureBooth({
       };
 
       onSetSlotShot(slotIndex, shot);
+      if (isDuoHostRef.current) {
+        void duoRef.current?.sendCapturedShot(slotIndex, shot);
+      }
       return true;
     },
     [buildFaceOverlayDrawer, onSetSlotShot, videoRef],
@@ -385,7 +654,9 @@ export function CaptureBooth({
 
   const runCaptureForSlots = useCallback(
     async (targetSlots: number[]) => {
-      if (cameraStatus !== 'ready' || targetSlots.length === 0) return;
+      if (cameraStatus !== 'ready' || targetSlots.length === 0 || isDuoGuestRef.current) {
+        return;
+      }
 
       const token = abortSessionRef.current + 1;
       abortSessionRef.current = token;
@@ -403,10 +674,24 @@ export function CaptureBooth({
               if (abortSessionRef.current !== token) return;
               setCountdown(sec);
               playCountdownTick(mutedRef.current, sec === 1);
+              if (isDuoHostRef.current) {
+                duoRef.current?.sendCountdownTick(
+                  slotIndex,
+                  sec,
+                  layoutRef.current.slotCount,
+                );
+              }
               await sleep(1000);
             }
             if (abortSessionRef.current !== token) return;
             setCountdown(null);
+            if (isDuoHostRef.current) {
+              duoRef.current?.sendCountdownTick(
+                slotIndex,
+                null,
+                layoutRef.current.slotCount,
+              );
+            }
           }
 
           await snapSingleSlot(slotIndex);
@@ -421,6 +706,9 @@ export function CaptureBooth({
           setCountdown(null);
           setActiveSlotIdx(null);
           setTargetedRetakeIdx(null);
+          if (isDuoHostRef.current) {
+            duoRef.current?.sendCountdownTick(0, null, layoutRef.current.slotCount);
+          }
         }
       }
     },
@@ -428,6 +716,7 @@ export function CaptureBooth({
   );
 
   const handleShutterPress = useCallback(() => {
+    if (isDuoGuest) return;
     if (isCapturing) {
       stopCaptureSequence();
       return;
@@ -467,6 +756,7 @@ export function CaptureBooth({
   }, [
     cameraStatus,
     isCapturing,
+    isDuoGuest,
     layout.slotCount,
     nextEmptyIndex,
     runCaptureForSlots,
@@ -574,9 +864,22 @@ export function CaptureBooth({
     }
   };
 
+  const effectiveCountdown = isDuoGuest
+    ? (remoteCountdown?.secondsLeft ?? null)
+    : countdown;
+  const effectiveSlotIdx = isDuoGuest
+    ? (remoteCountdown?.slotIndex ?? null)
+    : activeSlotIdx;
+
   const viewfinderStatus = useMemo(() => {
-    if (isCapturing && activeSlotIdx !== null) {
-      return `Shot ${activeSlotIdx + 1} of ${layout.slotCount}`;
+    if (isDuoGuest && duo?.transferProgress) {
+      return `Syncing shot ${duo.transferProgress.slotIndex + 1}…`;
+    }
+    if (isDuoHost && duo?.isSendingShot) {
+      return 'Sending live strip to friend…';
+    }
+    if ((isCapturing || isDuoGuest) && effectiveSlotIdx !== null) {
+      return `Shot ${effectiveSlotIdx + 1} of ${layout.slotCount}`;
     }
     if (targetedRetakeIdx !== null) {
       return `Retaking shot ${targetedRetakeIdx + 1}`;
@@ -590,24 +893,31 @@ export function CaptureBooth({
     }
     return null;
   }, [
-    activeSlotIdx,
     detectedFaceCount,
+    duo?.isSendingShot,
+    duo?.transferProgress,
+    effectiveSlotIdx,
     faceFilterId,
     faceTrackerStatus,
     isCapturing,
+    isDuoGuest,
+    isDuoHost,
     layout.slotCount,
     targetedRetakeIdx,
   ]);
 
   const activePoseCue = useMemo(() => {
-    if (activeSlotIdx === null) return null;
+    if (effectiveSlotIdx === null) return null;
     if (layout.slotCount === 1) return 'Strike a pose';
-    if (activeSlotIdx === layout.slotCount - 1) return 'Final frame';
-    return POSE_CUES[activeSlotIdx] ?? 'Strike a pose';
-  }, [activeSlotIdx, layout.slotCount]);
+    if (effectiveSlotIdx === layout.slotCount - 1) return 'Final frame';
+    return POSE_CUES[effectiveSlotIdx] ?? 'Strike a pose';
+  }, [effectiveSlotIdx, layout.slotCount]);
 
   const highlightSlotIdx =
-    activeSlotIdx ?? targetedRetakeIdx ?? nextEmptyIndex ?? null;
+    effectiveSlotIdx ?? targetedRetakeIdx ?? nextEmptyIndex ?? null;
+
+  // WYSIWYG split ordering: Host and Guest both see the exact same Left/Right (or Top/Bottom) placement as the printed card
+  const localPanelFirst = isDuoGuest ? duoSwapSides : !duoSwapSides;
 
   return (
     <>
@@ -653,31 +963,108 @@ export function CaptureBooth({
                   height: `${fittedViewfinder.height}px`,
                 }}
               >
-                <video
-                  ref={videoRef}
-                  playsInline
-                  muted
-                  autoPlay
-                  className={`h-full w-full object-cover transition-opacity duration-200 ${
-                    cameraStatus === 'ready' ? 'opacity-100' : 'opacity-0'
+                {/* Live Camera Surface: Solo Full-Frame OR Duo 50/50 Split-Frame */}
+                <div
+                  className={`relative flex h-full w-full ${
+                    isDuoConnected
+                      ? duoSplitMode === 'top-bottom'
+                        ? 'flex-col'
+                        : 'flex-row'
+                      : ''
                   }`}
-                  style={{
-                    filter: filterPreset.cssFilter,
-                    transform: isMirrored ? 'scaleX(-1)' : 'none',
-                  }}
-                />
+                >
+                  {/* Local Camera Half (or Full Frame when Solo) */}
+                  <div
+                    className={`relative overflow-hidden ${
+                      isDuoConnected
+                        ? duoSplitMode === 'top-bottom'
+                          ? 'h-1/2 w-full'
+                          : 'h-full w-1/2'
+                        : 'h-full w-full'
+                    } ${isDuoConnected ? (localPanelFirst ? 'order-1' : 'order-3') : ''}`}
+                  >
+                    <video
+                      ref={videoRef}
+                      playsInline
+                      muted
+                      autoPlay
+                      className={`h-full w-full object-cover transition-opacity duration-200 ${
+                        cameraStatus === 'ready' ? 'opacity-100' : 'opacity-0'
+                      }`}
+                      style={{
+                        filter: filterPreset.cssFilter,
+                        transform: isMirrored ? 'scaleX(-1)' : 'none',
+                      }}
+                    />
 
-                {/* Real-Time Messenger-Style Face AR Overlay Canvas (visible only when face detected) */}
-                <canvas
-                  ref={faceOverlayCanvasRef}
-                  aria-hidden="true"
-                  className={`pointer-events-none absolute inset-0 h-full w-full transition-opacity duration-150 ${
-                    cameraStatus === 'ready' && faceFilterId !== 'none'
-                      ? 'opacity-100'
-                      : 'opacity-0'
-                  }`}
-                  style={{ filter: filterPreset.cssFilter }}
-                />
+                    {/* Real-Time Messenger-Style Face AR Overlay Canvas (aligned 1-to-1 with local panel) */}
+                    <canvas
+                      ref={faceOverlayCanvasRef}
+                      aria-hidden="true"
+                      className={`pointer-events-none absolute inset-0 h-full w-full transition-opacity duration-150 ${
+                        cameraStatus === 'ready' && faceFilterId !== 'none'
+                          ? 'opacity-100'
+                          : 'opacity-0'
+                      }`}
+                      style={{ filter: filterPreset.cssFilter }}
+                    />
+
+                    {isDuoConnected && cameraStatus === 'ready' && (
+                      <span className="pointer-events-none absolute bottom-2 left-2 z-10 rounded-full bg-[#161513]/70 px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em] text-[#F4F1EA]">
+                        You
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Archival Hairline Split Seam */}
+                  {isDuoConnected && (
+                    <div
+                      aria-hidden="true"
+                      className={`order-2 flex-shrink-0 bg-[#FAF9F6]/70 ${
+                        duoSplitMode === 'top-bottom'
+                          ? 'h-[1.5px] w-full'
+                          : 'h-full w-[1.5px]'
+                      }`}
+                    />
+                  )}
+
+                  {/* Remote Friend Camera Half (Duo Mode Only) */}
+                  {isDuoConnected && (
+                    <div
+                      className={`relative overflow-hidden bg-[#141311] ${
+                        duoSplitMode === 'top-bottom'
+                          ? 'h-1/2 w-full'
+                          : 'h-full w-1/2'
+                      } ${localPanelFirst ? 'order-3' : 'order-1'}`}
+                    >
+                      <video
+                        ref={remoteVideoRef}
+                        playsInline
+                        muted
+                        autoPlay
+                        onLoadedData={() => setRemoteVideoReady(true)}
+                        onPlaying={() => setRemoteVideoReady(true)}
+                        className={`h-full w-full object-cover transition-opacity duration-300 ${
+                          remoteVideoReady ? 'opacity-100' : 'opacity-0'
+                        }`}
+                        style={{ filter: filterPreset.cssFilter }}
+                      />
+
+                      {!remoteVideoReady && (
+                        <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 p-3 text-center">
+                          <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
+                          <span className="text-[11px] font-medium text-[#C4BEB4]">
+                            Waiting for friend&apos;s camera…
+                          </span>
+                        </div>
+                      )}
+
+                      <span className="pointer-events-none absolute bottom-2 left-2 z-10 rounded-full bg-[#161513]/70 px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em] text-[#F4F1EA]">
+                        Friend
+                      </span>
+                    </div>
+                  )}
+                </div>
 
                 {cameraStatus === 'ready' && filterPreset.previewTint && (
                   <div
@@ -706,13 +1093,13 @@ export function CaptureBooth({
                 )}
 
                 {/* Joyful Countdown + Editorial Pose Cue */}
-                {countdown !== null && (
-                  <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center bg-[#161513]/25">
+                {effectiveCountdown !== null && (
+                  <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center bg-[#161513]/25">
                     <span
-                      key={`${activeSlotIdx}-${countdown}`}
+                      key={`${effectiveSlotIdx}-${effectiveCountdown}`}
                       className="animate-countdown-punch font-editorial text-[108px] leading-none text-[#FAF9F6] drop-shadow-[0_4px_16px_rgba(22,21,19,0.7)] sm:text-[148px] tabular-nums"
                     >
-                      {countdown}
+                      {effectiveCountdown}
                     </span>
                     {activePoseCue && (
                       <span className="mt-2 rounded-full bg-[#161513]/75 px-3.5 py-1 text-xs font-medium tracking-wide text-[#F4F1EA]">
@@ -850,8 +1237,83 @@ export function CaptureBooth({
                   </div>
                 )}
 
-                {/* Right-Aligned Darkroom Hardware Buttons (Outside Camera Frame) */}
-                <div className="flex items-center justify-end gap-1.5">
+                {/* Darkroom Hardware Bar: Left = Duo Split/Swap Controls, Right = Face AR / Mirror / Switch / Upload */}
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    {isDuoHost && duo && (
+                      <>
+                        <HoverTip
+                          text={
+                            duoSplitMode === 'side-by-side'
+                              ? 'Switch split frame to Top / Bottom'
+                              : 'Switch split frame to Side-by-Side'
+                          }
+                        >
+                          <button
+                            type="button"
+                            onClick={() => {
+                              playToggleClick(muted);
+                              duo.setSplitMode(
+                                duoSplitMode === 'side-by-side'
+                                  ? 'top-bottom'
+                                  : 'side-by-side',
+                              );
+                            }}
+                            disabled={isCapturing}
+                            aria-label="Toggle Duo split orientation"
+                            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#F4F1EA]/30 bg-[#201E1B] px-3 text-[11px] font-medium text-[#F4F1EA] transition-colors hover:border-[#F4F1EA]/80 cursor-pointer disabled:opacity-40"
+                          >
+                            {duoSplitMode === 'side-by-side' ? (
+                              <>
+                                <Columns2 className="h-3.5 w-3.5" />
+                                <span className="hidden sm:inline">Side-by-Side</span>
+                              </>
+                            ) : (
+                              <>
+                                <Rows2 className="h-3.5 w-3.5" />
+                                <span className="hidden sm:inline">Top / Bottom</span>
+                              </>
+                            )}
+                          </button>
+                        </HoverTip>
+
+                        <HoverTip text="Swap which half you and your friend appear in">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              playToggleClick(muted);
+                              duo.toggleSwapSides();
+                            }}
+                            disabled={isCapturing}
+                            aria-label="Swap sides"
+                            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#F4F1EA]/25 bg-[#201E1B] text-[#F4F1EA] transition-colors hover:border-[#F4F1EA]/80 cursor-pointer disabled:opacity-40"
+                          >
+                            <ArrowLeftRight className="h-3.5 w-3.5" />
+                          </button>
+                        </HoverTip>
+                      </>
+                    )}
+
+                    {isDuoGuest && (
+                      <span className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#F4F1EA]/18 bg-[#201E1B] px-3 text-[11px] font-medium text-[#F4F1EA]/85">
+                        <span className="h-2 w-2 rounded-full bg-emerald-400" />
+                        <span>Synced with Host</span>
+                      </span>
+                    )}
+
+                    {duo?.status === 'disconnected' && onOpenDuoModal && (
+                      <button
+                        type="button"
+                        onClick={onOpenDuoModal}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#D9381E]/50 bg-[#D9381E]/18 px-3 text-[11px] font-medium text-[#FAF9F6] cursor-pointer"
+                      >
+                        <Users className="h-3.5 w-3.5" />
+                        <span>Friend disconnected</span>
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="flex items-center justify-end gap-1.5">
                   <HoverTip
                     text={
                       faceFilterId === 'none'
@@ -925,17 +1387,20 @@ export function CaptureBooth({
                     </button>
                   </HoverTip>
 
-                  <HoverTip text="Upload existing photos from your device instead of shooting">
-                    <button
-                      type="button"
-                      onClick={() => fileInputRef.current?.click()}
-                      disabled={isCapturing || isUploading}
-                      aria-label="Upload photos from device"
-                      className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#F4F1EA]/25 bg-[#201E1B] text-[#F4F1EA] transition-colors hover:border-[#F4F1EA]/70 cursor-pointer disabled:opacity-40"
-                    >
-                      <Upload className="h-4 w-4" strokeWidth={1.75} />
-                    </button>
-                  </HoverTip>
+                  {!isDuoGuest && (
+                    <HoverTip text="Upload existing photos from your device instead of shooting">
+                      <button
+                        type="button"
+                        onClick={() => fileInputRef.current?.click()}
+                        disabled={isCapturing || isUploading}
+                        aria-label="Upload photos from device"
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#F4F1EA]/25 bg-[#201E1B] text-[#F4F1EA] transition-colors hover:border-[#F4F1EA]/70 cursor-pointer disabled:opacity-40"
+                      >
+                        <Upload className="h-4 w-4" strokeWidth={1.75} />
+                      </button>
+                    </HoverTip>
+                  )}
+                  </div>
                 </div>
               </div>
             )}
@@ -1165,7 +1630,12 @@ export function CaptureBooth({
             {/* Balanced 3-Column Thumb-Reachable Mechanical Shutter Dock */}
             <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-t border-[#D6D0C4] bg-[#EAE5DA] px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
               <div className="justify-self-start">
-                {filledCount > 0 ? (
+                {isDuoGuest ? (
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#57534C]">
+                    <span className="h-2 w-2 rounded-full bg-emerald-600" />
+                    <span>Live</span>
+                  </span>
+                ) : filledCount > 0 ? (
                   <button
                     type="button"
                     onClick={() => {
@@ -1193,14 +1663,25 @@ export function CaptureBooth({
               </div>
 
               <div className="justify-self-center">
-                <ShutterButton
-                  isCapturing={isCapturing}
-                  disabled={isUploading}
-                  pressed={isSpacePressed}
-                  size="lg"
-                  ariaLabel={isCapturing ? 'Stop capture' : 'Take photo'}
-                  onClick={handleShutterPress}
-                />
+                {isDuoGuest ? (
+                  <div className="inline-flex min-h-[42px] items-center gap-2 rounded-full border border-[#D6D0C4] bg-[#F4F1EA] px-4 text-xs font-medium text-[#181715]">
+                    <Users className="h-3.5 w-3.5 text-[#D9381E]" />
+                    <span>
+                      {duo?.transferProgress
+                        ? `Receiving shot ${duo.transferProgress.slotIndex + 1}…`
+                        : 'Host controls shutter'}
+                    </span>
+                  </div>
+                ) : (
+                  <ShutterButton
+                    isCapturing={isCapturing}
+                    disabled={isUploading}
+                    pressed={isSpacePressed}
+                    size="lg"
+                    ariaLabel={isCapturing ? 'Stop capture' : 'Take photo'}
+                    onClick={handleShutterPress}
+                  />
+                )}
               </div>
 
               <div className="justify-self-end">
@@ -1343,24 +1824,37 @@ export function CaptureBooth({
               </div>
 
               <div className="justify-self-center">
-                <ShutterButton
-                  isCapturing={isCapturing}
-                  disabled={isUploading}
-                  pressed={isSpacePressed}
-                  size="md"
-                  ariaLabel={
-                    isCapturing ? 'Stop capture sequence' : 'Trigger shutter'
-                  }
-                  onClick={handleShutterPress}
-                />
+                {isDuoGuest ? (
+                  <div className="inline-flex min-h-[42px] items-center gap-2 rounded-full border border-[#D6D0C4] bg-[#F4F1EA] px-4 text-xs font-medium text-[#181715]">
+                    <span className="h-2 w-2 rounded-full bg-emerald-600" />
+                    <span>
+                      {duo?.transferProgress
+                        ? `Receiving shot ${duo.transferProgress.slotIndex + 1}…`
+                        : 'Host controls shutter · You are live'}
+                    </span>
+                  </div>
+                ) : (
+                  <ShutterButton
+                    isCapturing={isCapturing}
+                    disabled={isUploading}
+                    pressed={isSpacePressed}
+                    size="md"
+                    ariaLabel={
+                      isCapturing ? 'Stop capture sequence' : 'Trigger shutter'
+                    }
+                    onClick={handleShutterPress}
+                  />
+                )}
               </div>
 
               <div className="flex justify-end text-xs text-[#57534C]">
-                {targetedRetakeIdx !== null
-                  ? `Retaking shot ${targetedRetakeIdx + 1}`
-                  : isCapturing
-                    ? 'Press shutter to stop'
-                    : 'Press Space to snap'}
+                {isDuoGuest
+                  ? 'Toggle your Face Filter or Mirror above'
+                  : targetedRetakeIdx !== null
+                    ? `Retaking shot ${targetedRetakeIdx + 1}`
+                    : isCapturing
+                      ? 'Press shutter to stop'
+                      : 'Press Space to snap'}
               </div>
             </div>
           </div>

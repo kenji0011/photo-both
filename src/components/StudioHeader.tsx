@@ -1,7 +1,8 @@
-import { Volume2, VolumeX } from 'lucide-react';
+import { Users, Volume2, VolumeX } from 'lucide-react';
 import { useRef } from 'react';
 import { useSlidingIndicator } from '../hooks/useSlidingIndicator';
 import { playToggleClick } from '../lib/sound';
+import type { DuoConnectionStatus } from '../types/booth';
 import { HoverTip } from './HoverTip';
 import { SlidingPill } from './SlidingIndicator';
 
@@ -12,6 +13,8 @@ interface StudioHeaderProps {
   canAccessPrint: boolean;
   disabled?: boolean;
   muted: boolean;
+  duoStatus?: DuoConnectionStatus;
+  onOpenDuo?: () => void;
   onToggleMute: () => void;
   onGoHome: () => void;
   onSelectStep: (step: StudioStep) => void;
@@ -43,12 +46,19 @@ export function StudioHeader({
   canAccessPrint,
   disabled = false,
   muted,
+  duoStatus = 'idle',
+  onOpenDuo,
   onToggleMute,
   onGoHome,
   onSelectStep,
 }: StudioHeaderProps) {
   const navRef = useRef<HTMLElement | null>(null);
   const pillRect = useSlidingIndicator(navRef, activeStep);
+  const isDuoConnected = duoStatus === 'connected';
+  const isDuoWaiting =
+    duoStatus === 'waiting' ||
+    duoStatus === 'creating' ||
+    duoStatus === 'connecting';
 
   return (
     <header className="grid h-13 flex-shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 border-b border-[#D6D0C4] bg-[#F4F1EA] px-3 sm:h-14 sm:px-6">
@@ -112,8 +122,48 @@ export function StudioHeader({
         })}
       </nav>
 
-      {/* Right: Sound Toggle */}
-      <div className="justify-self-end">
+      {/* Right: Duo Booth Pairing + Sound Toggle */}
+      <div className="flex items-center gap-1.5 justify-self-end sm:gap-2">
+        {onOpenDuo && (
+          <HoverTip
+            text={
+              isDuoConnected
+                ? 'Duo Booth live (2/2 connected) — click to view room or leave'
+                : isDuoWaiting
+                  ? 'Waiting for your friend to join Duo Booth — click for room code'
+                  : 'Pair two devices with a code or link to shoot a split-frame strip together'
+            }
+          >
+            <button
+              type="button"
+              onClick={() => {
+                playToggleClick(muted);
+                onOpenDuo();
+              }}
+              disabled={disabled}
+              aria-label="Open Duo Booth cross-device sharing"
+              className={`inline-flex h-9 flex-shrink-0 items-center justify-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-all duration-150 active:scale-95 cursor-pointer disabled:opacity-45 sm:px-3 ${
+                isDuoConnected
+                  ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
+                  : isDuoWaiting
+                    ? 'border-[#181715] bg-[#EAE5DA] text-[#181715]'
+                    : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#181715] hover:border-[#181715]'
+              }`}
+            >
+              {isDuoConnected ? (
+                <span className="h-2 w-2 rounded-full bg-emerald-400" />
+              ) : isDuoWaiting ? (
+                <span className="h-2 w-2 animate-pulse rounded-full bg-amber-500" />
+              ) : (
+                <Users className="h-3.5 w-3.5" strokeWidth={1.8} />
+              )}
+              <span className="hidden sm:inline">
+                {isDuoConnected ? 'Duo · 2/2' : isDuoWaiting ? 'Waiting' : 'Duo'}
+              </span>
+            </button>
+          </HoverTip>
+        )}
+
         <HoverTip
           text={
             muted

@@ -1,0 +1,295 @@
+import type { CapturedShot, DuoSyncConfig } from '../types/booth';
+
+// Unambiguous uppercase alphanumeric alphabet (excludes 0/O, 1/I/L)
+const ROOM_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+export const ROOM_CODE_LENGTH = 6;
+export const DUO_PEER_PREFIX = 'koma-duo-';
+// 48 KB stays comfortably beneath cross-browser WebRTC SCTP message caps (64-256 KB)
+export const DUO_CHUNK_SIZE = 48 * 1024;
+
+export function generateRoomCode(): string {
+  const bytes = new Uint8Array(ROOM_CODE_LENGTH);
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < ROOM_CODE_LENGTH; i++) {
+      bytes[i] = Math.floor(Math.random() * 256);
+    }
+  }
+  let out = '';
+  for (let i = 0; i < ROOM_CODE_LENGTH; i++) {
+    out += ROOM_ALPHABET[bytes[i] % ROOM_ALPHABET.length];
+  }
+  return out;
+}
+
+export function normalizeRoomCode(raw: string): string {
+  return raw
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '')
+    .slice(0, ROOM_CODE_LENGTH);
+}
+
+export function isValidRoomCode(raw: string): boolean {
+  const clean = normalizeRoomCode(raw);
+  if (clean.length !== ROOM_CODE_LENGTH) return false;
+  for (let i = 0; i < clean.length; i++) {
+    if (!ROOM_ALPHABET.includes(clean[i])) return false;
+  }
+  return true;
+}
+
+export function formatRoomCode(raw: string): string {
+  const clean = normalizeRoomCode(raw);
+  if (clean.length <= 3) return clean;
+  return `${clean.slice(0, 3)}-${clean.slice(3)}`;
+}
+
+export function roomCodeToPeerId(code: string): string {
+  return `${DUO_PEER_PREFIX}${normalizeRoomCode(code).toLowerCase()}`;
+}
+
+export function parseRoomCodeFromUrl(search: string): string | null {
+  try {
+    const params = new URLSearchParams(search);
+    const candidate = params.get('room');
+    if (!candidate) return null;
+    const normalized = normalizeRoomCode(candidate);
+    return isValidRoomCode(normalized) ? normalized : null;
+  } catch {
+    return null;
+  }
+}
+
+export function buildInviteUrl(
+  code: string,
+  origin: string,
+  pathname = '/',
+): string {
+  const clean = normalizeRoomCode(code);
+  const cleanPath = pathname.startsWith('/') ? pathname : `/${pathname}`;
+  return `${origin.replace(/\/$/, '')}${cleanPath}?room=${encodeURIComponent(clean)}`;
+}
+
+export type DuoMessage =
+  | { type: 'SYNC_CONFIG'; config: DuoSyncConfig }
+  | {
+      type: 'COUNTDOWN_TICK';
+      slotIndex: number;
+      secondsLeft: number | null;
+      totalSlots: number;
+    }
+  | { type: 'SHUTTER_FLASH'; slotIndex: number }
+  | {
+      type: 'SHOT_START';
+      transferId: string;
+      slotIndex: number;
+      shotId: string;
+      capturedAt: number;
+      burstCount: number;
+    }
+  | {
+      type: 'SHOT_PART_CHUNK';
+      transferId: string;
+      partKind: 'still' | 'burst';
+      partIndex: number;
+      mimeType: string;
+      chunkIndex: number;
+      totalChunks: number;
+      data: ArrayBuffer | Uint8Array;
+    }
+  | { type: 'CLEAR_SHOTS' }
+  | { type: 'ENTER_PRINT' }
+  | { type: 'LEAVE' };
+
+export function isDuoMessage(value: unknown): value is DuoMessage {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'type' in value &&
+    typeof (value as { type: unknown }).type === 'string'
+  );
+}
+
+/**
+ * Slices a Blob into fixed-size Uint8Array chunks suitable for reliable WebRTC DataChannels.
+ */
+export async function chunkBlob(
+  blob: Blob,
+  chunkSize = DUO_CHUNK_SIZE,
+): Promise<Uint8Array[]> {
+  const buffer = await blob.arrayBuffer();
+  const bytes = new Uint8Array(buffer);
+  if (bytes.byteLength === 0) {
+    return [new Uint8Array(0)];
+  }
+  const chunks: Uint8Array[] = [];
+  for (let offset = 0; offset < bytes.byteLength; offset += chunkSize) {
+    chunks.push(bytes.slice(offset, Math.min(bytes.byteLength, offset + chunkSize)));
+  }
+  return chunks;
+}
+
+function toUint8Array(data: ArrayBuffer | Uint8Array): Uint8Array {
+  if (data instanceof Uint8Array) return data;
+  if (data instanceof ArrayBuffer) return new Uint8Array(data);
+  if (ArrayBuffer.isView(data)) {
+    const view = data as ArrayBufferView;
+    return new Uint8Array(view.buffer, view.byteOffset, view.byteLength);
+  }
+  return new Uint8Array(0);
+}
+
+interface PendingPart {
+  mimeType: string;
+  totalChunks: number;
+  receivedCount: number;
+  chunks: (Uint8Array | null)[];
+  completedBlob: Blob | null;
+}
+
+interface PendingTransfer {
+  slotIndex: number;
+  shotId: string;
+  capturedAt: number;
+  burstCount: number;
+  stillPart: PendingPart | null;
+  burstParts: (PendingPart | null)[];
+  completedParts: number;
+  totalParts: number;
+}
+
+export interface ReassembledShotEvent {
+  slotIndex: number;
+  shot: CapturedShot;
+}
+
+export interface TransferProgressInfo {
+  slotIndex: number;
+  completedParts: number;
+  totalParts: number;
+}
+
+/**
+ * Stateful reassembler for chunked Duo shots (still + rolling 1.5s burst frames)
+ * arriving over a WebRTC DataChannel.
+ */
+export class ShotChunkReassembler {
+  private readonly transfers = new Map<string, PendingTransfer>();
+
+  start(msg: Extract<DuoMessage, { type: 'SHOT_START' }>): TransferProgressInfo {
+    const totalParts = 1 + Math.max(0, msg.burstCount);
+    this.transfers.set(msg.transferId, {
+      slotIndex: msg.slotIndex,
+      shotId: msg.shotId,
+      capturedAt: msg.capturedAt,
+      burstCount: Math.max(0, msg.burstCount),
+      stillPart: null,
+      burstParts: Array.from({ length: Math.max(0, msg.burstCount) }, () => null),
+      completedParts: 0,
+      totalParts,
+    });
+    return {
+      slotIndex: msg.slotIndex,
+      completedParts: 0,
+      totalParts,
+    };
+  }
+
+  pushChunk(
+    msg: Extract<DuoMessage, { type: 'SHOT_PART_CHUNK' }>,
+  ): { progress: TransferProgressInfo; completed: ReassembledShotEvent | null } | null {
+    const transfer = this.transfers.get(msg.transferId);
+    if (!transfer) return null;
+
+    const totalChunks = Math.max(1, msg.totalChunks);
+    if (msg.chunkIndex < 0 || msg.chunkIndex >= totalChunks) return null;
+
+    let part: PendingPart | null = null;
+    if (msg.partKind === 'still') {
+      if (!transfer.stillPart) {
+        transfer.stillPart = {
+          mimeType: msg.mimeType || 'image/jpeg',
+          totalChunks,
+          receivedCount: 0,
+          chunks: Array.from({ length: totalChunks }, () => null),
+          completedBlob: null,
+        };
+      }
+      part = transfer.stillPart;
+    } else {
+      if (msg.partIndex < 0 || msg.partIndex >= transfer.burstCount) return null;
+      if (!transfer.burstParts[msg.partIndex]) {
+        transfer.burstParts[msg.partIndex] = {
+          mimeType: msg.mimeType || 'image/jpeg',
+          totalChunks,
+          receivedCount: 0,
+          chunks: Array.from({ length: totalChunks }, () => null),
+          completedBlob: null,
+        };
+      }
+      part = transfer.burstParts[msg.partIndex];
+    }
+
+    if (!part) return null;
+
+    if (part.chunks[msg.chunkIndex] === null) {
+      part.chunks[msg.chunkIndex] = toUint8Array(msg.data);
+      part.receivedCount += 1;
+    }
+
+    if (part.completedBlob === null && part.receivedCount >= part.totalChunks) {
+      const blobParts = part.chunks.map((chunk) => {
+        const bytes = chunk ?? new Uint8Array(0);
+        const copy = new Uint8Array(bytes.byteLength);
+        copy.set(bytes);
+        return copy.buffer;
+      });
+      part.completedBlob = new Blob(blobParts, {
+        type: part.mimeType || 'image/jpeg',
+      });
+      transfer.completedParts += 1;
+    }
+
+    const progress: TransferProgressInfo = {
+      slotIndex: transfer.slotIndex,
+      completedParts: transfer.completedParts,
+      totalParts: transfer.totalParts,
+    };
+
+    const allBurstReady = transfer.burstParts.every(
+      (p) => p !== null && p.completedBlob !== null,
+    );
+    if (transfer.stillPart?.completedBlob && allBurstReady) {
+      const stillBlob = transfer.stillPart.completedBlob;
+      const burstBlobs = transfer.burstParts
+        .map((p) => p?.completedBlob)
+        .filter((b): b is Blob => b !== null && b !== undefined);
+
+      const shot: CapturedShot = {
+        id: transfer.shotId,
+        stillBlob,
+        stillUrl:
+          typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function'
+            ? URL.createObjectURL(stillBlob)
+            : '',
+        burstBlobs,
+        capturedAt: transfer.capturedAt,
+        source: 'camera',
+      };
+
+      const slotIndex = transfer.slotIndex;
+      this.transfers.delete(msg.transferId);
+      return {
+        progress,
+        completed: { slotIndex, shot },
+      };
+    }
+
+    return { progress, completed: null };
+  }
+
+  clear(): void {
+    this.transfers.clear();
+  }
+}

@@ -383,8 +383,8 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
   },
   {
     number: '02',
-    title: 'Camera Access, Uploads & Face Tracking',
-    body: 'When you allow camera access, your browser MediaDevices (getUserMedia) stream is used solely to display the live viewfinder preview and capture frames into temporary in-memory HTML5 Canvas buffers. If you enable a live Face AR Filter, on-device face landmark tracking (MediaPipe FaceLandmarker) runs locally in WebAssembly/WebGL on your device—no biometric data or video frames ever leave your browser. Leaving the camera view immediately stops all camera tracks, and refreshing or closing your tab clears temporary session images from memory. Images added via Upload Photos follow the exact same local-only workflow.',
+    title: 'Camera Access, Duo Booth & Face Tracking',
+    body: 'When you allow camera access, your browser MediaDevices (getUserMedia) stream is used solely to display the live viewfinder preview and capture frames into temporary in-memory HTML5 Canvas buffers. If you start or join a Duo Booth session with an invite code, video and captured frames travel directly peer-to-peer between the two invited browsers over encrypted WebRTC—neither your live video nor your finished photos are ever stored on our servers. If you enable a live Face AR Filter, on-device face landmark tracking (MediaPipe FaceLandmarker) runs locally in WebAssembly/WebGL on your device. Leaving the camera view immediately stops all camera tracks, and refreshing or closing your tab clears temporary session images from memory. Images added via Upload Photos follow the exact same local-only workflow.',
   },
   {
     number: '03',

@@ -172,6 +172,30 @@ export type CameraStatus =
 
 export type FacingMode = 'user' | 'environment';
 
+export type DuoRole = 'solo' | 'host' | 'guest';
+
+export type DuoSplitMode = 'side-by-side' | 'top-bottom';
+
+export type DuoConnectionStatus =
+  | 'idle'
+  | 'creating'
+  | 'waiting'
+  | 'connecting'
+  | 'connected'
+  | 'disconnected'
+  | 'error';
+
+export interface DuoSyncConfig {
+  layoutId: LayoutId;
+  finishId: PaperFinishId;
+  filterId: FilterId;
+  timerMode: TimerMode;
+  liveBurstEnabled: boolean;
+  splitMode: DuoSplitMode;
+  swapSides: boolean;
+  step: AppState;
+}
+
 export interface CapturedShot {
   id: string;
   /** High-res cropped still image (unfiltered base so filters can be switched non-destructively) */
