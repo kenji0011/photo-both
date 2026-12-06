@@ -1905,8 +1905,14 @@ export function CaptureBooth({
                       }
                       className="tactile-btn inline-flex h-[42px] w-[42px] flex-shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#181715]/12 bg-[#F4F1EA] text-xs font-medium text-[#181715] cursor-pointer disabled:opacity-40 min-[400px]:w-auto min-[400px]:px-3"
                     >
-                      <Upload className="h-3.5 w-3.5 flex-shrink-0" strokeWidth={1.75} />
-                      <span className="hidden min-[400px]:inline">Upload</span>
+                      {isUploading ? (
+                        <Loader2 className="h-3.5 w-3.5 flex-shrink-0 animate-spin" strokeWidth={1.75} />
+                      ) : (
+                        <Upload className="h-3.5 w-3.5 flex-shrink-0" strokeWidth={1.75} />
+                      )}
+                      <span className="hidden min-[400px]:inline">
+                        {isUploading ? 'Loading…' : 'Upload'}
+                      </span>
                     </button>
                   </div>
                 ) : (
@@ -1916,8 +1922,12 @@ export function CaptureBooth({
                     disabled={isCapturing || isUploading}
                     className="tactile-btn inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-[#181715]/12 bg-[#F4F1EA] px-3.5 text-xs font-medium text-[#181715] cursor-pointer disabled:opacity-40"
                   >
-                    <Upload className="h-3.5 w-3.5" strokeWidth={1.75} />
-                    <span>Upload</span>
+                    {isUploading ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.75} />
+                    ) : (
+                      <Upload className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    )}
+                    <span>{isUploading ? 'Loading…' : 'Upload'}</span>
                   </button>
                 )}
               </div>
@@ -2133,7 +2143,7 @@ export function CaptureBooth({
                 {isWaitingForFriendTurn
                   ? 'Waiting for your friend to snap'
                   : isDuoConnected && isMyDuoTurn && !isComplete
-                    ? `Your turn · Frame 0${activeTargetSlot + 1}`
+                    ? `Your turn — Frame 0${activeTargetSlot + 1}`
                     : targetedRetakeIdx !== null
                       ? `Retaking shot ${targetedRetakeIdx + 1}`
                       : isCapturing
@@ -2145,8 +2155,8 @@ export function CaptureBooth({
         </section>
 
         {/* RIGHT COLUMN (Desktop 32%): Live Photocard Contact Sheet in Chosen Paper Theme */}
-        <aside className="hidden w-[32%] flex-col border-l border-[#D6D0C4] bg-[#EAE5DA] lg:flex lg:min-h-0">
-          <div className="flex items-center justify-between gap-2 border-b border-[#D6D0C4] px-5 py-3">
+        <aside className="hidden w-[32%] flex-col border-l border-[#181715]/10 bg-[#EAE5DA] lg:flex lg:min-h-0">
+          <div className="flex items-center justify-between gap-2 border-b border-[#181715]/10 px-5 py-3">
             <h2 className="text-sm font-medium text-[#181715]">
               Your photocard
             </h2>
@@ -2155,9 +2165,9 @@ export function CaptureBooth({
                 <button
                   type="button"
                   onClick={() => setSwapSourceIdx(null)}
-                  className="rounded-full border border-[#D9381E]/40 bg-[#D9381E]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#B52D18] cursor-pointer"
+                  className="tactile-btn rounded-full border border-[#D9381E]/40 bg-[#D9381E]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#B52D18] cursor-pointer"
                 >
-                  Click target slot · Cancel
+                  Cancel swap
                 </button>
               ) : filledCount > 0 && !isDuoGuest ? (
                 <button
@@ -2168,9 +2178,9 @@ export function CaptureBooth({
                     onClearAllShots();
                   }}
                   disabled={isCapturing}
-                  className="inline-flex items-center gap-1 rounded-full border border-[#D6D0C4] bg-[#F4F1EA] px-2.5 py-0.5 text-[11px] font-medium text-[#57534C] transition-colors hover:border-[#D9381E]/50 hover:text-[#B52D18] cursor-pointer disabled:opacity-40"
+                  className="tactile-btn inline-flex items-center gap-1 rounded-full border border-[#181715]/12 bg-[#F4F1EA] px-2.5 py-0.5 text-[11px] font-medium text-[#57534C] hover:border-[#D9381E]/45 hover:text-[#B52D18] cursor-pointer disabled:opacity-40"
                 >
-                  <RotateCcw className="h-3 w-3" />
+                  <RotateCcw className="h-3 w-3" strokeWidth={1.75} />
                   <span>Clear shots</span>
                 </button>
               ) : null}
@@ -2400,39 +2410,51 @@ export function CaptureBooth({
               </div>
             </div>
 
-            {!isDuoGuest && (
-              <div className="mt-4 flex flex-col items-center gap-2 text-center">
-                {filledCount === 0 && (
-                  <p className="text-xs text-[#57534C]">
-                    Press the shutter or load existing photos
-                  </p>
-                )}
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={isCapturing || isUploading}
-                  className="tactile-btn inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[#181715]/14 bg-[#F4F1EA] px-4 text-xs font-medium text-[#181715] hover:border-[#181715]/50 cursor-pointer disabled:opacity-40"
-                >
-                  <Upload className="h-3.5 w-3.5" strokeWidth={1.75} />
-                  <span>
-                    {targetedRetakeIdx !== null
-                      ? `Upload for slot 0${targetedRetakeIdx + 1}`
-                      : filledCount > 0 && !isComplete
-                        ? 'Upload more photos'
-                        : 'Upload photos'}
-                  </span>
-                </button>
-              </div>
-            )}
-
             {filledCount >= 2 && onSwapSlots && swapSourceIdx === null && (
-              <p className="mt-2.5 text-center text-[11px] text-[#57534C]">
+              <p className="mt-3 text-center text-[11px] text-[#57534C]">
                 Drag any frame to reorder
               </p>
             )}
           </div>
 
-          <div className="flex items-center border-t border-[#D6D0C4] bg-[#F4F1EA] p-4">
+          <div className="flex items-center gap-2 border-t border-[#181715]/10 bg-[#F4F1EA] p-4">
+            {!isDuoGuest && (
+              <HoverTip
+                text={
+                  targetedRetakeIdx !== null
+                    ? `Upload a photo to replace slot 0${targetedRetakeIdx + 1}`
+                    : filledCount > 0 && !isComplete
+                      ? 'Upload more photos from your device'
+                      : 'Upload existing photos from your device'
+                }
+                className="flex-shrink-0"
+              >
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={isCapturing || isUploading}
+                  aria-label={
+                    targetedRetakeIdx !== null
+                      ? `Upload photo for slot ${targetedRetakeIdx + 1}`
+                      : 'Upload photos from device'
+                  }
+                  className="tactile-btn inline-flex h-11 flex-shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-[#181715]/14 bg-[#EAE5DA] px-4 text-xs font-medium text-[#181715] hover:border-[#181715]/45 hover:bg-[#E2DCD0] cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  {isUploading ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.75} />
+                  ) : (
+                    <Upload className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  )}
+                  <span>
+                    {isUploading
+                      ? 'Loading…'
+                      : targetedRetakeIdx !== null
+                        ? `Upload 0${targetedRetakeIdx + 1}`
+                        : 'Upload'}
+                  </span>
+                </button>
+              </HoverTip>
+            )}
             <button
               type="button"
               onClick={() => {
@@ -2440,9 +2462,9 @@ export function CaptureBooth({
                 onProceedToDispenser();
               }}
               disabled={!isComplete || isCapturing}
-              className="group tactile-btn flex h-11 flex-1 items-center justify-center gap-2 rounded-full border border-[#181715] bg-[#181715] px-6 text-sm font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer disabled:cursor-not-allowed disabled:opacity-35"
+              className="group tactile-btn flex h-11 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-[#181715] bg-[#181715] px-4 text-sm font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer disabled:cursor-not-allowed disabled:opacity-35"
             >
-              <Printer className="h-4 w-4" strokeWidth={1.75} />
+              <Printer className="h-4 w-4 flex-shrink-0" strokeWidth={1.75} />
               <span>Continue to print</span>
             </button>
           </div>
