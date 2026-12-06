@@ -2232,7 +2232,11 @@ export function CaptureBooth({
                           </div>
                           {swapSourceIdx === null && (
                             <div
-                              className={`absolute inset-0 flex items-center justify-center gap-2 bg-[#161513]/70 text-xs font-medium text-[#F4F1EA] transition-opacity ${
+                              className={`absolute inset-0 flex items-center justify-center bg-[#161513]/72 p-1.5 text-xs font-medium text-[#F4F1EA] transition-opacity ${
+                                isTwoColGrid
+                                  ? 'flex-col gap-1.5'
+                                  : 'flex-row flex-wrap gap-2'
+                              } ${
                                 isTargeted
                                   ? 'opacity-100'
                                   : 'opacity-0 group-hover:opacity-100 focus-within:opacity-100'
@@ -2245,9 +2249,11 @@ export function CaptureBooth({
                                   handleSelectRetakeSlot(slot.index);
                                 }}
                                 disabled={isCapturing}
-                                className="inline-flex items-center gap-1 rounded-full border border-[#F4F1EA]/40 bg-[#161513]/85 px-2.5 py-1 text-[11px] font-medium text-[#F4F1EA] hover:border-[#F4F1EA] cursor-pointer disabled:pointer-events-none"
+                                className={`inline-flex items-center justify-center gap-1 rounded-full border border-[#F4F1EA]/40 bg-[#161513]/90 px-2.5 py-1 text-[11px] font-medium text-[#F4F1EA] transition-[transform,colors] duration-150 hover:border-[#F4F1EA] active:scale-[0.97] cursor-pointer disabled:pointer-events-none ${
+                                  isTwoColGrid ? 'min-w-[76px]' : ''
+                                }`}
                               >
-                                <RotateCcw className="h-3 w-3" />
+                                <RotateCcw className="h-3 w-3 flex-shrink-0" strokeWidth={1.75} />
                                 <span>{isTargeted ? 'Snap' : 'Retake'}</span>
                               </button>
                               {onSwapSlots && layout.slotCount > 1 && (
@@ -2258,17 +2264,19 @@ export function CaptureBooth({
                                     handleTapSlotForSwap(slot.index);
                                   }}
                                   disabled={isCapturing}
-                                  className="inline-flex items-center gap-1 rounded-full border border-[#F4F1EA]/40 bg-[#161513]/85 px-2.5 py-1 text-[11px] font-medium text-[#F4F1EA] hover:border-[#F4F1EA] cursor-pointer disabled:pointer-events-none"
+                                  className={`inline-flex items-center justify-center gap-1 rounded-full border border-[#F4F1EA]/40 bg-[#161513]/90 px-2.5 py-1 text-[11px] font-medium text-[#F4F1EA] transition-[transform,colors] duration-150 hover:border-[#F4F1EA] active:scale-[0.97] cursor-pointer disabled:pointer-events-none ${
+                                    isTwoColGrid ? 'min-w-[76px]' : ''
+                                  }`}
                                 >
-                                  <ArrowLeftRight className="h-3 w-3" />
+                                  <ArrowLeftRight className="h-3 w-3 flex-shrink-0" strokeWidth={1.75} />
                                   <span>Move</span>
                                 </button>
                               )}
                             </div>
                           )}
                           {isSwapOrigin && (
-                            <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-[#D9381E]/75 text-xs font-medium text-[#FAF9F6]">
-                              Moving… pick slot
+                            <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-[#D9381E]/80 px-2 text-center text-[11px] leading-tight font-medium text-[#FAF9F6]">
+                              Pick target slot
                             </div>
                           )}
                         </>
