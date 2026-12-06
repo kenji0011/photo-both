@@ -1250,7 +1250,7 @@ export function CaptureBooth({
 
                       {!remoteVideoReady && (
                         <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 p-2 text-center">
-                          <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
+                          <span className="h-2 w-2 animate-pulse rounded-full bg-[#6FA46B]" />
                           <span className="text-[10px] font-medium text-[#C4BEB4]">
                             Waiting for friend…
                           </span>
@@ -1301,7 +1301,7 @@ export function CaptureBooth({
                         <span
                           className={`h-2 w-2 animate-pulse rounded-full ${
                             turnAlertBanner.kind === 'friend'
-                              ? 'bg-emerald-400'
+                              ? 'bg-[#6FA46B]'
                               : 'bg-[#D9381E]'
                           }`}
                         />
@@ -1603,7 +1603,7 @@ export function CaptureBooth({
           </div>
 
           {uploadError && (
-            <p className="border-t border-[#D9381E]/30 bg-[#D9381E]/10 px-4 py-1.5 text-center text-xs font-medium text-[#B8251E]">
+            <p className="border-t border-[#D9381E]/30 bg-[#D9381E]/10 px-4 py-1.5 text-center text-xs font-medium text-[#B52D18]">
               {uploadError}
             </p>
           )}
@@ -1712,7 +1712,7 @@ export function CaptureBooth({
                       playToggleClick(muted);
                       setSwapSourceIdx(null);
                     }}
-                    className="rounded-full border border-[#D9381E]/40 bg-[#D9381E]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#B8251E] cursor-pointer"
+                    className="rounded-full border border-[#D9381E]/40 bg-[#D9381E]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#B52D18] cursor-pointer"
                   >
                     Tap slot · Cancel
                   </button>
@@ -1723,7 +1723,7 @@ export function CaptureBooth({
                       playToggleClick(muted);
                       setTargetedRetakeIdx(null);
                     }}
-                    className="rounded-full border border-[#D9381E]/40 bg-[#D9381E]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#B8251E] cursor-pointer"
+                    className="rounded-full border border-[#D9381E]/40 bg-[#D9381E]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#B52D18] cursor-pointer"
                   >
                     Cancel
                   </button>
@@ -1866,7 +1866,7 @@ export function CaptureBooth({
               <div className="justify-self-start">
                 {isDuoGuest ? (
                   <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#57534C]">
-                    <span className="h-2 w-2 rounded-full bg-emerald-600" />
+                    <span className="h-2 w-2 rounded-full bg-[#3E6E3B]" />
                     <span>Live</span>
                   </span>
                 ) : filledCount > 0 ? (
@@ -1881,7 +1881,7 @@ export function CaptureBooth({
                     className="tactile-btn inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-[#D6D0C4] bg-[#F4F1EA] px-3.5 text-xs font-medium text-[#181715] cursor-pointer disabled:opacity-40"
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
-                    <span>Reset</span>
+                    <span>Clear</span>
                   </button>
                 ) : (
                   <button
@@ -1899,7 +1899,7 @@ export function CaptureBooth({
               <div className="justify-self-center">
                 {isWaitingForFriendTurn ? (
                   <div className="inline-flex min-h-[42px] items-center gap-2 rounded-full border border-[#D6D0C4] bg-[#F4F1EA] px-4 text-xs font-medium text-[#181715]">
-                    <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-600" />
+                    <span className="h-2 w-2 animate-pulse rounded-full bg-[#3E6E3B]" />
                     <span>
                       {duo?.transferProgress
                         ? `Receiving shot ${duo.transferProgress.slotIndex + 1}…`
@@ -2060,7 +2060,7 @@ export function CaptureBooth({
               <div className="justify-self-center">
                 {isWaitingForFriendTurn ? (
                   <div className="inline-flex min-h-[42px] items-center gap-2 rounded-full border border-[#D6D0C4] bg-[#F4F1EA] px-4 text-xs font-medium text-[#181715]">
-                    <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-600" />
+                    <span className="h-2 w-2 animate-pulse rounded-full bg-[#3E6E3B]" />
                     <span>
                       {duo?.transferProgress
                         ? `Receiving shot ${duo.transferProgress.slotIndex + 1}…`
@@ -2098,23 +2098,33 @@ export function CaptureBooth({
 
         {/* RIGHT COLUMN (Desktop 32%): Live Photocard Contact Sheet in Chosen Paper Theme */}
         <aside className="hidden w-[32%] flex-col border-l border-[#D6D0C4] bg-[#EAE5DA] lg:flex lg:min-h-0">
-          <div className="flex items-center justify-between border-b border-[#D6D0C4] px-5 py-3">
+          <div className="flex items-center justify-between gap-2 border-b border-[#D6D0C4] px-5 py-3">
             <h2 className="text-sm font-medium text-[#181715]">
-              Your Photocard
+              Your photocard
             </h2>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2.5">
               {swapSourceIdx !== null ? (
                 <button
                   type="button"
                   onClick={() => setSwapSourceIdx(null)}
-                  className="rounded-full border border-[#D9381E]/40 bg-[#D9381E]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#B8251E] cursor-pointer"
+                  className="rounded-full border border-[#D9381E]/40 bg-[#D9381E]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#B52D18] cursor-pointer"
                 >
                   Click target slot · Cancel
                 </button>
-              ) : filledCount >= 2 && onSwapSlots ? (
-                <span className="text-[11px] text-[#57534C]">
-                  Drag to reorder
-                </span>
+              ) : filledCount > 0 && !isDuoGuest ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    stopCaptureSequence();
+                    setTargetedRetakeIdx(null);
+                    onClearAllShots();
+                  }}
+                  disabled={isCapturing}
+                  className="inline-flex items-center gap-1 rounded-full border border-[#D6D0C4] bg-[#F4F1EA] px-2.5 py-0.5 text-[11px] font-medium text-[#57534C] transition-colors hover:border-[#D9381E]/50 hover:text-[#B52D18] cursor-pointer disabled:opacity-40"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  <span>Clear shots</span>
+                </button>
               ) : null}
               <span className="font-mono text-xs text-[#57534C] tabular-nums">
                 {filledCount} / {layout.slotCount}
@@ -2122,7 +2132,7 @@ export function CaptureBooth({
             </div>
           </div>
 
-          <div className="flex flex-1 items-start justify-center overflow-y-auto p-5 koma-scroll">
+          <div className="flex flex-1 flex-col items-center justify-start overflow-y-auto p-5 koma-scroll">
             {/* Styled Physical Photocard Preview Filling Live */}
             <div
               className="strip-paper-lift w-full max-w-[260px] rounded-[2px] p-3.5 pb-5"
@@ -2315,25 +2325,32 @@ export function CaptureBooth({
                 </p>
               </div>
             </div>
-          </div>
 
-          <div className="flex items-center gap-2 border-t border-[#D6D0C4] bg-[#F4F1EA] p-4">
-            {filledCount > 0 && (
-              <button
-                type="button"
-                onClick={() => {
-                  stopCaptureSequence();
-                  setTargetedRetakeIdx(null);
-                  onClearAllShots();
-                }}
-                disabled={isCapturing}
-                className="inline-flex h-11 items-center justify-center gap-1.5 rounded-full border border-[#D6D0C4] bg-[#EAE5DA] px-4 text-xs font-medium text-[#181715] transition-colors hover:border-[#181715] cursor-pointer disabled:opacity-40"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-                <span>Reset</span>
-              </button>
+            {filledCount === 0 && !isDuoGuest && (
+              <div className="mt-4 flex flex-col items-center gap-2 text-center">
+                <p className="text-xs text-[#57534C]">
+                  Press the shutter or load existing photos
+                </p>
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={isCapturing || isUploading}
+                  className="tactile-btn inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-[#D6D0C4] bg-[#F4F1EA] px-4 text-xs font-medium text-[#181715] hover:border-[#181715] cursor-pointer disabled:opacity-40"
+                >
+                  <Upload className="h-3.5 w-3.5" />
+                  <span>Upload photos</span>
+                </button>
+              </div>
             )}
 
+            {filledCount >= 2 && onSwapSlots && swapSourceIdx === null && (
+              <p className="mt-3 text-center font-mono text-[10px] uppercase tracking-[0.12em] text-[#57534C]">
+                Drag any frame to reorder
+              </p>
+            )}
+          </div>
+
+          <div className="flex items-center border-t border-[#D6D0C4] bg-[#F4F1EA] p-4">
             <button
               type="button"
               onClick={() => {
@@ -2341,10 +2358,10 @@ export function CaptureBooth({
                 onProceedToDispenser();
               }}
               disabled={!isComplete || isCapturing}
-              className="group tactile-btn flex h-11 flex-1 items-center justify-center gap-2 rounded-full border border-[#181715] bg-[#181715] px-5 text-sm font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer disabled:cursor-not-allowed disabled:opacity-35"
+              className="group tactile-btn flex h-11 flex-1 items-center justify-center gap-2 rounded-full border border-[#181715] bg-[#181715] px-6 text-sm font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer disabled:cursor-not-allowed disabled:opacity-35"
             >
               <Printer className="h-4 w-4" strokeWidth={1.75} />
-              <span>Continue to Print</span>
+              <span>Continue to print</span>
             </button>
           </div>
         </aside>

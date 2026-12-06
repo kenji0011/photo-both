@@ -151,7 +151,7 @@ export function StudioHeader({
               }`}
             >
               {isDuoConnected ? (
-                <span className="h-2 w-2 rounded-full bg-emerald-400" />
+                <span className="h-2 w-2 rounded-full bg-[#6FA46B]" />
               ) : isDuoWaiting ? (
                 <span className="h-2 w-2 animate-pulse rounded-full bg-amber-500" />
               ) : (

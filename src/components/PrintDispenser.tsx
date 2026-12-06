@@ -1755,8 +1755,19 @@ export function PrintDispenser({
 
   const renderDetailsAndStamps = () => (
     <div className="space-y-3">
-      {/* Caption Pill Input + Quick One-Tap Memory Chips */}
+      {/* Caption Pill Input with Explicit Label + Quick One-Tap Memory Chips */}
       <div className="space-y-1.5">
+        <div className="flex items-baseline justify-between px-1">
+          <label
+            htmlFor="koma-caption-input"
+            className="text-xs font-medium text-[#181715]"
+          >
+            Footer note
+          </label>
+          <span className="font-mono text-[10px] text-[#57534C]/80 tabular-nums">
+            {options.caption.length}/28
+          </span>
+        </div>
         <div className="flex items-center gap-2 rounded-full border border-[#D6D0C4] bg-[#FAF9F6] px-3.5 py-2 transition-colors focus-within:border-[#181715]">
           <PenLine className="h-3.5 w-3.5 flex-shrink-0 text-[#57534C]" />
           <input
@@ -1765,9 +1776,8 @@ export function PrintDispenser({
             maxLength={28}
             value={options.caption}
             onChange={(e) => onChangeOptions({ caption: e.target.value })}
-            placeholder="Add footer note (e.g. NAGCARLAN · 2026)"
-            aria-label="Footer note"
-            className="min-w-0 flex-1 bg-transparent text-xs text-[#181715] placeholder:text-[#57534C]/65 focus:outline-none sm:text-sm"
+            placeholder="e.g. NAGCARLAN · 2026"
+            className="min-w-0 flex-1 bg-transparent text-xs text-[#181715] placeholder:text-[#57534C]/60 focus:outline-none sm:text-sm"
           />
           {options.caption.length > 0 && (
             <button
@@ -1782,9 +1792,6 @@ export function PrintDispenser({
               <X className="h-3 w-3" />
             </button>
           )}
-          <span className="flex-shrink-0 font-mono text-[10px] text-[#57534C]/75 tabular-nums">
-            {options.caption.length}/28
-          </span>
         </div>
 
         <div className="flex items-center gap-1 overflow-x-auto pb-0.5 koma-scroll">
@@ -2176,15 +2183,15 @@ export function PrintDispenser({
       {(exportNotice || exportError) && (
         <p
           className={`text-xs font-medium ${
-            exportError ? 'text-[#B8251E]' : 'text-[#57534C]'
+            exportError ? 'text-[#B52D18]' : 'text-[#57534C]'
           }`}
         >
           {exportError ?? exportNotice}
         </p>
       )}
 
-      {/* Clean Session Footer Bar */}
-      <div className="flex items-center justify-between gap-2 border-t border-[#D6D0C4]/80 pt-2.5">
+      {/* Clean Session Footer Bar (visually separated from primary Save/Export actions) */}
+      <div className="mt-1 flex items-center justify-between gap-2 border-t border-[#D6D0C4]/80 pt-3.5">
         <span className="truncate font-mono text-[10px] uppercase tracking-[0.12em] text-[#57534C]">
           {layout.shortLabel} · {PAPER_FINISHES[options.finish].shortLabel}
         </span>
@@ -2195,10 +2202,10 @@ export function PrintDispenser({
             onStartNewSession();
           }}
           disabled={activeExport !== null}
-          className="inline-flex flex-shrink-0 items-center gap-1.5 rounded-full border border-[#D6D0C4] bg-[#F4F1EA] px-3 py-1.5 text-xs font-medium text-[#181715] transition-all duration-150 hover:border-[#181715] active:scale-[0.98] cursor-pointer disabled:opacity-40"
+          className="inline-flex flex-shrink-0 items-center gap-1.5 rounded-full border border-[#D6D0C4] bg-[#F4F1EA] px-3.5 py-1.5 text-xs font-medium text-[#181715] transition-all duration-150 hover:border-[#181715] active:scale-[0.98] cursor-pointer disabled:opacity-40"
         >
           <RotateCcw className="h-3.5 w-3.5" />
-          <span>New Session</span>
+          <span>Start new session</span>
         </button>
       </div>
     </div>

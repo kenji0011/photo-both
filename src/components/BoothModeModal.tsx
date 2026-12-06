@@ -42,7 +42,7 @@ export function BoothModeModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="animate-panel-swap w-full max-w-[520px] overflow-hidden rounded-[22px] border border-[#181715] bg-[#F4F1EA] text-[#181715]">
+      <div className="animate-panel-swap w-full max-w-[520px] overflow-hidden rounded-[22px] border border-[#181715] bg-[#F4F1EA] text-[#181715] shadow-[0_4px_12px_rgba(22,21,19,0.16),0_28px_60px_-16px_rgba(22,21,19,0.42)]">
         <div className="flex items-start justify-between gap-3 border-b border-[#D6D0C4] px-5 pt-5 pb-4">
           <div>
             <p className="mb-1 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-[#57534C]">

@@ -82,7 +82,7 @@ export function KioskEntrance({
         }`}
       >
         <div className="pointer-events-auto relative mx-auto w-full max-w-4xl">
-          <div className="grid h-13 w-full grid-cols-[1fr_auto] items-center gap-3 rounded-full border border-[#D6D0C4] bg-[#F4F1EA]/92 px-4 shadow-[0_10px_28px_-14px_rgba(24,23,21,0.22)] backdrop-blur-md sm:h-14 sm:px-5 md:grid-cols-[1fr_auto_1fr]">
+          <div className="grid h-13 w-full grid-cols-[1fr_auto] items-center gap-3 rounded-full border border-[#D6D0C4] bg-[#F4F1EA]/92 px-4 shadow-[0_1px_2px_rgba(24,23,21,0.08),0_12px_28px_-12px_rgba(24,23,21,0.22)] backdrop-blur-md sm:h-14 sm:px-5 md:grid-cols-[1fr_auto_1fr]">
             {/* Left: Brand Wordmark (scrolls smoothly to top) */}
             <div className="justify-self-start pl-1">
               <button
@@ -130,7 +130,7 @@ export function KioskEntrance({
                 className="tactile-btn inline-flex min-h-[34px] items-center gap-1.5 whitespace-nowrap rounded-full border border-[#181715] bg-[#181715] px-3.5 text-xs font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer sm:min-h-[36px] sm:px-4"
               >
                 <Camera className="h-3.5 w-3.5" strokeWidth={1.75} />
-                <span>Open Booth</span>
+                <span>Open booth</span>
               </button>
 
               <button
@@ -232,7 +232,7 @@ export function KioskEntrance({
 
       {/* Hero Section */}
       <section className="mx-auto flex w-full max-w-5xl flex-col items-center justify-between gap-10 px-5 py-10 sm:px-6 sm:py-16 lg:flex-row lg:gap-16 lg:px-8 lg:py-20">
-        <div className="flex max-w-lg flex-col items-center text-center lg:items-start lg:text-left">
+        <div className="flex w-full max-w-lg flex-col items-start text-left">
           <h1 className="animate-hero-rise font-editorial text-[62px] leading-[0.92] font-normal tracking-tight text-[#181715] sm:text-[78px] lg:text-[88px]">
             KOMA <span className="italic">Booth</span>
           </h1>
@@ -247,26 +247,26 @@ export function KioskEntrance({
           </p>
 
           <div
-            className="animate-hero-rise mt-7 flex w-full flex-row items-center justify-center gap-2.5 sm:mt-8 sm:w-auto sm:gap-3 lg:justify-start"
+            className="animate-hero-rise mt-7 flex w-full flex-wrap items-center justify-start gap-2.5 sm:mt-8 sm:w-auto sm:gap-3"
             style={{ animationDelay: '160ms' }}
           >
             <HoverTip text="Pick your photocard design and test it live with your camera">
               <button
                 type="button"
                 onClick={onEnter}
-                className="group tactile-btn inline-flex min-h-[48px] items-center justify-center gap-2 whitespace-nowrap rounded-full border border-[#181715] bg-[#181715] px-5 py-3 text-[13px] font-medium tracking-wide text-[#F4F1EA] hover:bg-[#262421] cursor-pointer sm:min-h-[50px] sm:gap-2.5 sm:px-7 sm:text-sm"
+                className="group tactile-btn inline-flex min-h-[52px] items-center justify-center gap-2 whitespace-nowrap rounded-full border border-[#181715] bg-[#181715] px-6 py-3.5 text-sm font-medium tracking-wide text-[#F4F1EA] hover:bg-[#262421] cursor-pointer sm:min-h-[56px] sm:gap-2.5 sm:px-8 sm:text-[15px]"
               >
                 <PolaroidIcon className="h-4 w-4 flex-shrink-0" />
-                <span>Choose Your Photocard</span>
+                <span>Choose your photocard</span>
               </button>
             </HoverTip>
 
             <HoverTip text="Learn about KOMA Booth's analog inspiration and how it works">
               <a
                 href="#story"
-                className="inline-flex min-h-[48px] items-center justify-center whitespace-nowrap rounded-full border border-[#D6D0C4] bg-[#EAE5DA] px-5 text-[13px] font-medium text-[#181715] transition-all duration-150 hover:border-[#181715] active:scale-[0.98] sm:min-h-[50px] sm:px-6 sm:text-sm"
+                className="inline-flex min-h-[52px] items-center justify-center whitespace-nowrap rounded-full border border-[#D6D0C4] bg-[#EAE5DA] px-6 text-sm font-medium text-[#181715] transition-all duration-150 hover:border-[#181715] active:scale-[0.98] sm:min-h-[56px] sm:px-7 sm:text-[15px]"
               >
-                Read Our Story
+                Read our story
               </a>
             </HoverTip>
           </div>
@@ -309,9 +309,9 @@ export function KioskEntrance({
               <button
                 type="button"
                 onClick={onEnter}
-                className="group tactile-btn inline-flex min-h-[46px] items-center justify-center gap-2 self-start rounded-full border border-[#181715] bg-[#181715] px-6 text-sm font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer sm:self-auto"
+                className="group tactile-btn inline-flex min-h-[48px] items-center justify-center gap-2 self-start rounded-full border border-[#181715] bg-[#181715] px-7 text-sm font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer sm:self-auto"
               >
-                <span>Step Inside</span>
+                <span>Step inside</span>
                 <ArrowRight
                   className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5"
                   strokeWidth={1.75}
@@ -350,7 +350,7 @@ export function KioskEntrance({
                     onEnter();
                   }
                 }}
-                className="group tactile-btn inline-flex min-h-[46px] items-center justify-center gap-2 self-start rounded-full border border-[#181715] bg-[#181715] px-6 text-sm font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer sm:self-auto"
+                className="group tactile-btn inline-flex min-h-[48px] items-center justify-center gap-2 self-start rounded-full border border-[#181715] bg-[#181715] px-7 text-sm font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer sm:self-auto"
               >
                 <Users className="h-4 w-4" strokeWidth={1.75} />
                 <span>Try Duo Booth</span>
@@ -432,7 +432,7 @@ export function KioskEntrance({
                       ))}
                     </div>
 
-                    <div className="mt-3 flex items-center justify-between border-t border-[#181715]/12 pt-2.5">
+                    <div className="mt-3 flex items-baseline justify-between border-t border-[#181715]/12 pt-2.5">
                       <span className="font-editorial text-lg italic leading-none text-[#181715]">
                         Koma Duo
                       </span>
