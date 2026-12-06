@@ -126,12 +126,10 @@ export function HeritageShowcase() {
   const [eraState, setEraState] = useState<{
     currentIdx: number;
     prevIdx: number | null;
-    dir: 1 | -1;
     seq: number;
   }>({
     currentIdx: INITIAL_SLOT,
     prevIdx: null,
-    dir: 1,
     seq: 0,
   });
   const [cursorStyle, setCursorStyle] = useState<'grab' | 'grabbing' | 'pointer'>('grab');
@@ -197,15 +195,12 @@ export function HeritageShowcase() {
       return;
     }
 
-    const dir: 1 | -1 =
-      nextVirtualSlot >= anim.lastReportedVirtualSlot ? 1 : -1;
     anim.lastReportedVirtualSlot = nextVirtualSlot;
     anim.lastReportedEraIdx = nextEraIdx;
 
     setEraState((prev) => ({
       currentIdx: nextEraIdx,
       prevIdx: prev.currentIdx,
-      dir,
       seq: prev.seq + 1,
     }));
 
@@ -217,7 +212,7 @@ export function HeritageShowcase() {
       setEraState((prev) =>
         prev.prevIdx === null ? prev : { ...prev, prevIdx: null },
       );
-    }, 360);
+    }, 260);
   }, []);
 
   // Rotate cylinder smoothly by an integer slot delta (silent switching)
@@ -816,17 +811,13 @@ export function HeritageShowcase() {
       <div className="mx-auto mt-3 w-full max-w-5xl px-6 sm:mt-4 lg:px-8">
         <div className="relative overflow-hidden rounded-2xl border border-[#D6D0C4] bg-[#F4F1EA] p-4 shadow-[0_1px_2px_rgba(24,23,21,0.05),0_8px_20px_-14px_rgba(24,23,21,0.16)] sm:p-6">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            {/* Overlapping Grid Stage prevents layout jump while outgoing & incoming eras cross-glide */}
-            <div className="grid min-w-0 flex-1 grid-cols-1 grid-rows-1 overflow-hidden">
+            {/* Overlapping Grid Stage prevents layout jump while outgoing & incoming eras cross-fade */}
+            <div className="grid min-w-0 flex-1 grid-cols-1 grid-rows-1">
               {previous && (
                 <div
                   key={`out-${eraState.seq - 1}-${previous.id}`}
                   aria-hidden="true"
-                  className={`pointer-events-none col-start-1 row-start-1 max-w-xl will-change-transform ${
-                    eraState.dir === 1
-                      ? 'animate-era-exit-left'
-                      : 'animate-era-exit-right'
-                  }`}
+                  className="animate-era-fade-out pointer-events-none col-start-1 row-start-1 max-w-xl"
                 >
                   <div className="mb-2 flex items-center gap-2">
                     <span className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#57534C]">
@@ -847,46 +838,22 @@ export function HeritageShowcase() {
 
               <div
                 key={`in-${eraState.seq}-${current.id}`}
-                className="col-start-1 row-start-1 max-w-xl"
+                className={`col-start-1 row-start-1 max-w-xl ${
+                  eraState.seq > 0 ? 'animate-era-fade-in' : ''
+                }`}
               >
-                <div className="mb-2 overflow-hidden py-0.5">
-                  <div
-                    className={`flex items-center gap-2 ${
-                      eraState.seq > 0
-                        ? eraState.dir === 1
-                          ? 'animate-era-meta-up'
-                          : 'animate-era-meta-down'
-                        : ''
-                    }`}
-                  >
-                    <span className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#57534C] tabular-nums">
-                      {current.year}
-                    </span>
-                    <span className="inline-flex items-center whitespace-nowrap rounded-full border border-[#D6D0C4] bg-[#EAE5DA]/80 px-2.5 py-0.5 text-[11px] font-medium text-[#181715] sm:px-3 sm:text-xs">
-                      {current.city}
-                    </span>
-                  </div>
+                <div className="mb-2 flex items-center gap-2">
+                  <span className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#57534C] tabular-nums">
+                    {current.year}
+                  </span>
+                  <span className="inline-flex items-center whitespace-nowrap rounded-full border border-[#D6D0C4] bg-[#EAE5DA]/80 px-2.5 py-0.5 text-[11px] font-medium text-[#181715] sm:px-3 sm:text-xs">
+                    {current.city}
+                  </span>
                 </div>
-                <h3
-                  className={`font-editorial text-[30px] leading-tight text-[#181715] will-change-transform sm:text-[34px] ${
-                    eraState.seq > 0
-                      ? eraState.dir === 1
-                        ? 'animate-era-title-next'
-                        : 'animate-era-title-prev'
-                      : ''
-                  }`}
-                >
+                <h3 className="font-editorial text-[30px] leading-tight text-[#181715] sm:text-[34px]">
                   {current.headline}
                 </h3>
-                <p
-                  className={`mt-1.5 text-sm leading-relaxed text-[#57534C] will-change-transform sm:text-[15px] ${
-                    eraState.seq > 0
-                      ? eraState.dir === 1
-                        ? 'animate-era-body-next'
-                        : 'animate-era-body-prev'
-                      : ''
-                  }`}
-                >
+                <p className="mt-1.5 text-sm leading-relaxed text-[#57534C] sm:text-[15px]">
                   {current.caption}
                 </p>
               </div>
