@@ -83,6 +83,7 @@ function installMockAudioContext() {
       return {
         buffer: null as AudioBuffer | null,
         loop: false,
+        playbackRate: createMockAudioParam(1),
         connect: vi.fn(),
         start: vi.fn(),
         stop: vi.fn(),

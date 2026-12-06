@@ -1294,30 +1294,27 @@ export function CaptureBooth({
                   </div>
                 )}
 
-                {/* Creative Editorial Turn Slate Popup (Your Turn / Friend's Turn / Both Together) */}
+                {/* Minimal Viewfinder Turn HUD (Your turn / Friend's turn / Both together) */}
                 {turnAlertBanner && effectiveCountdown === null && (
                   <div
                     key={turnAlertBanner.key}
                     className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center px-4"
                   >
-                    <div className="animate-turn-spotlight flex flex-col items-center rounded-2xl border border-[#F4F1EA]/18 bg-[#161513]/90 px-6 py-4 text-center shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-[3px]">
-                      <span className="font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-[#C4BEB4] tabular-nums">
-                        Frame 0{turnAlertBanner.slotIndex + 1} —{' '}
-                        {turnAlertBanner.kind === 'friend'
-                          ? 'Standby'
-                          : 'Ready'}
-                      </span>
-                      <span className="mt-1.5 font-editorial text-4xl leading-none text-[#FAF9F6] sm:text-5xl">
+                    <div className="animate-turn-spotlight inline-flex items-baseline gap-3 rounded-full border border-[#F4F1EA]/16 bg-[#161513]/88 px-5 py-2.5 shadow-[0_12px_32px_-8px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-md sm:px-6 sm:py-3">
+                      <span className="font-editorial text-[26px] leading-none text-[#FAF9F6] sm:text-[32px]">
                         {turnAlertBanner.kind === 'together'
-                          ? 'Both Together'
+                          ? 'Both together'
                           : turnAlertBanner.kind === 'mine'
-                            ? 'Your Turn'
-                            : 'Friend’s Turn'}
+                            ? 'Your turn'
+                            : 'Friend’s turn'}
                       </span>
-                      <span className="mt-1.5 text-xs text-[#C4BEB4]">
-                        {turnAlertBanner.kind === 'friend'
-                          ? 'Your friend is posing for this frame'
-                          : 'Pick your timer & press the shutter'}
+                      <span
+                        aria-hidden="true"
+                        className="h-3.5 w-px self-center bg-[#F4F1EA]/20"
+                      />
+                      <span className="font-mono text-xs font-medium text-[#C4BEB4] tabular-nums">
+                        {String(turnAlertBanner.slotIndex + 1).padStart(2, '0')}/
+                        {String(layout.slotCount).padStart(2, '0')}
                       </span>
                     </div>
                   </div>

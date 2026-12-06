@@ -6,6 +6,7 @@ interface AcousticEngine {
   whiteNoise: AudioBuffer;
   pinkNoise: AudioBuffer;
   brownNoise: AudioBuffer;
+  shutterBuffer: AudioBuffer;
 }
 
 let audioCtx: AudioContext | null = null;
@@ -68,6 +69,170 @@ function buildNoiseBuffers(ctx: AudioContext): {
   }
 
   return { whiteNoise, pinkNoise, brownNoise };
+}
+
+/**
+ * Sample-accurate 44.1kHz/48kHz physical-modeling 35mm mechanical SLR shutter recording
+ * ("k-t-CHIK!"): synthesizes sub-millisecond titanium/brass contact transients and
+ * tightly damped magnesium camera-chassis modal resonances directly into a cached
+ * stereo AudioBuffer so every photo sounds crisp, metallic, and genuinely real
+ * (zero static-noise puff or synthetic synth chirp).
+ */
+function buildMechanicalShutterBuffer(ctx: AudioContext): AudioBuffer {
+  const sr = ctx.sampleRate;
+  const duration = 0.135;
+  const length = Math.max(2048, Math.floor(sr * duration));
+  const buffer = ctx.createBuffer(2, length, sr);
+
+  // Deterministic PRNG so the sculpted mechanical impulse stays consistent & crisp
+  let seed = 0x51a7c0de;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return (seed / 4294967296) * 2 - 1;
+  };
+
+  interface ModalMode {
+    freq: number;
+    tau: number;
+    amp: number;
+    phase: number;
+  }
+
+  const addMechanicalImpact = (
+    mono: Float32Array,
+    tStart: number,
+    opts: {
+      clickAmp: number;
+      clickTau: number;
+      noiseAmp: number;
+      noiseTau: number;
+      hpAlpha: number;
+      modes: ModalMode[];
+    },
+  ) => {
+    const startIdx = Math.floor(tStart * sr);
+    const maxSamples = Math.min(length - startIdx, Math.floor(0.06 * sr));
+    if (maxSamples <= 0) return;
+
+    let prevRaw = 0;
+    let hpState = 0;
+
+    for (let i = 0; i < maxSamples; i++) {
+      const dt = i / sr;
+      // Sub-millisecond damped metal-on-metal contact pulse (crisp 1.5–4kHz attack, zero Nyquist aliasing)
+      const spike =
+        opts.clickAmp *
+        Math.exp(-dt / opts.clickTau) *
+        Math.sin(2 * Math.PI * 1900 * dt + 0.35);
+
+      // Tightly high-passed mechanical blade friction micro-burst (never static-y)
+      const raw = rand();
+      hpState = opts.hpAlpha * (hpState + raw - prevRaw);
+      prevRaw = raw;
+      const friction = hpState * opts.noiseAmp * Math.exp(-dt / opts.noiseTau);
+
+      // Inharmonic steel/titanium/magnesium chassis modes (fast 2ms–14ms damping)
+      let modalSum = 0;
+      for (let m = 0; m < opts.modes.length; m++) {
+        const mode = opts.modes[m];
+        if (dt > mode.tau * 5.5) continue;
+        modalSum +=
+          mode.amp *
+          Math.exp(-dt / mode.tau) *
+          Math.sin(2 * Math.PI * mode.freq * dt + mode.phase);
+      }
+
+      mono[startIdx + i] += spike + friction + modalSum;
+    }
+  };
+
+  const mono = new Float32Array(length);
+
+  // 1. Release pin & damped mirror-up lift (t = 0ms) — "k-"
+  addMechanicalImpact(mono, 0.0, {
+    clickAmp: 0.24,
+    clickTau: 0.0014,
+    noiseAmp: 0.22,
+    noiseTau: 0.0042,
+    hpAlpha: 0.78,
+    modes: [
+      { freq: 178, tau: 0.011, amp: 0.34, phase: 0.1 },
+      { freq: 356, tau: 0.0065, amp: 0.2, phase: 0.6 },
+      { freq: 1840, tau: 0.0038, amp: 0.18, phase: 1.2 },
+      { freq: 3680, tau: 0.0024, amp: 0.2, phase: 0.4 },
+    ],
+  });
+
+  // 2. First titanium shutter blade latch opening (t = 12ms) — "-t-"
+  addMechanicalImpact(mono, 0.012, {
+    clickAmp: 0.2,
+    clickTau: 0.0011,
+    noiseAmp: 0.18,
+    noiseTau: 0.003,
+    hpAlpha: 0.85,
+    modes: [
+      { freq: 2620, tau: 0.003, amp: 0.22, phase: 0.3 },
+      { freq: 4460, tau: 0.002, amp: 0.19, phase: 1.7 },
+      { freq: 6150, tau: 0.0015, amp: 0.12, phase: 0.9 },
+    ],
+  });
+
+  // 3. Second curtain slam & mirror-return seat (t = 42ms) — "-CHIK!" (signature peak)
+  addMechanicalImpact(mono, 0.042, {
+    clickAmp: 0.44,
+    clickTau: 0.0016,
+    noiseAmp: 0.34,
+    noiseTau: 0.0062,
+    hpAlpha: 0.82,
+    modes: [
+      { freq: 205, tau: 0.014, amp: 0.38, phase: 0.0 },
+      { freq: 468, tau: 0.0085, amp: 0.25, phase: 0.5 },
+      { freq: 1240, tau: 0.0065, amp: 0.22, phase: 1.1 },
+      { freq: 2480, tau: 0.0052, amp: 0.3, phase: 0.2 },
+      { freq: 3960, tau: 0.0036, amp: 0.27, phase: 1.8 },
+      { freq: 5720, tau: 0.0022, amp: 0.17, phase: 0.7 },
+    ],
+  });
+
+  // 4. Tiny damped mirror-foam rebound micro-tick (t = 76ms)
+  addMechanicalImpact(mono, 0.076, {
+    clickAmp: 0.08,
+    clickTau: 0.001,
+    noiseAmp: 0.08,
+    noiseTau: 0.003,
+    hpAlpha: 0.8,
+    modes: [
+      { freq: 152, tau: 0.008, amp: 0.1, phase: 0.4 },
+      { freq: 1640, tau: 0.0024, amp: 0.09, phase: 0.9 },
+      { freq: 3320, tau: 0.0018, amp: 0.07, phase: 1.5 },
+    ],
+  });
+
+  // Soft warm analog saturation + peak normalize + subtle micro-stereo width (0.35ms Haas)
+  let maxAbs = 0.001;
+  for (let i = 0; i < length; i++) {
+    mono[i] = Math.tanh(mono[i] * 1.12);
+    const a = Math.abs(mono[i]);
+    if (a > maxAbs) maxAbs = a;
+  }
+
+  const norm = 0.9 / maxAbs;
+  const left = buffer.getChannelData(0);
+  const right = buffer.getChannelData(1);
+  const stereoOffset = Math.max(1, Math.round(sr * 0.00032));
+  const fadeOutSamples = Math.floor(sr * 0.015);
+
+  for (let i = 0; i < length; i++) {
+    const tailFade =
+      i > length - fadeOutSamples ? (length - i) / fadeOutSamples : 1;
+    const sampleL = mono[i] * norm * tailFade;
+    const sampleR =
+      (i >= stereoOffset ? mono[i - stereoOffset] : 0) * norm * tailFade;
+    left[i] = sampleL;
+    right[i] = sampleR * 0.96 + sampleL * 0.04;
+  }
+
+  return buffer;
 }
 
 /**
@@ -147,7 +312,8 @@ function ensureAcousticEngine(ctx: AudioContext): AcousticEngine {
   compressor.connect(ctx.destination);
 
   const { whiteNoise, pinkNoise, brownNoise } = buildNoiseBuffers(ctx);
-  engine = { ctx, out, whiteNoise, pinkNoise, brownNoise };
+  const shutterBuffer = buildMechanicalShutterBuffer(ctx);
+  engine = { ctx, out, whiteNoise, pinkNoise, brownNoise, shutterBuffer };
   return engine;
 }
 
@@ -447,116 +613,29 @@ export function playCountdownTick(muted: boolean, isUrgent = false): void {
 }
 
 /**
- * Multi-stage physical 35mm mechanical SLR shutter ("ka-chik" + damped mirror box
- * + subtle film-advance micro-ratchet). Rich, tactile, authentic analog presence.
+ * Crisp, realistic 35mm mechanical SLR shutter ("k-t-CHIK!"):
+ * plays our pre-synthesized sample-accurate physical shutter impulse with subtle
+ * playbackRate micro-variation so every photo feels like a real precision camera.
  */
 export function playShutterClick(muted: boolean): void {
   if (muted) return;
   const eng = getEngine();
   if (!eng) return;
-  const { ctx, out, whiteNoise, pinkNoise, brownNoise } = eng;
+  const { ctx, out, shutterBuffer } = eng;
   const now = ctx.currentTime;
 
-  // Stage 1 (0ms): Brass release pin + damped mirror-lift chassis thump
-  triggerNoiseBurst(ctx, out, whiteNoise, {
-    start: now,
-    dur: 0.007,
-    attack: 0.0006,
-    peak: 0.34,
-    filterType: 'bandpass',
-    freqStart: jitter(3400, 0.04),
-    q: 2.2,
-  });
-  triggerBodyKnock(ctx, out, {
-    start: now + 0.002,
-    dur: 0.042,
-    freqStart: jitter(185, 0.04),
-    freqEnd: 68,
-    peak: 0.36,
-    attack: 0.0018,
-  });
-  triggerNoiseBurst(ctx, out, brownNoise, {
-    start: now + 0.001,
-    dur: 0.036,
-    attack: 0.002,
-    peak: 0.42,
-    filterType: 'lowpass',
-    freqStart: 420,
-    freqEnd: 180,
-    q: 0.9,
-  });
+  const src = ctx.createBufferSource();
+  src.buffer = shutterBuffer;
+  if (src.playbackRate && typeof src.playbackRate.setValueAtTime === 'function') {
+    src.playbackRate.setValueAtTime(jitter(1.0, 0.022), now);
+  }
 
-  // Stage 2 (10ms): First focal-plane silk/titanium curtain sweep across film gate
-  triggerNoiseBurst(ctx, out, pinkNoise, {
-    start: now + 0.01,
-    dur: 0.032,
-    attack: 0.0025,
-    peak: 0.46,
-    filterType: 'bandpass',
-    freqStart: jitter(2850, 0.05),
-    freqEnd: jitter(1650, 0.05),
-    q: 1.05,
-  });
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(jitter(0.88, 0.03), now);
 
-  // Stage 3 (50ms): Second curtain closing snap + cushioned mirror return ("-chik")
-  const snapAt = now + 0.05;
-  triggerNoiseBurst(ctx, out, whiteNoise, {
-    start: snapAt,
-    dur: 0.022,
-    attack: 0.001,
-    peak: 0.36,
-    filterType: 'bandpass',
-    freqStart: jitter(2650, 0.05),
-    freqEnd: jitter(1400, 0.05),
-    q: 1.4,
-  });
-  triggerBodyKnock(ctx, out, {
-    start: snapAt,
-    dur: 0.016,
-    freqStart: jitter(1420, 0.04),
-    freqEnd: 980,
-    peak: 0.11,
-    attack: 0.001,
-  });
-  triggerBodyKnock(ctx, out, {
-    start: snapAt + 0.003,
-    dur: 0.034,
-    freqStart: jitter(145, 0.04),
-    freqEnd: 74,
-    peak: 0.24,
-    attack: 0.002,
-  });
-
-  // Stage 4 (132ms): Whisper-soft mechanical film-advance gear settle
-  const windAt = now + 0.132;
-  triggerNoiseBurst(ctx, out, pinkNoise, {
-    start: windAt,
-    dur: 0.068,
-    attack: 0.014,
-    peak: 0.075,
-    filterType: 'bandpass',
-    freqStart: 1350,
-    freqEnd: 1850,
-    q: 1.8,
-  });
-  triggerNoiseBurst(ctx, out, pinkNoise, {
-    start: windAt + 0.018,
-    dur: 0.007,
-    attack: 0.0008,
-    peak: 0.08,
-    filterType: 'bandpass',
-    freqStart: 2900,
-    q: 3.0,
-  });
-  triggerNoiseBurst(ctx, out, pinkNoise, {
-    start: windAt + 0.048,
-    dur: 0.007,
-    attack: 0.0008,
-    peak: 0.07,
-    filterType: 'bandpass',
-    freqStart: 3150,
-    q: 3.0,
-  });
+  src.connect(gain);
+  gain.connect(out);
+  src.start(now);
 }
 
 /**
