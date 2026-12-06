@@ -84,6 +84,7 @@ export async function exportHighResPng(
             width: img.width,
             height: img.height,
             capturedAt: shots[i]?.capturedAt,
+            filterId: shots[i]?.filterId,
           }
         : null,
     );
@@ -169,6 +170,7 @@ async function decodeBurstTimeline(
             width: still.width,
             height: still.height,
             capturedAt: shot.capturedAt,
+            filterId: shot.filterId,
           });
         } else {
           // Map timeline step proportionally across this slot's captured burst length
@@ -182,6 +184,7 @@ async function decodeBurstTimeline(
             width: item.width,
             height: item.height,
             capturedAt: shot.capturedAt,
+            filterId: shot.filterId,
           });
         }
       }

@@ -174,6 +174,7 @@ export function useDuoSession(callbacks: DuoSessionCallbacks): DuoSessionControl
   const reassemblerRef = useRef<ShotChunkReassembler>(new ShotChunkReassembler());
   const connectTimerRef = useRef<number | null>(null);
   const sessionTokenRef = useRef(0);
+  const activeSendsRef = useRef(0);
   const roleRef = useRef<DuoRole>('solo');
   roleRef.current = role;
   const splitModeRef = useRef<DuoSplitMode>('side-by-side');
@@ -259,6 +260,7 @@ export function useDuoSession(callbacks: DuoSessionCallbacks): DuoSessionControl
       placeholderRef.current = null;
 
       reassemblerRef.current.clear();
+      activeSendsRef.current = 0;
       setRemoteStream(null);
       setTransferProgress(null);
       setIsSendingShot(false);
@@ -671,6 +673,7 @@ export function useDuoSession(callbacks: DuoSessionCallbacks): DuoSessionControl
       if (roleRef.current === 'solo' || !conn || !conn.open) return;
 
       const transferId = `${shot.id}-${Date.now()}`;
+      activeSendsRef.current += 1;
       setIsSendingShot(true);
       try {
         conn.send({
@@ -680,6 +683,7 @@ export function useDuoSession(callbacks: DuoSessionCallbacks): DuoSessionControl
           shotId: shot.id,
           capturedAt: shot.capturedAt,
           burstCount: shot.burstBlobs.length,
+          ...(shot.filterId ? { filterId: shot.filterId } : {}),
         } satisfies DuoMessage);
 
         // 1. Transfer high-res still in safe 48KB chunks
@@ -722,7 +726,10 @@ export function useDuoSession(callbacks: DuoSessionCallbacks): DuoSessionControl
       } catch {
         // Non-fatal: Host always retains their local captured shot
       } finally {
-        setIsSendingShot(false);
+        activeSendsRef.current = Math.max(0, activeSendsRef.current - 1);
+        if (activeSendsRef.current === 0) {
+          setIsSendingShot(false);
+        }
       }
     },
     [],

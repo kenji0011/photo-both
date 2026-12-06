@@ -63,6 +63,7 @@ import { renderStripToCanvas, type StripFrameInput } from '../lib/stripRenderer'
 import type {
   CapturedShot,
   CustomizationOptions,
+  FilterId,
   LayoutId,
   PlacedSticker,
   StampId,
@@ -569,6 +570,7 @@ export function PrintDispenser({
           width: still.width,
           height: still.height,
           capturedAt: shot.capturedAt,
+          filterId: shot.filterId,
         });
       } else {
         const mappedIdx = Math.min(
@@ -581,6 +583,7 @@ export function PrintDispenser({
           width: b.width,
           height: b.height,
           capturedAt: shot.capturedAt,
+          filterId: shot.filterId,
         });
       }
     }
@@ -1824,23 +1827,61 @@ export function PrintDispenser({
     </div>
   );
 
+  const distinctShotFilters = useMemo(() => {
+    const seen = new Set<FilterId>();
+    for (let i = 0; i < layout.slotCount; i++) {
+      const shot = shots[i];
+      if (shot) {
+        seen.add(shot.filterId ?? options.filter);
+      }
+    }
+    return Array.from(seen);
+  }, [layout.slotCount, options.filter, shots]);
+
+  const hasMixedShotFilters = distinctShotFilters.length > 1;
+  const activeFilmLabel = options.applyFilterToAll
+    ? FILM_FILTERS[options.filter].label
+    : hasMixedShotFilters
+      ? 'Mixed'
+      : FILM_FILTERS[distinctShotFilters[0] ?? options.filter].label;
+
   const renderFilmPicker = () => (
     <div className="flex flex-wrap gap-1.5">
+      {hasMixedShotFilters && (
+        <HoverTip text="Keep each frame’s original captured film stock">
+          <button
+            type="button"
+            onClick={() => {
+              playToggleClick(muted);
+              onChangeOptions({ applyFilterToAll: false });
+            }}
+            className={`min-h-[36px] rounded-full border px-3.5 py-1.5 text-xs font-medium transition-[transform,colors] duration-150 active:scale-[0.97] cursor-pointer ${
+              !options.applyFilterToAll
+                ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
+                : 'border-[#181715]/12 bg-[#EAE5DA] text-[#181715] hover:border-[#181715]/50'
+            }`}
+          >
+            As shot
+          </button>
+        </HoverTip>
+      )}
       {FILTER_ORDER.map((id) => {
         const preset = FILM_FILTERS[id];
-        const active = options.filter === id;
+        const active = options.applyFilterToAll
+          ? options.filter === id
+          : !hasMixedShotFilters && (distinctShotFilters[0] ?? options.filter) === id;
         return (
           <HoverTip key={id} text={preset.description}>
             <button
               type="button"
               onClick={() => {
                 playToggleClick(muted);
-                onChangeOptions({ filter: id });
+                onChangeOptions({ filter: id, applyFilterToAll: true });
               }}
-              className={`min-h-[36px] rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+              className={`min-h-[36px] rounded-full border px-3.5 py-1.5 text-xs font-medium transition-[transform,colors] duration-150 active:scale-[0.97] cursor-pointer ${
                 active
                   ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
-                  : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#181715] hover:border-[#181715]'
+                  : 'border-[#181715]/12 bg-[#EAE5DA] text-[#181715] hover:border-[#181715]/50'
               }`}
             >
               {preset.label}
@@ -2099,7 +2140,14 @@ export function PrintDispenser({
                       alt={`Frame ${slot.index + 1}`}
                       draggable={false}
                       className="h-full w-full object-cover"
-                      style={{ filter: FILM_FILTERS[options.filter].cssFilter }}
+                      style={{
+                        filter:
+                          FILM_FILTERS[
+                            options.applyFilterToAll
+                              ? options.filter
+                              : (shot.filterId ?? options.filter)
+                          ].cssFilter,
+                      }}
                     />
                   ) : (
                     <span className="flex h-full w-full items-center justify-center bg-[#EAE5DA] font-mono text-[10px] text-[#57534C]">
@@ -2734,7 +2782,7 @@ export function PrintDispenser({
                         : 'border-[#181715]/12 bg-[#EAE5DA] text-[#181715] hover:border-[#181715]/50'
                     }`}
                   >
-                    <span>Film: {FILM_FILTERS[options.filter].label}</span>
+                    <span>Film: {activeFilmLabel}</span>
                     <ChevronDown
                       className={`h-3.5 w-3.5 transition-transform duration-200 ${
                         openSwapDrawer === 'film' ? 'rotate-180' : ''

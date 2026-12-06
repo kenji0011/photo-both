@@ -222,11 +222,15 @@ export interface CapturedShot {
   burstBlobs: Blob[];
   capturedAt: number;
   source: 'camera' | 'upload';
+  /** Individual film stock active when this specific shot was captured */
+  filterId?: FilterId;
 }
 
 export interface CustomizationOptions {
   finish: PaperFinishId;
   filter: FilterId;
+  /** When true (e.g. user picks a single film at Print Desk), applies `filter` uniformly to all shots */
+  applyFilterToAll?: boolean;
   caption: string;
   showDateStamp: boolean;
   dateStyle: DateStampStyle;

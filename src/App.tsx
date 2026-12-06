@@ -42,6 +42,7 @@ import type {
 const DEFAULT_CUSTOMIZATION: CustomizationOptions = {
   finish: 'seoul-white',
   filter: 'raw',
+  applyFilterToAll: false,
   caption: '',
   showDateStamp: true,
   dateStyle: 'quartz',
@@ -52,12 +53,18 @@ const DEFAULT_CUSTOMIZATION: CustomizationOptions = {
   stickers: [],
 };
 
-function revokeShots(shots: (CapturedShot | null)[]): void {
-  shots.forEach((shot) => {
-    if (shot?.stillUrl) {
-      URL.revokeObjectURL(shot.stillUrl);
-    }
-  });
+function revokeShotsDeferred(shots: (CapturedShot | null)[]): void {
+  const urls = shots
+    .map((shot) => shot?.stillUrl)
+    .filter((url): url is string => Boolean(url));
+  if (urls.length === 0) return;
+  if (typeof window !== 'undefined') {
+    window.setTimeout(() => {
+      urls.forEach((url) => URL.revokeObjectURL(url));
+    }, 0);
+  } else {
+    urls.forEach((url) => URL.revokeObjectURL(url));
+  }
 }
 
 export function App() {
@@ -171,7 +178,7 @@ export function App() {
 
   useEffect(() => {
     return () => {
-      revokeShots(shotsRef.current);
+      revokeShotsDeferred(shotsRef.current);
     };
   }, []);
 
@@ -182,12 +189,12 @@ export function App() {
 
   const handleLayoutChange = useCallback((nextLayoutId: LayoutId) => {
     const nextSlotCount = LAYOUTS[nextLayoutId].slotCount;
+    const overflow = shotsRef.current.slice(nextSlotCount);
     setLayoutId(nextLayoutId);
-    setShots((prev) => {
-      const overflow = prev.slice(nextSlotCount);
-      revokeShots(overflow);
-      return Array.from({ length: nextSlotCount }, (_, i) => prev[i] ?? null);
-    });
+    setShots((prev) =>
+      Array.from({ length: nextSlotCount }, (_, i) => prev[i] ?? null),
+    );
+    revokeShotsDeferred(overflow);
   }, []);
 
   const handleFinishChange = useCallback((finish: PaperFinishId) => {
@@ -195,20 +202,21 @@ export function App() {
   }, []);
 
   const handleFilterChange = useCallback((filter: FilterId) => {
-    setOptions((prev) => ({ ...prev, filter }));
+    // Switching film during Shoot applies to upcoming captures while keeping already-taken shots intact
+    setOptions((prev) => ({ ...prev, filter, applyFilterToAll: false }));
   }, []);
 
   const handleSetSlotShot = useCallback(
     (index: number, shot: CapturedShot | null) => {
+      const existing = shotsRef.current[index] ?? null;
       setShots((prev) => {
         const next = [...prev];
-        const existing = next[index];
-        if (existing?.stillUrl) {
-          URL.revokeObjectURL(existing.stillUrl);
-        }
         next[index] = shot;
         return next;
       });
+      if (existing?.stillUrl && existing.stillUrl !== shot?.stillUrl) {
+        revokeShotsDeferred([existing]);
+      }
     },
     [],
   );
@@ -233,21 +241,20 @@ export function App() {
   }, []);
 
   const handleClearAllShots = useCallback(() => {
-    setShots((prev) => {
-      revokeShots(prev);
-      return Array.from({ length: LAYOUTS[layoutId].slotCount }, () => null);
-    });
+    const previous = shotsRef.current;
+    setShots(Array.from({ length: LAYOUTS[layoutId].slotCount }, () => null));
+    revokeShotsDeferred(previous);
   }, [layoutId]);
 
   const handleApplyRemoteConfig = useCallback((config: DuoSyncConfig) => {
     if (config.layoutId !== layoutIdRef.current) {
       const nextSlotCount = LAYOUTS[config.layoutId].slotCount;
+      const overflow = shotsRef.current.slice(nextSlotCount);
       setLayoutId(config.layoutId);
-      setShots((prev) => {
-        const overflow = prev.slice(nextSlotCount);
-        revokeShots(overflow);
-        return Array.from({ length: nextSlotCount }, (_, i) => prev[i] ?? null);
-      });
+      setShots((prev) =>
+        Array.from({ length: nextSlotCount }, (_, i) => prev[i] ?? null),
+      );
+      revokeShotsDeferred(overflow);
     }
     setOptions((prev) => ({
       ...prev,
@@ -296,13 +303,11 @@ export function App() {
     },
     onRemoteClearShots: () => {
       setRemoteCountdown(null);
-      setShots((prev) => {
-        revokeShots(prev);
-        return Array.from(
-          { length: LAYOUTS[layoutIdRef.current].slotCount },
-          () => null,
-        );
-      });
+      const previous = shotsRef.current;
+      setShots(
+        Array.from({ length: LAYOUTS[layoutIdRef.current].slotCount }, () => null),
+      );
+      revokeShotsDeferred(previous);
     },
     onRemoteEnterPrint: () => {
       setRemoteCountdown(null);
@@ -408,10 +413,9 @@ export function App() {
   );
 
   const resetSessionState = useCallback(() => {
-    setShots((prev) => {
-      revokeShots(prev);
-      return Array.from({ length: LAYOUTS['strip-4'].slotCount }, () => null);
-    });
+    const previous = shotsRef.current;
+    setShots(Array.from({ length: LAYOUTS['strip-4'].slotCount }, () => null));
+    revokeShotsDeferred(previous);
     setLayoutId('strip-4');
     setOptions(DEFAULT_CUSTOMIZATION);
   }, []);

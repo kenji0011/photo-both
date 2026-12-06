@@ -191,6 +191,7 @@ export function CaptureBooth({
   }, [isCapturing, onBusyChange]);
 
   const abortSessionRef = useRef(0);
+  const isCapturingRef = useRef(false);
   const burstBufferRef = useRef<RingBuffer<Blob>>(new RingBuffer(BURST_FRAME_COUNT));
   const scratchCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const samplingLockRef = useRef(false);
@@ -203,6 +204,8 @@ export function CaptureBooth({
   liveBurstRef.current = liveBurstEnabled;
   const faceFilterRef = useRef<FaceFilterId>(faceFilterId);
   faceFilterRef.current = faceFilterId;
+  const filterIdRef = useRef<FilterId>(filterId);
+  filterIdRef.current = filterId;
   const layoutRef = useRef(layout);
   layoutRef.current = layout;
 
@@ -686,6 +689,7 @@ export function CaptureBooth({
 
   const stopCaptureSequence = useCallback(() => {
     abortSessionRef.current += 1;
+    isCapturingRef.current = false;
     setIsCapturing(false);
     setCountdown(null);
     setActiveSlotIdx(null);
@@ -723,6 +727,9 @@ export function CaptureBooth({
       const burstBlobs = liveBurstRef.current
         ? burstBufferRef.current.snapshot()
         : [];
+      // Clear ring buffer immediately after snapshotting so frames from this shot
+      // never leak or duplicate into the next shot or a subsequent retake!
+      burstBufferRef.current.clear();
 
       const MIN_LIVE_BURST_FRAMES = 4;
       if (liveBurstRef.current && burstBlobs.length < MIN_LIVE_BURST_FRAMES) {
@@ -755,7 +762,6 @@ export function CaptureBooth({
                 );
             if (frameBlob) {
               burstBlobs.push(frameBlob);
-              burstBufferRef.current.push(frameBlob);
             }
           } catch {
             // Best-effort fallback frame
@@ -801,6 +807,7 @@ export function CaptureBooth({
         burstBlobs,
         capturedAt: Date.now(),
         source: 'camera',
+        filterId: filterIdRef.current,
       };
 
       onSetSlotShot(slotIndex, shot);
@@ -814,12 +821,13 @@ export function CaptureBooth({
 
   const runCaptureForSlots = useCallback(
     async (targetSlots: number[]) => {
-      if (cameraStatus !== 'ready' || targetSlots.length === 0) {
+      if (cameraStatus !== 'ready' || targetSlots.length === 0 || isCapturingRef.current) {
         return;
       }
 
       const token = abortSessionRef.current + 1;
       abortSessionRef.current = token;
+      isCapturingRef.current = true;
       setIsCapturing(true);
       setTurnAlertBanner(null);
       setUploadError(null);
@@ -863,6 +871,7 @@ export function CaptureBooth({
         }
       } finally {
         if (abortSessionRef.current === token) {
+          isCapturingRef.current = false;
           setIsCapturing(false);
           setCountdown(null);
           setActiveSlotIdx(null);
@@ -878,7 +887,7 @@ export function CaptureBooth({
 
   const handleShutterPress = useCallback(() => {
     if (isDuoConnected && !isMyDuoTurn) return;
-    if (isCapturing) {
+    if (isCapturing || isCapturingRef.current) {
       stopCaptureSequence();
       return;
     }
@@ -895,22 +904,19 @@ export function CaptureBooth({
       return;
     }
 
+    // Never silently overwrite completed frames when no retake slot is explicitly armed
+    if (nextEmptyIndex === null) {
+      return;
+    }
+
     // In Duo Booth, each shutter press snaps YOUR single turn so the next person can set their own countdown & snap
     if (isDuoConnected) {
-      if (nextEmptyIndex !== null) {
-        void runCaptureForSlots([nextEmptyIndex]);
-      } else {
-        void runCaptureForSlots([activeTargetSlot]);
-      }
+      void runCaptureForSlots([nextEmptyIndex]);
       return;
     }
 
     if (timerMode === 0) {
-      if (nextEmptyIndex !== null) {
-        void runCaptureForSlots([nextEmptyIndex]);
-      } else {
-        void runCaptureForSlots([layout.slotCount - 1]);
-      }
+      void runCaptureForSlots([nextEmptyIndex]);
       return;
     }
 
@@ -921,12 +927,8 @@ export function CaptureBooth({
 
     if (emptySlots.length > 0) {
       void runCaptureForSlots(emptySlots);
-    } else {
-      const allSlots = Array.from({ length: layout.slotCount }, (_, i) => i);
-      void runCaptureForSlots(allSlots);
     }
   }, [
-    activeTargetSlot,
     cameraStatus,
     isCapturing,
     isDuoConnected,
@@ -975,9 +977,23 @@ export function CaptureBooth({
   };
 
   const handleSelectRetakeSlot = (index: number) => {
-    if (isCapturing) return;
+    if (isCapturing || isCapturingRef.current) return;
     setSwapSourceIdx(null);
-    setTargetedRetakeIdx((prev) => (prev === index ? null : index));
+    burstBufferRef.current.clear();
+    if (targetedRetakeIdx === index) {
+      // Clicking an already-armed "Retake" / "Snap" slot triggers that single-slot retake
+      // (instead of silently cancelling retake mode, which caused accidental full-strip overwrites!)
+      if (cameraStatus === 'ready' && (!isDuoConnected || isMyDuoTurn)) {
+        setFaceTrayOpen(false);
+        setTurnAlertBanner(null);
+        void runCaptureForSlots([index]);
+      } else {
+        setTargetedRetakeIdx(null);
+      }
+      return;
+    }
+    playToggleClick(muted);
+    setTargetedRetakeIdx(index);
   };
 
   const handleTapSlotForSwap = (index: number) => {
@@ -1044,8 +1060,12 @@ export function CaptureBooth({
           burstBlobs: [],
           capturedAt: Date.now(),
           source: 'upload',
+          filterId: filterIdRef.current,
         };
         onSetSlotShot(slotIdx, shot);
+        if (isDuoConnectedRef.current) {
+          await duoRef.current?.sendCapturedShot(slotIdx, shot);
+        }
       }
       setTargetedRetakeIdx(null);
     } catch {
@@ -1071,6 +1091,9 @@ export function CaptureBooth({
     if (targetedRetakeIdx !== null) {
       return `Retaking shot ${targetedRetakeIdx + 1}`;
     }
+    if (isComplete && !isCapturing) {
+      return 'All shots taken — tap any frame to retake';
+    }
     if (faceFilterId !== 'none') {
       if (faceTrackerStatus === 'loading') return 'Loading face filter…';
       if (faceTrackerStatus === 'error') return 'Face tracking unavailable';
@@ -1087,6 +1110,7 @@ export function CaptureBooth({
     faceFilterId,
     faceTrackerStatus,
     isCapturing,
+    isComplete,
     isDuoGuest,
     isDuoHost,
     layout.slotCount,
@@ -1662,7 +1686,10 @@ export function CaptureBooth({
                               src={shot.stillUrl}
                               alt={`Shot ${slot.index + 1}`}
                               className="h-full w-full object-cover"
-                              style={{ filter: filterPreset.cssFilter }}
+                              style={{
+                                filter:
+                                  FILM_FILTERS[shot.filterId ?? filterId].cssFilter,
+                              }}
                             />
                           </div>
                           {isSwapOrigin ? (
@@ -1902,7 +1929,7 @@ export function CaptureBooth({
                 ) : (
                   <ShutterButton
                     isCapturing={isCapturing}
-                    disabled={isUploading || (isDuoConnected && isComplete && targetedRetakeIdx === null)}
+                    disabled={isUploading || (isComplete && targetedRetakeIdx === null)}
                     pressed={isSpacePressed}
                     size="lg"
                     ariaLabel={isCapturing ? 'Stop capture' : 'Take photo'}
@@ -2075,7 +2102,7 @@ export function CaptureBooth({
                 ) : (
                   <ShutterButton
                     isCapturing={isCapturing}
-                    disabled={isUploading || (isDuoConnected && isComplete && targetedRetakeIdx === null)}
+                    disabled={isUploading || (isComplete && targetedRetakeIdx === null)}
                     pressed={isSpacePressed}
                     size="md"
                     ariaLabel={
@@ -2232,7 +2259,10 @@ export function CaptureBooth({
                               alt={`Shot ${slot.index + 1}`}
                               draggable={false}
                               className="h-full w-full object-cover"
-                              style={{ filter: filterPreset.cssFilter }}
+                              style={{
+                                filter:
+                                  FILM_FILTERS[shot.filterId ?? filterId].cssFilter,
+                              }}
                             />
                           </div>
                           {swapSourceIdx === null && (
@@ -2261,7 +2291,22 @@ export function CaptureBooth({
                                 <RotateCcw className="h-3 w-3 flex-shrink-0" strokeWidth={1.75} />
                                 <span>{isTargeted ? 'Snap' : 'Retake'}</span>
                               </button>
-                              {onSwapSlots && layout.slotCount > 1 && (
+                              {isTargeted ? (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    playToggleClick(muted);
+                                    setTargetedRetakeIdx(null);
+                                  }}
+                                  disabled={isCapturing}
+                                  className={`inline-flex items-center justify-center gap-1 rounded-full border border-[#F4F1EA]/30 bg-[#161513]/85 px-2.5 py-1 text-[11px] font-medium text-[#C4BEB4] transition-[transform,colors] duration-150 hover:border-[#F4F1EA] hover:text-[#F4F1EA] active:scale-[0.97] cursor-pointer disabled:pointer-events-none ${
+                                    isTwoColGrid ? 'min-w-[76px]' : ''
+                                  }`}
+                                >
+                                  <span>Cancel</span>
+                                </button>
+                              ) : onSwapSlots && layout.slotCount > 1 ? (
                                 <button
                                   type="button"
                                   onClick={(e) => {
@@ -2276,7 +2321,7 @@ export function CaptureBooth({
                                   <ArrowLeftRight className="h-3 w-3 flex-shrink-0" strokeWidth={1.75} />
                                   <span>Move</span>
                                 </button>
-                              )}
+                              ) : null}
                             </div>
                           )}
                           {isSwapOrigin && (

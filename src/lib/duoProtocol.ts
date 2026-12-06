@@ -1,4 +1,4 @@
-import type { CapturedShot, DuoSyncConfig } from '../types/booth';
+import type { CapturedShot, DuoSyncConfig, FilterId } from '../types/booth';
 
 // Unambiguous uppercase alphanumeric alphabet (excludes 0/O, 1/I/L)
 const ROOM_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -87,6 +87,7 @@ export type DuoMessage =
       shotId: string;
       capturedAt: number;
       burstCount: number;
+      filterId?: FilterId;
     }
   | {
       type: 'SHOT_PART_CHUNK';
@@ -154,6 +155,7 @@ interface PendingTransfer {
   shotId: string;
   capturedAt: number;
   burstCount: number;
+  filterId?: FilterId;
   stillPart: PendingPart | null;
   burstParts: (PendingPart | null)[];
   completedParts: number;
@@ -179,12 +181,21 @@ export class ShotChunkReassembler {
   private readonly transfers = new Map<string, PendingTransfer>();
 
   start(msg: Extract<DuoMessage, { type: 'SHOT_START' }>): TransferProgressInfo {
+    // Evict any earlier incomplete transfer for the same slot so a stale chunk
+    // from before a retake can never finish late and overwrite the newer shot.
+    for (const [existingId, existing] of this.transfers.entries()) {
+      if (existing.slotIndex === msg.slotIndex) {
+        this.transfers.delete(existingId);
+      }
+    }
+
     const totalParts = 1 + Math.max(0, msg.burstCount);
     this.transfers.set(msg.transferId, {
       slotIndex: msg.slotIndex,
       shotId: msg.shotId,
       capturedAt: msg.capturedAt,
       burstCount: Math.max(0, msg.burstCount),
+      filterId: msg.filterId,
       stillPart: null,
       burstParts: Array.from({ length: Math.max(0, msg.burstCount) }, () => null),
       completedParts: 0,
@@ -277,6 +288,7 @@ export class ShotChunkReassembler {
         burstBlobs,
         capturedAt: transfer.capturedAt,
         source: 'camera',
+        ...(transfer.filterId ? { filterId: transfer.filterId } : {}),
       };
 
       const slotIndex = transfer.slotIndex;

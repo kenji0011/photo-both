@@ -1,5 +1,6 @@
 import type {
   CustomizationOptions,
+  FilterId,
   LayoutId,
   StampId,
 } from '../types/booth';
@@ -18,6 +19,8 @@ export interface StripFrameInput {
   width: number;
   height: number;
   capturedAt?: number;
+  /** Per-frame film stock captured with this shot (overridden when options.applyFilterToAll is true) */
+  filterId?: FilterId;
 }
 
 function formatAnalogDate(timestamp: number, style: 'quartz' | 'mono'): string {
@@ -1989,13 +1992,16 @@ export function renderStripToCanvas(
       );
 
       ctx.restore();
+      const slotFilterId = options.applyFilterToAll
+        ? options.filter
+        : (frame.filterId ?? options.filter);
       applyFilmFilterToRegion(
         ctx,
         slot.x * scale,
         slot.y * scale,
         slot.width * scale,
         slot.height * scale,
-        options.filter,
+        slotFilterId,
         options.filmGrain,
         101 + idx * 37 + animationTickSeed * 13,
       );
