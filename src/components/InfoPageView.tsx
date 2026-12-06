@@ -1,5 +1,4 @@
 import {
-  ArrowRight,
   Camera,
   Check,
   CheckCircle2,
@@ -194,7 +193,7 @@ export function InfoPageView({
         }`}
       >
         <div className="pointer-events-auto relative mx-auto w-full max-w-5xl">
-          <div className="grid h-13 w-full grid-cols-[1fr_auto] items-center gap-3 rounded-full border border-[#D6D0C4] bg-[#F4F1EA]/92 px-4 shadow-[0_1px_2px_rgba(24,23,21,0.08),0_12px_28px_-12px_rgba(24,23,21,0.22)] backdrop-blur-md sm:h-14 sm:px-5 lg:grid-cols-[1fr_auto_1fr]">
+          <div className="grid h-13 w-full grid-cols-[1fr_auto] items-center gap-3 rounded-full border border-[#181715]/12 bg-[#F4F1EA]/92 px-4 shadow-[0_1px_2px_rgba(24,23,21,0.08),0_12px_28px_-12px_rgba(24,23,21,0.22)] backdrop-blur-md sm:h-14 sm:px-5 lg:grid-cols-[1fr_auto_1fr]">
             {/* Left: Brand Home Link */}
             <div className="flex items-center justify-self-start pl-1">
               <button
@@ -217,7 +216,7 @@ export function InfoPageView({
             >
               <div
                 ref={tabsTrackRef}
-                className="relative inline-flex flex-shrink-0 items-center rounded-full border border-[#D6D0C4] bg-[#EAE5DA] p-0.5"
+                className="relative inline-flex flex-shrink-0 items-center rounded-full border border-[#181715]/10 bg-[#EAE5DA] p-0.5"
               >
                 <SlidingPill rect={tabPillRect} className="bg-[#181715]" />
                 {INFO_PAGE_ORDER.map((id) => {
@@ -271,10 +270,10 @@ export function InfoPageView({
                 aria-label={mobileMenuOpen ? 'Close pages menu' : 'Open pages menu'}
                 aria-expanded={mobileMenuOpen}
                 aria-controls="mobile-info-nav"
-                className={`inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border transition-colors duration-200 cursor-pointer lg:hidden ${
+                className={`inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border transition-[transform,colors] duration-150 active:scale-[0.97] cursor-pointer lg:hidden ${
                   mobileMenuOpen
                     ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
-                    : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#181715]'
+                    : 'border-[#181715]/12 bg-[#EAE5DA] text-[#181715]'
                 }`}
               >
                 <span
@@ -306,14 +305,14 @@ export function InfoPageView({
             id="mobile-info-nav"
             className={`drawer-collapse absolute inset-x-0 top-full z-30 mt-2 overflow-hidden rounded-[22px] border bg-[#F4F1EA]/96 shadow-[0_16px_36px_-14px_rgba(24,23,21,0.25)] backdrop-blur-md lg:hidden ${
               mobileMenuOpen
-                ? 'is-open border-[#D6D0C4]'
+                ? 'is-open border-[#181715]/12'
                 : 'pointer-events-none border-transparent shadow-none'
             }`}
           >
             <div className="drawer-collapse-inner">
               <nav
                 aria-label="Mobile pages navigation"
-                className="divide-y divide-[#D6D0C4]/75 px-5 py-1.5"
+                className="divide-y divide-[#181715]/10 px-5 py-1.5"
               >
               {INFO_PAGE_ORDER.map((id, idx) => {
                 const item = INFO_PAGES[id];
@@ -329,28 +328,26 @@ export function InfoPageView({
                       onSelectPage(id);
                     }}
                     aria-current={active ? 'page' : undefined}
-                    className="flex items-center justify-between gap-3 py-3 transition-all duration-250 ease-out active:opacity-70"
+                    className="flex items-center justify-between gap-3 py-3 transition-[transform,opacity] duration-250 ease-out active:opacity-70"
                     style={{
                       opacity: mobileMenuOpen ? 1 : 0,
                       transform: mobileMenuOpen
-                        ? 'translateY(0px)'
-                        : 'translateY(-6px)',
+                        ? 'translate3d(0, 0, 0)'
+                        : 'translate3d(0, -6px, 0)',
                       transitionDelay: mobileMenuOpen ? `${idx * 30}ms` : '0ms',
                     }}
                   >
                     <span
-                      className={`text-sm ${
-                        active
-                          ? 'font-semibold text-[#181715]'
-                          : 'font-medium text-[#57534C]'
+                      className={`text-sm font-medium ${
+                        active ? 'text-[#181715]' : 'text-[#57534C]'
                       }`}
                     >
                       {item.label}
                     </span>
                     {active && (
-                      <span
-                        aria-hidden="true"
-                        className="h-2 w-2 rounded-full bg-[#D9381E]"
+                      <Check
+                        className="h-3.5 w-3.5 text-[#181715]"
+                        strokeWidth={1.75}
                       />
                     )}
                   </a>
@@ -379,7 +376,7 @@ export function InfoPageView({
         className="animate-panel-swap mx-auto w-full max-w-4xl flex-1 px-5 py-10 sm:px-8 sm:py-14"
       >
         {/* Clean Editorial Page Header */}
-        <div className="border-b border-[#D6D0C4] pb-7 sm:pb-9">
+        <div className="border-b border-[#181715]/10 pb-7 sm:pb-9">
           <h1 className="font-editorial text-[clamp(2.25rem,5.2vw,3.75rem)] leading-[1.02] text-[#181715]">
             {meta.titlePrefix} {meta.titleItalic}
           </h1>
@@ -392,7 +389,7 @@ export function InfoPageView({
         {/* ===================== 1. TIPS ===================== */}
         {pageId === 'tips' && (
           <div className="mt-8 space-y-12">
-            <div className="divide-y divide-[#D6D0C4]">
+            <div className="divide-y divide-[#181715]/10">
               {STUDIO_TIPS.map((tip) => (
                 <article
                   key={tip.number}
@@ -411,7 +408,7 @@ export function InfoPageView({
             </div>
 
             {/* Curated Film × Cardstock Pairings */}
-            <section className="rounded-2xl border border-[#D6D0C4] bg-[#EAE5DA]/65 p-5 sm:p-7">
+            <section className="rounded-[22px] border border-[#181715]/10 bg-[#EAE5DA]/60 p-5 sm:p-6">
               <h2 className="font-editorial text-3xl text-[#181715]">
                 Favorite film &amp; cardstock pairings
               </h2>
@@ -423,7 +420,7 @@ export function InfoPageView({
                   return (
                     <div
                       key={recipe.title}
-                      className="rounded-xl border border-[#D6D0C4] bg-[#F4F1EA] p-4"
+                      className="rounded-[14px] border border-[#181715]/10 bg-[#F4F1EA] p-4"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <h3 className="line-clamp-1 text-sm font-medium text-[#181715]">
@@ -431,11 +428,11 @@ export function InfoPageView({
                         </h3>
                         <span
                           aria-hidden="true"
-                          className="h-4 w-4 flex-shrink-0 rounded-full border border-[#181715]/25"
+                          className="h-4 w-4 flex-shrink-0 rounded-full border border-[#181715]/20"
                           style={{ backgroundColor: finish.paperHex }}
                         />
                       </div>
-                      <p className="mt-1 font-mono text-[10.5px] uppercase tracking-[0.1em] text-[#57534C]">
+                      <p className="mt-1 text-xs font-medium text-[#57534C]">
                         {filter.label} on {finish.label}
                       </p>
                       <p className="mt-2 text-xs leading-relaxed text-[#57534C]">
@@ -448,7 +445,7 @@ export function InfoPageView({
             </section>
 
             {/* Ready CTA */}
-            <div className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-[#D6D0C4] bg-[#FAF9F6] p-6 sm:flex-row sm:items-center">
+            <div className="flex flex-col items-start justify-between gap-4 rounded-[20px] border border-[#181715]/10 bg-[#FAF9F6] p-6 sm:flex-row sm:items-center">
               <div>
                 <h2 className="font-editorial text-2xl text-[#181715]">
                   Ready to put these tips to work?
@@ -471,43 +468,55 @@ export function InfoPageView({
 
         {/* ===================== 2. HOW TO GUIDE ===================== */}
         {pageId === 'how-to-guide' && (
-          <div className="mt-8 space-y-10">
-            <div className="space-y-4">
+          <div className="mt-8 space-y-12">
+            <div className="divide-y divide-[#181715]/10">
               {HOW_TO_STEPS.map((item) => (
                 <section
                   key={item.step}
-                  className="rounded-2xl border border-[#D6D0C4] bg-[#FAF9F6] p-5 sm:p-6"
+                  className="grid grid-cols-1 gap-3 pt-8 pb-7 first:pt-0 sm:grid-cols-12 sm:gap-8"
                 >
-                  <h2 className="font-editorial text-2xl text-[#181715] sm:text-3xl">
-                    {item.title}
-                  </h2>
-                  <p className="mt-2.5 text-sm leading-relaxed text-[#57534C]">
-                    {item.summary}
-                  </p>
-                  <ul className="mt-4 space-y-2 border-t border-[#D6D0C4]/80 pt-3.5">
-                    {item.bullets.map((bullet) => (
-                      <li
-                        key={bullet}
-                        className="flex items-start gap-2.5 text-sm leading-relaxed text-[#181715]"
-                      >
-                        <span
-                          aria-hidden="true"
-                          className="mt-2 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-[#D9381E]"
-                        />
-                        <span>{bullet}</span>
-                      </li>
-                    ))}
-                  </ul>
+                  <div className="sm:col-span-4">
+                    <div className="flex items-baseline gap-2.5">
+                      <span className="font-mono text-xs font-medium text-[#57534C] tabular-nums">
+                        {item.step}
+                      </span>
+                      <h2 className="font-editorial text-2xl leading-snug text-[#181715]">
+                        {item.title}
+                      </h2>
+                    </div>
+                  </div>
+
+                  <div className="sm:col-span-8">
+                    <p className="text-[15px] leading-relaxed text-[#57534C]">
+                      {item.summary}
+                    </p>
+                    <ul className="mt-4 space-y-2.5 border-t border-[#181715]/10 pt-4">
+                      {item.bullets.map((bullet) => (
+                        <li
+                          key={bullet}
+                          className="flex items-start gap-2.5 text-sm leading-relaxed text-[#181715]"
+                        >
+                          <span
+                            aria-hidden="true"
+                            className="mt-0.5 flex-shrink-0 text-[#57534C]/70"
+                          >
+                            —
+                          </span>
+                          <span>{bullet}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 </section>
               ))}
             </div>
 
             {/* Camera & Browser Troubleshooting */}
-            <section className="rounded-2xl border border-[#D6D0C4] bg-[#EAE5DA]/65 p-5 sm:p-7">
+            <section className="rounded-[20px] border border-[#181715]/10 bg-[#EAE5DA]/60 p-5 sm:p-7">
               <h2 className="font-editorial text-3xl text-[#181715]">
                 Quick camera fixes
               </h2>
-              <div className="mt-4 divide-y divide-[#D6D0C4]">
+              <div className="mt-4 divide-y divide-[#181715]/10">
                 {TROUBLESHOOTING_ITEMS.map((item) => (
                   <div key={item.question} className="py-3.5 first:pt-0 last:pb-0">
                     <h3 className="text-sm font-medium text-[#181715]">
@@ -526,11 +535,11 @@ export function InfoPageView({
         {/* ===================== 3. OUR STORY ===================== */}
         {pageId === 'our-story' && (
           <div className="mt-8 space-y-10">
-            <div className="space-y-8">
+            <div className="divide-y divide-[#181715]/10">
               {OUR_STORY_CHAPTERS.map((chapter) => (
                 <article
                   key={chapter.index}
-                  className="grid grid-cols-1 gap-3 border-b border-[#D6D0C4]/80 pb-8 last:border-b-0 sm:grid-cols-12 sm:gap-8"
+                  className="grid grid-cols-1 gap-3 pt-8 pb-7 first:pt-0 sm:grid-cols-12 sm:gap-8"
                 >
                   <div className="sm:col-span-4">
                     <h2 className="font-editorial text-3xl leading-tight text-[#181715]">
@@ -552,18 +561,18 @@ export function InfoPageView({
             </div>
 
             {/* Editorial Pull-Quote */}
-            <blockquote className="rounded-2xl border border-[#D6D0C4] bg-[#EAE5DA]/70 px-6 py-7 text-center sm:px-10 sm:py-9">
+            <blockquote className="rounded-[20px] border border-[#181715]/10 bg-[#EAE5DA]/60 px-6 py-7 text-center sm:px-10 sm:py-9">
               <p className="font-editorial text-2xl italic leading-snug text-[#181715] sm:text-4xl">
                 “A short countdown, four candid frames, and a tactile paper
                 border—that is all it takes to turn ordinary seconds into a
                 keepsake.”
               </p>
-              <footer className="mt-3 font-mono text-[10px] uppercase tracking-[0.16em] text-[#57534C]">
-                KOMA Booth — Independent Browser Studio
+              <footer className="mt-3 text-xs font-medium text-[#57534C]">
+                KOMA Booth — Independent browser studio
               </footer>
             </blockquote>
 
-            <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#D6D0C4] bg-[#FAF9F6] p-6">
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-[20px] border border-[#181715]/10 bg-[#FAF9F6] p-6">
               <div>
                 <h2 className="font-editorial text-2xl text-[#181715]">
                   Step behind the curtain.
@@ -576,10 +585,10 @@ export function InfoPageView({
               <button
                 type="button"
                 onClick={onEnterBooth}
-                className="group tactile-btn inline-flex min-h-[46px] items-center gap-2 rounded-full border border-[#181715] bg-[#181715] px-6 text-xs font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer"
+                className="tactile-btn inline-flex min-h-[46px] items-center gap-2 rounded-full border border-[#181715] bg-[#181715] px-6 text-xs font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer"
               >
+                <PolaroidIcon className="h-4 w-4 flex-shrink-0" />
                 <span>Step inside</span>
-                <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
               </button>
             </div>
           </div>
@@ -587,17 +596,14 @@ export function InfoPageView({
 
         {/* ===================== 4. CONTACT US ===================== */}
         {pageId === 'contact' && (
-          <div className="mt-8 space-y-8">
-            {/* Direct Studio Email Card */}
-            <section className="rounded-2xl border border-[#181715] bg-[#FAF9F6] p-5 sm:p-7">
+          <div className="mt-8 space-y-6">
+            {/* Direct Studio Email Surface */}
+            <section className="rounded-[20px] border border-[#181715]/12 bg-[#FAF9F6] p-5 sm:p-6">
               <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                <div>
-                  <p className="font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-[#57534C]">
-                    Direct Studio Email
-                  </p>
+                <div className="min-w-0">
                   <a
                     href={`mailto:${STUDIO_CONTACT_EMAIL}`}
-                    className="mt-1 block break-all font-editorial text-2xl text-[#181715] underline decoration-[#D6D0C4] underline-offset-4 hover:decoration-[#181715] sm:text-3xl"
+                    className="block break-all font-editorial text-2xl leading-tight text-[#181715] underline decoration-[#181715]/25 underline-offset-[0.2em] hover:decoration-[#181715] sm:text-[28px]"
                   >
                     {STUDIO_CONTACT_EMAIL}
                   </a>
@@ -611,7 +617,7 @@ export function InfoPageView({
                   <button
                     type="button"
                     onClick={() => void handleCopyEmail()}
-                    className="tactile-btn inline-flex min-h-[40px] items-center justify-center rounded-full border border-[#D6D0C4] bg-[#EAE5DA] px-4 text-xs font-medium text-[#181715] hover:border-[#181715] cursor-pointer"
+                    className="tactile-btn inline-flex min-h-[40px] items-center justify-center rounded-full border border-[#181715]/12 bg-[#EAE5DA] px-4 text-xs font-medium text-[#181715] hover:border-[#181715]/45 cursor-pointer"
                   >
                     <span className="grid grid-cols-1 grid-rows-1 place-items-center">
                       <span
@@ -619,7 +625,10 @@ export function InfoPageView({
                           emailCopied ? 'is-active' : 'is-inactive'
                         }`}
                       >
-                        <Check className="h-3.5 w-3.5 text-[#3E6E3B]" />
+                        <Check
+                          className="h-3.5 w-3.5 text-[#3E6E3B]"
+                          strokeWidth={1.75}
+                        />
                         <span>Copied</span>
                       </span>
                       <span
@@ -627,19 +636,17 @@ export function InfoPageView({
                           !emailCopied ? 'is-active' : 'is-inactive'
                         }`}
                       >
-                        <Copy className="h-3.5 w-3.5" />
+                        <Copy className="h-3.5 w-3.5" strokeWidth={1.75} />
                         <span>Copy email</span>
                       </span>
                     </span>
                   </button>
 
                   <a
-                    href={`mailto:${STUDIO_CONTACT_EMAIL}?subject=${encodeURIComponent(
-                      '[KOMA Booth] Hello',
-                    )}`}
-                    className="tactile-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[#181715] bg-[#181715] px-5 text-xs font-medium text-[#F4F1EA] hover:bg-[#262421]"
+                    href={buildContactMailto()}
+                    className="tactile-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[#181715]/14 bg-[#F4F1EA] px-4 text-xs font-medium text-[#181715] hover:border-[#181715]/45"
                   >
-                    <Mail className="h-3.5 w-3.5" />
+                    <Mail className="h-3.5 w-3.5" strokeWidth={1.75} />
                     <span>Open mail app</span>
                   </a>
                 </div>
@@ -647,29 +654,38 @@ export function InfoPageView({
             </section>
 
             {/* What to Reach Out About */}
-            <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <section
+              aria-label="Message topic"
+              className="grid grid-cols-1 gap-3 sm:grid-cols-2"
+            >
               {CONTACT_REASONS.map((reason) => {
                 const selected = contactTopic === reason.id;
                 return (
                   <button
                     key={reason.id}
                     type="button"
+                    aria-pressed={selected}
                     onClick={() => {
                       playToggleClick(false);
                       setContactTopic(reason.id);
                     }}
-                    className={`rounded-2xl border p-4 text-left transition-colors cursor-pointer ${
+                    className={`rounded-2xl border p-4 text-left transition-[transform,border-color,background-color] duration-150 active:scale-[0.97] cursor-pointer ${
                       selected
-                        ? 'border-[#181715] bg-[#EAE5DA]'
-                        : 'border-[#D6D0C4] bg-[#FAF9F6] hover:border-[#181715]'
+                        ? 'border-[#181715]/65 bg-[#EAE5DA] ring-1 ring-[#181715]/20'
+                        : 'border-[#181715]/10 bg-[#FAF9F6] hover:border-[#181715]/35'
                     }`}
                   >
-                    <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#57534C]">
-                      {reason.label}
-                    </span>
-                    <h2 className="mt-1 text-sm font-medium text-[#181715]">
-                      {reason.title}
-                    </h2>
+                    <div className="flex items-center justify-between gap-2">
+                      <h2 className="text-sm font-medium text-[#181715]">
+                        {reason.title}
+                      </h2>
+                      <Check
+                        className={`h-3.5 w-3.5 flex-shrink-0 text-[#181715] transition-opacity duration-150 ${
+                          selected ? 'opacity-100' : 'opacity-0'
+                        }`}
+                        strokeWidth={1.75}
+                      />
+                    </div>
                     <p className="mt-1.5 text-xs leading-relaxed text-[#57534C]">
                       {reason.detail}
                     </p>
@@ -679,25 +695,23 @@ export function InfoPageView({
             </section>
 
             {/* Direct In-Site Email Composer */}
-            <section className="rounded-2xl border border-[#D6D0C4] bg-[#EAE5DA]/65 p-5 sm:p-7">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h2 className="font-editorial text-2xl text-[#181715]">
-                    Send a message
-                  </h2>
-                  <p className="mt-0.5 text-xs text-[#57534C]">
-                    Sends directly to our studio inbox — include your email if
-                    you’d like a reply.
-                  </p>
-                </div>
-                <span className="rounded-full border border-[#D6D0C4] bg-[#F4F1EA] px-3 py-1 font-mono text-[10px] uppercase tracking-[0.12em] text-[#57534C]">
-                  Topic: {contactTopic}
-                </span>
+            <section className="rounded-[22px] border border-[#181715]/10 bg-[#EAE5DA]/60 p-5 sm:p-6">
+              <div>
+                <h2 className="font-editorial text-2xl text-[#181715]">
+                  Send a message
+                </h2>
+                <p className="mt-0.5 text-xs text-[#57534C]">
+                  Sends directly to our studio inbox — include your email if
+                  you’d like a reply.
+                </p>
               </div>
 
               {submitStatus === 'sent' ? (
-                <div className="animate-panel-swap mt-5 rounded-2xl border border-[#181715]/15 bg-[#FAF9F6] p-5 text-center sm:p-6">
-                  <CheckCircle2 className="mx-auto h-8 w-8 text-[#3E6E3B]" />
+                <div className="animate-panel-swap mt-5 rounded-[14px] border border-[#181715]/12 bg-[#FAF9F6] p-5 text-center sm:p-6">
+                  <CheckCircle2
+                    className="mx-auto h-8 w-8 text-[#3E6E3B]"
+                    strokeWidth={1.75}
+                  />
                   <h3 className="mt-2.5 font-editorial text-2xl text-[#181715]">
                     Message sent
                   </h3>
@@ -714,7 +728,7 @@ export function InfoPageView({
                       playToggleClick(false);
                       setSubmitStatus('idle');
                     }}
-                    className="tactile-btn mt-4 inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[#181715] bg-[#181715] px-5 text-xs font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer"
+                    className="tactile-btn mt-4 inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-[#181715] bg-[#181715] px-5 text-xs font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer"
                   >
                     <span>Send another message</span>
                   </button>
@@ -751,7 +765,7 @@ export function InfoPageView({
                         onChange={(e) => setSenderName(e.target.value)}
                         disabled={submitStatus === 'sending'}
                         placeholder="e.g. Alex"
-                        className="w-full rounded-xl border border-[#D6D0C4] bg-[#FAF9F6] px-3.5 py-2.5 text-sm text-[#181715] placeholder:text-[#57534C]/60 focus:border-[#181715] focus:outline-none disabled:opacity-60"
+                        className="w-full rounded-[12px] border border-[#181715]/12 bg-[#FAF9F6] px-3.5 py-2.5 text-sm text-[#181715] placeholder:text-[#57534C]/55 focus:border-[#181715] focus:outline-none disabled:opacity-60"
                       />
                     </div>
 
@@ -772,7 +786,7 @@ export function InfoPageView({
                         }}
                         disabled={submitStatus === 'sending'}
                         placeholder="you@example.com"
-                        className="w-full rounded-xl border border-[#D6D0C4] bg-[#FAF9F6] px-3.5 py-2.5 text-sm text-[#181715] placeholder:text-[#57534C]/60 focus:border-[#181715] focus:outline-none disabled:opacity-60"
+                        className="w-full rounded-[12px] border border-[#181715]/12 bg-[#FAF9F6] px-3.5 py-2.5 text-sm text-[#181715] placeholder:text-[#57534C]/55 focus:border-[#181715] focus:outline-none disabled:opacity-60"
                       />
                     </div>
                   </div>
@@ -795,12 +809,12 @@ export function InfoPageView({
                       }}
                       disabled={submitStatus === 'sending'}
                       placeholder="Tell us your frame idea, device/browser details for a bug report, or collaboration details…"
-                      className="w-full resize-y rounded-xl border border-[#D6D0C4] bg-[#FAF9F6] px-3.5 py-2.5 text-sm text-[#181715] placeholder:text-[#57534C]/60 focus:border-[#181715] focus:outline-none disabled:opacity-60"
+                      className="w-full resize-y rounded-[12px] border border-[#181715]/12 bg-[#FAF9F6] px-3.5 py-2.5 text-sm text-[#181715] placeholder:text-[#57534C]/55 focus:border-[#181715] focus:outline-none disabled:opacity-60"
                     />
                   </div>
 
                   {submitError && (
-                    <div className="rounded-xl border border-[#D9381E]/35 bg-[#D9381E]/8 px-3.5 py-2.5 text-xs leading-relaxed text-[#B52D18]">
+                    <div className="rounded-[12px] border border-[#D9381E]/30 bg-[#D9381E]/8 px-3.5 py-2.5 text-xs leading-relaxed text-[#B52D18]">
                       {submitError}
                     </div>
                   )}
@@ -815,24 +829,29 @@ export function InfoPageView({
                     >
                       {submitStatus === 'sending' ? (
                         <>
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          <Loader2
+                            className="h-3.5 w-3.5 animate-spin"
+                            strokeWidth={1.75}
+                          />
                           <span>Sending…</span>
                         </>
                       ) : (
                         <>
-                          <Send className="h-3.5 w-3.5" />
+                          <Send className="h-3.5 w-3.5" strokeWidth={1.75} />
                           <span>Send email</span>
                         </>
                       )}
                     </button>
 
-                    <a
-                      href={buildContactMailto()}
-                      className="tactile-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#D6D0C4] bg-[#F4F1EA] px-5 text-xs font-medium text-[#181715] hover:border-[#181715]"
-                    >
-                      <Mail className="h-3.5 w-3.5" />
-                      <span>Open in mail app</span>
-                    </a>
+                    {submitStatus === 'error' && (
+                      <a
+                        href={buildContactMailto()}
+                        className="tactile-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#181715]/14 bg-[#F4F1EA] px-5 text-xs font-medium text-[#181715] hover:border-[#181715]/45"
+                      >
+                        <Mail className="h-3.5 w-3.5" strokeWidth={1.75} />
+                        <span>Open mail app</span>
+                      </a>
+                    )}
                   </div>
                 </form>
               )}
@@ -843,11 +862,11 @@ export function InfoPageView({
         {/* ===================== 5. PRIVACY POLICY ===================== */}
         {pageId === 'privacy' && (
           <div className="mt-8 space-y-8">
-            <div className="divide-y divide-[#D6D0C4]">
+            <div className="divide-y divide-[#181715]/10">
               {PRIVACY_SECTIONS.map((sec) => (
                 <section key={sec.number} className="pt-8 pb-5 first:pt-0">
                   <div className="flex items-baseline gap-3">
-                    <span className="font-mono text-xs font-medium text-[#57534C]">
+                    <span className="font-mono text-xs font-medium text-[#57534C] tabular-nums">
                       {sec.number}
                     </span>
                     <h2 className="font-editorial text-2xl text-[#181715]">
@@ -861,7 +880,7 @@ export function InfoPageView({
               ))}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#D6D0C4] bg-[#FAF9F6] px-5 py-4 text-xs text-[#57534C]">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-[#181715]/10 bg-[#FAF9F6] px-5 py-4 text-xs text-[#57534C]">
               <span>Questions about privacy or data handling?</span>
               <button
                 type="button"
@@ -869,9 +888,9 @@ export function InfoPageView({
                   playToggleClick(false);
                   onSelectPage('contact');
                 }}
-                className="font-medium text-[#181715] underline underline-offset-4 hover:opacity-70 cursor-pointer"
+                className="font-medium text-[#181715] underline decoration-[#181715]/40 decoration-[1px] underline-offset-[0.22em] transition-[transform,opacity] duration-150 hover:decoration-[#181715] hover:opacity-75 active:scale-[0.97] cursor-pointer"
               >
-                Contact KOMA Booth →
+                Contact KOMA Booth
               </button>
             </div>
           </div>
@@ -880,11 +899,11 @@ export function InfoPageView({
         {/* ===================== 6. TERMS OF SERVICE ===================== */}
         {pageId === 'terms' && (
           <div className="mt-8 space-y-8">
-            <div className="divide-y divide-[#D6D0C4]">
+            <div className="divide-y divide-[#181715]/10">
               {TERMS_SECTIONS.map((sec) => (
                 <section key={sec.number} className="pt-8 pb-5 first:pt-0">
                   <div className="flex items-baseline gap-3">
-                    <span className="font-mono text-xs font-medium text-[#57534C]">
+                    <span className="font-mono text-xs font-medium text-[#57534C] tabular-nums">
                       {sec.number}
                     </span>
                     <h2 className="font-editorial text-2xl text-[#181715]">
@@ -898,7 +917,7 @@ export function InfoPageView({
               ))}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#D6D0C4] bg-[#FAF9F6] px-5 py-4 text-xs text-[#57534C]">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-[#181715]/10 bg-[#FAF9F6] px-5 py-4 text-xs text-[#57534C]">
               <span>Also review how KOMA Booth protects your media locally.</span>
               <div className="flex items-center gap-4">
                 <button
@@ -907,7 +926,7 @@ export function InfoPageView({
                     playToggleClick(false);
                     onSelectPage('privacy');
                   }}
-                  className="font-medium text-[#181715] underline underline-offset-4 hover:opacity-70 cursor-pointer"
+                  className="font-medium text-[#181715] underline decoration-[#181715]/40 decoration-[1px] underline-offset-[0.22em] transition-[transform,opacity] duration-150 hover:decoration-[#181715] hover:opacity-75 active:scale-[0.97] cursor-pointer"
                 >
                   Privacy Policy
                 </button>
@@ -917,9 +936,9 @@ export function InfoPageView({
                     playToggleClick(false);
                     onSelectPage('contact');
                   }}
-                  className="font-medium text-[#181715] underline underline-offset-4 hover:opacity-70 cursor-pointer"
+                  className="font-medium text-[#181715] underline decoration-[#181715]/40 decoration-[1px] underline-offset-[0.22em] transition-[transform,opacity] duration-150 hover:decoration-[#181715] hover:opacity-75 active:scale-[0.97] cursor-pointer"
                 >
-                  Contact us →
+                  Contact us
                 </button>
               </div>
             </div>
