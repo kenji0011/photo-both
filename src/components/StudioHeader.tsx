@@ -61,7 +61,7 @@ export function StudioHeader({
     duoStatus === 'connecting';
 
   return (
-    <header className="grid h-13 flex-shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 border-b border-[#D6D0C4] bg-[#F4F1EA] px-3 sm:h-14 sm:px-6">
+    <header className="grid h-13 flex-shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 border-b border-[#181715]/10 bg-[#F4F1EA] px-3 sm:h-14 sm:px-6">
       {/* Left: Brand Home Link */}
       <div className="justify-self-start">
         <HoverTip text="Return to KOMA Booth home page">
@@ -80,7 +80,7 @@ export function StudioHeader({
       <nav
         ref={navRef}
         aria-label="Photobooth steps"
-        className="relative inline-flex justify-self-center items-center rounded-full border border-[#D6D0C4] bg-[#EAE5DA] p-1"
+        className="relative inline-flex justify-self-center items-center rounded-full border border-[#181715]/10 bg-[#EAE5DA] p-1"
       >
         <SlidingPill rect={pillRect} className="bg-[#181715]" />
 
@@ -107,7 +107,7 @@ export function StudioHeader({
                 }}
                 disabled={disabled || isLocked}
                 aria-current={isActive ? 'step' : undefined}
-                className={`relative z-10 inline-flex min-h-[30px] items-center rounded-full px-3 text-xs font-medium transition-colors duration-200 sm:min-h-[32px] sm:px-4 sm:text-[13px] ${
+                className={`relative z-10 inline-flex min-h-[30px] items-center rounded-full px-3 text-xs font-medium transition-[transform,colors] duration-150 active:scale-[0.97] sm:min-h-[32px] sm:px-4 sm:text-[13px] ${
                   isActive
                     ? 'text-[#F4F1EA] cursor-pointer'
                     : isLocked
@@ -141,23 +141,23 @@ export function StudioHeader({
                 onOpenDuo();
               }}
               disabled={disabled}
-              aria-label="Open Duo Booth cross-device sharing"
-              className={`inline-flex h-9 flex-shrink-0 items-center justify-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-[transform,colors] duration-150 active:scale-[0.97] cursor-pointer disabled:opacity-45 sm:px-3 ${
+              aria-label={
+                isDuoConnected
+                  ? 'Duo Booth connected (2 of 2) — open room'
+                  : isDuoWaiting
+                    ? 'Duo Booth waiting for friend — open room'
+                    : 'Open Duo Booth cross-device sharing'
+              }
+              className={`inline-flex h-9 w-9 flex-shrink-0 items-center justify-center gap-1.5 rounded-full border text-xs font-medium transition-[transform,colors] duration-150 active:scale-[0.97] cursor-pointer disabled:opacity-45 sm:w-auto sm:px-3 ${
                 isDuoConnected
                   ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
                   : isDuoWaiting
-                    ? 'border-[#181715] bg-[#EAE5DA] text-[#181715]'
-                    : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#181715] hover:border-[#181715]'
+                    ? 'border-[#181715]/45 bg-[#EAE5DA] text-[#181715]'
+                    : 'border-[#181715]/12 bg-[#EAE5DA] text-[#181715] hover:border-[#181715]/45'
               }`}
             >
-              {isDuoConnected ? (
-                <span className="h-2 w-2 rounded-full bg-[#6FA46B]" />
-              ) : isDuoWaiting ? (
-                <span className="h-2 w-2 rounded-full bg-amber-500" />
-              ) : (
-                <Users className="h-3.5 w-3.5" strokeWidth={1.8} />
-              )}
-              <span className="hidden sm:inline">
+              <Users className="h-4 w-4 flex-shrink-0 sm:h-3.5 sm:w-3.5" strokeWidth={1.75} />
+              <span className="hidden tabular-nums sm:inline">
                 {isDuoConnected ? 'Duo 2/2' : isDuoWaiting ? 'Waiting' : 'Duo'}
               </span>
             </button>
@@ -178,7 +178,7 @@ export function StudioHeader({
               onToggleMute();
             }}
             aria-label={muted ? 'Unmute shutter sound' : 'Mute shutter sound'}
-            className="inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-[#D6D0C4] bg-[#EAE5DA] text-[#181715] transition-[transform,colors] duration-150 hover:border-[#181715] active:scale-[0.97] cursor-pointer"
+            className="inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-[#181715]/12 bg-[#EAE5DA] text-[#181715] transition-[transform,colors] duration-150 hover:border-[#181715]/45 active:scale-[0.97] cursor-pointer"
           >
             <span className="grid grid-cols-1 grid-rows-1 place-items-center">
               <VolumeX

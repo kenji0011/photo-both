@@ -80,7 +80,7 @@ export function DuoPlacementPicker({
   if (!editable) {
     const active = options.find((o) => o.id === placement) ?? options[0];
     return (
-      <span className="inline-flex h-9 items-center gap-2 rounded-full border border-[#F4F1EA]/18 bg-[#201E1B] px-3 text-[11px] font-medium text-[#F4F1EA]/90">
+      <span className="inline-flex h-9 items-center gap-2 rounded-full border border-[#F4F1EA]/18 bg-[#201E1B] px-3 text-[11px] font-medium text-[#F4F1EA]/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
         <PlacementGlyph
           layoutId={layoutId}
           owners={getDuoSlotOwners(layoutId, placement, swap)}
@@ -92,7 +92,7 @@ export function DuoPlacementPicker({
 
   return (
     <div className="flex items-center gap-1.5">
-      <div className="inline-flex items-center gap-0.5 rounded-full border border-[#F4F1EA]/22 bg-[#201E1B] p-0.5">
+      <div className="inline-flex items-center gap-0.5 rounded-full border border-[#F4F1EA]/18 bg-[#201E1B] p-0.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
         {options.map((opt) => {
           const active = opt.id === placement;
           return (
@@ -106,7 +106,7 @@ export function DuoPlacementPicker({
                 }}
                 disabled={disabled}
                 aria-pressed={active}
-                className={`inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[11px] font-medium transition-colors cursor-pointer disabled:opacity-40 ${
+                className={`inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[11px] font-medium transition-[transform,colors] duration-150 active:scale-[0.97] cursor-pointer disabled:opacity-40 ${
                   active
                     ? 'bg-[#F4F1EA] text-[#181715]'
                     : 'text-[#F4F1EA]/80 hover:text-[#F4F1EA]'
@@ -132,13 +132,13 @@ export function DuoPlacementPicker({
           }}
           disabled={disabled}
           aria-label="Swap who goes first"
-          className={`inline-flex h-9 w-9 items-center justify-center rounded-full border transition-colors cursor-pointer disabled:opacity-40 ${
+          className={`inline-flex h-9 w-9 items-center justify-center rounded-full border shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition-[transform,colors] duration-150 active:scale-[0.97] cursor-pointer disabled:opacity-40 ${
             swap
               ? 'border-[#D9381E]/70 bg-[#D9381E]/20 text-[#F4F1EA]'
-              : 'border-[#F4F1EA]/25 bg-[#201E1B] text-[#F4F1EA] hover:border-[#F4F1EA]/80'
+              : 'border-[#F4F1EA]/18 bg-[#201E1B] text-[#F4F1EA] hover:border-[#F4F1EA]/55'
           }`}
         >
-          <ArrowLeftRight className="h-3.5 w-3.5" />
+          <ArrowLeftRight className="h-3.5 w-3.5" strokeWidth={1.75} />
         </button>
       </HoverTip>
     </div>

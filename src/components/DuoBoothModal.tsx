@@ -212,7 +212,7 @@ export function DuoBoothModal({
                     Room code
                   </span>
                   <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#181715]">
-                    <span className="h-2 w-2 rounded-full bg-[#3E6E3B]" />
+                    <Check className="h-3.5 w-3.5 text-[#3E6E3B]" strokeWidth={1.75} />
                     <span>Connected</span>
                   </span>
                 </div>
@@ -342,7 +342,7 @@ export function DuoBoothModal({
                               </>
                             ) : duo.status === 'waiting' ? (
                               <>
-                                <span className="h-2 w-2 rounded-full bg-[#C96A22]" />
+                                <Loader2 className="h-3.5 w-3.5 animate-spin text-[#57534C]" strokeWidth={1.75} />
                                 <span>Waiting for friend…</span>
                               </>
                             ) : (

@@ -2,6 +2,7 @@ import {
   ArrowLeftRight,
   Camera,
   FlipHorizontal2,
+  Loader2,
   Printer,
   RefreshCw,
   RotateCcw,
@@ -1202,7 +1203,7 @@ export function CaptureBooth({
                     />
 
                     {isDuoConnected && cameraStatus === 'ready' && (
-                      <span className="pointer-events-none absolute bottom-1.5 left-1.5 z-10 rounded-full bg-[#161513]/75 px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em] text-[#F4F1EA]">
+                      <span className="pointer-events-none absolute bottom-1.5 left-1.5 z-10 rounded-full bg-[#161513]/78 px-2.5 py-0.5 text-[10px] font-medium text-[#F4F1EA]">
                         You
                       </span>
                     )}
@@ -1249,15 +1250,18 @@ export function CaptureBooth({
                       />
 
                       {!remoteVideoReady && (
-                        <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 p-2 text-center">
-                          <span className="h-2 w-2 rounded-full bg-[#6FA46B]" />
-                          <span className="text-[10px] font-medium text-[#C4BEB4]">
+                        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-2 text-center">
+                          <Loader2
+                            className="h-4 w-4 animate-spin text-[#A6A096]"
+                            strokeWidth={1.75}
+                          />
+                          <span className="text-xs font-medium text-[#C4BEB4]">
                             Waiting for friend…
                           </span>
                         </div>
                       )}
 
-                      <span className="pointer-events-none absolute bottom-1.5 left-1.5 z-10 rounded-full bg-[#161513]/75 px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em] text-[#F4F1EA]">
+                      <span className="pointer-events-none absolute bottom-1.5 left-1.5 z-10 rounded-full bg-[#161513]/78 px-2.5 py-0.5 text-[10px] font-medium text-[#F4F1EA]">
                         Friend
                       </span>
                     </div>
@@ -1296,38 +1300,21 @@ export function CaptureBooth({
                     key={turnAlertBanner.key}
                     className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center px-4"
                   >
-                    <div className="animate-turn-spotlight flex flex-col items-center rounded-2xl border border-[#F4F1EA]/30 bg-[#161513]/88 px-6 py-4 text-center backdrop-blur-[3px]">
-                      <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-[#C4BEB4]">
-                        <span
-                          className={`h-2 w-2 animate-pulse rounded-full ${
-                            turnAlertBanner.kind === 'friend'
-                              ? 'bg-[#6FA46B]'
-                              : 'bg-[#D9381E]'
-                          }`}
-                        />
-                        <span>
-                          Frame 0{turnAlertBanner.slotIndex + 1} ·{' '}
-                          {turnAlertBanner.kind === 'friend'
-                            ? 'Standby'
-                            : 'Ready'}
-                        </span>
+                    <div className="animate-turn-spotlight flex flex-col items-center rounded-2xl border border-[#F4F1EA]/18 bg-[#161513]/90 px-6 py-4 text-center shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-[3px]">
+                      <span className="font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-[#C4BEB4] tabular-nums">
+                        Frame 0{turnAlertBanner.slotIndex + 1} —{' '}
+                        {turnAlertBanner.kind === 'friend'
+                          ? 'Standby'
+                          : 'Ready'}
                       </span>
-                      <span className="mt-1 font-editorial text-4xl leading-none text-[#FAF9F6] sm:text-5xl">
-                        {turnAlertBanner.kind === 'together' ? (
-                          <>
-                            Both <span className="italic">Together</span>
-                          </>
-                        ) : turnAlertBanner.kind === 'mine' ? (
-                          <>
-                            Your <span className="italic">Turn</span>
-                          </>
-                        ) : (
-                          <>
-                            Friend’s Turn
-                          </>
-                        )}
+                      <span className="mt-1.5 font-editorial text-4xl leading-none text-[#FAF9F6] sm:text-5xl">
+                        {turnAlertBanner.kind === 'together'
+                          ? 'Both Together'
+                          : turnAlertBanner.kind === 'mine'
+                            ? 'Your Turn'
+                            : 'Friend’s Turn'}
                       </span>
-                      <span className="mt-1.5 text-[11px] text-[#C4BEB4]">
+                      <span className="mt-1.5 text-xs text-[#C4BEB4]">
                         {turnAlertBanner.kind === 'friend'
                           ? 'Your friend is posing for this frame'
                           : 'Pick your timer & press the shutter'}
@@ -1526,12 +1513,12 @@ export function CaptureBooth({
                       disabled={isCapturing}
                       aria-label="Toggle live face filters"
                       aria-expanded={faceTrayOpen}
-                      className={`relative inline-flex h-9 items-center justify-center gap-1.5 rounded-full border transition-colors cursor-pointer disabled:opacity-40 ${
+                      className={`relative inline-flex h-9 items-center justify-center gap-1.5 rounded-full border shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition-[transform,colors] duration-150 active:scale-[0.97] cursor-pointer disabled:opacity-40 ${
                         faceFilterId !== 'none'
                           ? 'border-[#F4F1EA] bg-[#F4F1EA] px-3 text-[#181715]'
                           : faceTrayOpen
-                            ? 'w-9 border-[#F4F1EA]/85 bg-[#262420] text-[#F4F1EA]'
-                            : 'w-9 border-[#F4F1EA]/25 bg-[#201E1B] text-[#F4F1EA] hover:border-[#F4F1EA]/70'
+                            ? 'w-9 border-[#F4F1EA]/75 bg-[#262420] text-[#F4F1EA]'
+                            : 'w-9 border-[#F4F1EA]/18 bg-[#201E1B] text-[#F4F1EA] hover:border-[#F4F1EA]/55'
                       }`}
                     >
                       <SmilePlus
@@ -1561,10 +1548,10 @@ export function CaptureBooth({
                       }}
                       disabled={isCapturing}
                       aria-label={`Mirror camera (${isMirrored ? 'on' : 'off'})`}
-                      className={`inline-flex h-9 w-9 items-center justify-center rounded-full border transition-colors cursor-pointer disabled:opacity-40 ${
+                      className={`inline-flex h-9 w-9 items-center justify-center rounded-full border shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition-[transform,colors] duration-150 active:scale-[0.97] cursor-pointer disabled:opacity-40 ${
                         isMirrored
-                          ? 'border-[#F4F1EA]/70 bg-[#262420] text-[#F4F1EA]'
-                          : 'border-[#F4F1EA]/25 bg-[#201E1B] text-[#F4F1EA]/55 hover:text-[#F4F1EA]'
+                          ? 'border-[#F4F1EA]/60 bg-[#262420] text-[#F4F1EA]'
+                          : 'border-[#F4F1EA]/18 bg-[#201E1B] text-[#F4F1EA]/55 hover:text-[#F4F1EA]'
                       }`}
                     >
                       <FlipHorizontal2 className="h-4 w-4" strokeWidth={1.75} />
@@ -1577,7 +1564,7 @@ export function CaptureBooth({
                       onClick={handleToggleFacing}
                       disabled={isCapturing}
                       aria-label="Flip front and rear camera"
-                      className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#F4F1EA]/25 bg-[#201E1B] text-[#F4F1EA] transition-colors hover:border-[#F4F1EA]/70 cursor-pointer disabled:opacity-40"
+                      className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#F4F1EA]/18 bg-[#201E1B] text-[#F4F1EA] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition-[transform,colors] duration-150 hover:border-[#F4F1EA]/55 active:scale-[0.97] cursor-pointer disabled:opacity-40"
                     >
                       <SwitchCamera className="h-4 w-4" strokeWidth={1.75} />
                     </button>
@@ -1590,7 +1577,7 @@ export function CaptureBooth({
                         onClick={() => fileInputRef.current?.click()}
                         disabled={isCapturing || isUploading}
                         aria-label="Upload photos from device"
-                        className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#F4F1EA]/25 bg-[#201E1B] text-[#F4F1EA] transition-colors hover:border-[#F4F1EA]/70 cursor-pointer disabled:opacity-40"
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#F4F1EA]/18 bg-[#201E1B] text-[#F4F1EA] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition-[transform,colors] duration-150 hover:border-[#F4F1EA]/55 active:scale-[0.97] cursor-pointer disabled:opacity-40"
                       >
                         <Upload className="h-4 w-4" strokeWidth={1.75} />
                       </button>
@@ -1609,15 +1596,15 @@ export function CaptureBooth({
           )}
 
           {/* MOBILE: Clear Single-Glance Shot Tray + Film & Timer Deck + 3D Shutter Dock (< lg) */}
-          <div className="flex flex-shrink-0 flex-col border-t border-[#D6D0C4] bg-[#F4F1EA] lg:hidden">
-            {/* Compact Shot Strip Row (Progress · Miniature Themed Photocard · Retake Action) */}
-            <div className="flex items-center justify-between gap-2 border-b border-[#D6D0C4] bg-[#EAE5DA] px-3 py-2">
-              <span className="shrink-0 font-mono text-[11px] font-medium text-[#57534C] tabular-nums">
+          <div className="flex flex-shrink-0 flex-col border-t border-[#181715]/10 bg-[#F4F1EA] lg:hidden">
+            {/* Centered Shot Strip Row (Progress | Miniature Themed Photocard | Action) */}
+            <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-b border-[#181715]/10 bg-[#EAE5DA]/85 px-3.5 py-2">
+              <span className="justify-self-start font-mono text-[11px] font-medium text-[#57534C] tabular-nums">
                 {filledCount}/{layout.slotCount}
               </span>
 
               <div
-                className="inline-flex items-center gap-1 rounded-[3px] border p-1"
+                className="inline-flex justify-self-center items-center gap-1 rounded-[4px] border p-1 shadow-[0_1px_2px_rgba(24,23,21,0.08)]"
                 style={{
                   backgroundColor: finish.paperHex,
                   borderColor: finish.photoBorderHex,
@@ -1704,7 +1691,7 @@ export function CaptureBooth({
                 })}
               </div>
 
-              <div className="flex shrink-0 items-center justify-end gap-1">
+              <div className="flex shrink-0 items-center justify-end justify-self-end gap-1">
                 {swapSourceIdx !== null ? (
                   <button
                     type="button"
@@ -1712,9 +1699,9 @@ export function CaptureBooth({
                       playToggleClick(muted);
                       setSwapSourceIdx(null);
                     }}
-                    className="rounded-full border border-[#D9381E]/40 bg-[#D9381E]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#B52D18] cursor-pointer"
+                    className="rounded-full border border-[#D9381E]/35 bg-[#D9381E]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#B52D18] transition-transform duration-150 active:scale-[0.97] cursor-pointer"
                   >
-                    Tap slot · Cancel
+                    Cancel swap
                   </button>
                 ) : targetedRetakeIdx !== null ? (
                   <button
@@ -1723,7 +1710,7 @@ export function CaptureBooth({
                       playToggleClick(muted);
                       setTargetedRetakeIdx(null);
                     }}
-                    className="rounded-full border border-[#D9381E]/40 bg-[#D9381E]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#B52D18] cursor-pointer"
+                    className="rounded-full border border-[#D9381E]/35 bg-[#D9381E]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#B52D18] transition-transform duration-150 active:scale-[0.97] cursor-pointer"
                   >
                     Cancel
                   </button>
@@ -1734,17 +1721,17 @@ export function CaptureBooth({
                       const firstFilled = shots.findIndex(Boolean);
                       if (firstFilled !== -1) handleTapSlotForSwap(firstFilled);
                     }}
-                    className="inline-flex items-center gap-1 rounded-full border border-[#D6D0C4] bg-[#F4F1EA] px-2.5 py-0.5 text-[10px] font-medium text-[#181715] cursor-pointer"
+                    className="inline-flex items-center gap-1 rounded-full border border-[#181715]/14 bg-[#F4F1EA] px-2.5 py-0.5 text-[11px] font-medium text-[#181715] transition-transform duration-150 active:scale-[0.97] cursor-pointer"
                   >
-                    <ArrowLeftRight className="h-3 w-3" />
+                    <ArrowLeftRight className="h-3 w-3" strokeWidth={1.75} />
                     <span>Swap</span>
                   </button>
                 ) : filledCount > 0 && !isCapturing ? (
-                  <span className="text-[10px] font-medium text-[#57534C]">
+                  <span className="text-[11px] font-medium text-[#57534C]">
                     Tap to retake
                   </span>
                 ) : (
-                  <span className="font-mono text-[10px] text-[#57534C]">
+                  <span className="font-mono text-[10px] font-medium text-[#57534C]">
                     {layout.shortLabel}
                   </span>
                 )}
@@ -1752,62 +1739,64 @@ export function CaptureBooth({
             </div>
 
             {/* Always-Visible Controls: Film Stock + Timer & Live (Zero Hidden Tabs) */}
-            <div className="flex flex-col gap-2 bg-[#F4F1EA] px-3 py-2">
-              {/* Film Stock Scroller */}
-              <div className="flex items-center gap-2">
-                <span className="w-10 shrink-0 text-[11px] font-medium text-[#57534C]">
+            <div className="flex flex-col gap-2.5 bg-[#F4F1EA] px-3.5 py-2.5">
+              {/* Film Stock Scroller with CSS Mask Edge Fade */}
+              <div className="flex items-center gap-2.5">
+                <span className="w-10 shrink-0 text-xs font-medium text-[#57534C]">
                   Film
                 </span>
-                <div className="relative min-w-0 flex-1">
-                  <div className="flex items-center overflow-x-auto pr-5 koma-no-scrollbar">
-                    <div
-                      ref={mobileFilmRef}
-                      className="relative inline-flex flex-shrink-0 items-center rounded-full border border-[#D6D0C4] bg-[#EAE5DA] p-0.5"
-                    >
-                      <SlidingPill rect={mobileFilmRect} className="bg-[#181715]" />
-                      {FILTER_ORDER.map((id) => {
-                        const f = FILM_FILTERS[id];
-                        const active = id === filterId;
-                        return (
-                          <button
-                            key={id}
-                            type="button"
-                            data-pill-key={id}
-                            onClick={(e) => {
-                              playToggleClick(muted);
-                              onFilterChange(id);
-                              e.currentTarget.scrollIntoView({
-                                behavior: 'smooth',
-                                inline: 'center',
-                                block: 'nearest',
-                              });
-                            }}
-                            className={`relative z-10 min-h-[28px] flex-shrink-0 rounded-full px-2.5 text-[11px] font-medium transition-colors duration-200 cursor-pointer ${
-                              active ? 'text-[#F4F1EA]' : 'text-[#57534C]'
-                            }`}
-                          >
-                            {f.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
+                <div
+                  className="flex min-w-0 flex-1 items-center overflow-x-auto pr-7 koma-no-scrollbar"
+                  style={{
+                    maskImage:
+                      'linear-gradient(90deg, black 0%, black 88%, transparent 100%)',
+                    WebkitMaskImage:
+                      'linear-gradient(90deg, black 0%, black 88%, transparent 100%)',
+                  }}
+                >
                   <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-[#F4F1EA] to-transparent"
-                  />
+                    ref={mobileFilmRef}
+                    className="relative inline-flex flex-shrink-0 items-center rounded-full border border-[#181715]/10 bg-[#EAE5DA] p-0.5"
+                  >
+                    <SlidingPill rect={mobileFilmRect} className="bg-[#181715]" />
+                    {FILTER_ORDER.map((id) => {
+                      const f = FILM_FILTERS[id];
+                      const active = id === filterId;
+                      return (
+                        <button
+                          key={id}
+                          type="button"
+                          data-pill-key={id}
+                          onClick={(e) => {
+                            playToggleClick(muted);
+                            onFilterChange(id);
+                            e.currentTarget.scrollIntoView({
+                              behavior: 'smooth',
+                              inline: 'center',
+                              block: 'nearest',
+                            });
+                          }}
+                          className={`relative z-10 min-h-[28px] flex-shrink-0 rounded-full px-2.5 text-[11px] font-medium transition-colors duration-200 cursor-pointer ${
+                            active ? 'text-[#F4F1EA]' : 'text-[#57534C]'
+                          }`}
+                        >
+                          {f.label}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
 
               {/* Timer + Live Burst Row */}
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <span className="w-10 shrink-0 text-[11px] font-medium text-[#57534C]">
+                <div className="flex items-center gap-2.5">
+                  <span className="w-10 shrink-0 text-xs font-medium text-[#57534C]">
                     Timer
                   </span>
                   <div
                     ref={mobileTimerRef}
-                    className="relative inline-flex items-center rounded-full border border-[#D6D0C4] bg-[#EAE5DA] p-0.5"
+                    className="relative inline-flex items-center rounded-full border border-[#181715]/10 bg-[#EAE5DA] p-0.5"
                   >
                     <SlidingPill
                       rect={mobileTimerRect}
@@ -1849,10 +1838,10 @@ export function CaptureBooth({
                       ? 'Live photo motion capture on'
                       : 'Live photo motion capture off'
                   }
-                  className={`inline-flex min-h-[32px] flex-shrink-0 items-center gap-1.5 rounded-full border px-3 text-[11px] font-medium transition-colors cursor-pointer disabled:opacity-45 ${
+                  className={`inline-flex min-h-[32px] flex-shrink-0 items-center gap-1.5 rounded-full border px-3 text-[11px] font-medium transition-[transform,colors] duration-150 active:scale-[0.97] cursor-pointer disabled:opacity-45 ${
                     liveBurstEnabled
                       ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
-                      : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#57534C]'
+                      : 'border-[#181715]/12 bg-[#EAE5DA] text-[#57534C]'
                   }`}
                 >
                   <LivePhotoIcon active={liveBurstEnabled} className="h-3.5 w-3.5" />
@@ -1862,13 +1851,10 @@ export function CaptureBooth({
             </div>
 
             {/* Balanced 3-Column Thumb-Reachable Mechanical Shutter Dock */}
-            <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-t border-[#D6D0C4] bg-[#EAE5DA] px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-t border-[#181715]/10 bg-[#EAE5DA] px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
               <div className="justify-self-start">
                 {isDuoGuest ? (
-                  <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#57534C]">
-                    <span className="h-2 w-2 rounded-full bg-[#3E6E3B]" />
-                    <span>Live</span>
-                  </span>
+                  <div />
                 ) : filledCount > 0 ? (
                   <button
                     type="button"
@@ -1878,9 +1864,9 @@ export function CaptureBooth({
                       onClearAllShots();
                     }}
                     disabled={isCapturing}
-                    className="tactile-btn inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-[#D6D0C4] bg-[#F4F1EA] px-3.5 text-xs font-medium text-[#181715] cursor-pointer disabled:opacity-40"
+                    className="tactile-btn inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-[#181715]/12 bg-[#F4F1EA] px-3.5 text-xs font-medium text-[#181715] cursor-pointer disabled:opacity-40"
                   >
-                    <RotateCcw className="h-3.5 w-3.5" />
+                    <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} />
                     <span>Clear</span>
                   </button>
                 ) : (
@@ -1888,9 +1874,9 @@ export function CaptureBooth({
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
                     disabled={isCapturing || isUploading}
-                    className="tactile-btn inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-[#D6D0C4] bg-[#F4F1EA] px-3.5 text-xs font-medium text-[#181715] cursor-pointer disabled:opacity-40"
+                    className="tactile-btn inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-[#181715]/12 bg-[#F4F1EA] px-3.5 text-xs font-medium text-[#181715] cursor-pointer disabled:opacity-40"
                   >
-                    <Upload className="h-3.5 w-3.5" />
+                    <Upload className="h-3.5 w-3.5" strokeWidth={1.75} />
                     <span>Upload</span>
                   </button>
                 )}
@@ -1898,8 +1884,18 @@ export function CaptureBooth({
 
               <div className="justify-self-center">
                 {isWaitingForFriendTurn ? (
-                  <div className="inline-flex min-h-[42px] items-center gap-2 rounded-full border border-[#D6D0C4] bg-[#F4F1EA] px-4 text-xs font-medium text-[#181715]">
-                    <span className="h-2 w-2 rounded-full bg-[#3E6E3B]" />
+                  <div className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#181715]/12 bg-[#F4F1EA] px-4 text-xs font-medium text-[#181715] tabular-nums">
+                    {duo?.transferProgress ? (
+                      <Loader2
+                        className="h-3.5 w-3.5 animate-spin text-[#57534C]"
+                        strokeWidth={1.75}
+                      />
+                    ) : (
+                      <Users
+                        className="h-3.5 w-3.5 text-[#57534C]"
+                        strokeWidth={1.75}
+                      />
+                    )}
                     <span>
                       {duo?.transferProgress
                         ? `Receiving shot ${duo.transferProgress.slotIndex + 1}…`
@@ -1926,10 +1922,10 @@ export function CaptureBooth({
                     onProceedToDispenser();
                   }}
                   disabled={!isComplete || isCapturing}
-                  className={`tactile-btn inline-flex min-h-[42px] items-center gap-1.5 rounded-full border px-4 text-xs font-medium cursor-pointer disabled:cursor-not-allowed disabled:opacity-35 ${
+                  className={`tactile-btn inline-flex min-h-[42px] items-center gap-1.5 rounded-full border px-4 text-xs font-medium cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 ${
                     isComplete
                       ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
-                      : 'border-[#D6D0C4] bg-[#F4F1EA] text-[#57534C]'
+                      : 'border-[#181715]/12 bg-[#F4F1EA] text-[#57534C]'
                   }`}
                 >
                   <Printer className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -1940,64 +1936,66 @@ export function CaptureBooth({
           </div>
 
           {/* DESKTOP: Streamlined Shutter Bar (lg+) */}
-          <div className="hidden flex-shrink-0 flex-col border-t border-[#D6D0C4] bg-[#EAE5DA] px-6 py-3.5 lg:flex">
+          <div className="hidden flex-shrink-0 flex-col border-t border-[#181715]/10 bg-[#EAE5DA] px-6 py-3.5 lg:flex">
             <div className="flex items-center justify-between gap-4">
-              {/* Film Stock Quick Picker with Sliding Active Pill */}
-              <div className="relative min-w-0 flex-1">
-                <div className="overflow-x-auto pb-0.5 pr-6 koma-scroll">
-                  <div
-                    ref={desktopFilmRef}
-                    className="relative inline-flex items-center rounded-full border border-[#D6D0C4] bg-[#F4F1EA] p-0.5"
-                  >
-                    <SlidingPill
-                      rect={desktopFilmRect}
-                      className="bg-[#181715]"
-                    />
-                    {FILTER_ORDER.map((id) => {
-                      const f = FILM_FILTERS[id];
-                      const active = id === filterId;
-                      return (
-                        <HoverTip
-                          key={id}
-                          text={f.description}
-                          className="inline-flex flex-shrink-0"
-                        >
-                          <button
-                            type="button"
-                            data-pill-key={id}
-                            onClick={(e) => {
-                              playToggleClick(muted);
-                              onFilterChange(id);
-                              e.currentTarget.scrollIntoView({
-                                behavior: 'smooth',
-                                inline: 'center',
-                                block: 'nearest',
-                              });
-                            }}
-                            className={`relative z-10 min-h-[30px] flex-shrink-0 rounded-full px-3 text-xs font-medium transition-colors duration-200 cursor-pointer ${
-                              active
-                                ? 'text-[#F4F1EA]'
-                                : 'text-[#57534C] hover:text-[#181715]'
-                            }`}
-                          >
-                            {f.label}
-                          </button>
-                        </HoverTip>
-                      );
-                    })}
-                  </div>
-                </div>
+              {/* Film Stock Quick Picker with Sliding Active Pill & CSS Mask Fade */}
+              <div
+                className="min-w-0 flex-1 overflow-x-auto pb-0.5 pr-8 koma-scroll"
+                style={{
+                  maskImage:
+                    'linear-gradient(90deg, black 0%, black 92%, transparent 100%)',
+                  WebkitMaskImage:
+                    'linear-gradient(90deg, black 0%, black 92%, transparent 100%)',
+                }}
+              >
                 <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-y-0 right-0 w-7 bg-gradient-to-l from-[#EAE5DA] to-transparent"
-                />
+                  ref={desktopFilmRef}
+                  className="relative inline-flex items-center rounded-full border border-[#181715]/10 bg-[#F4F1EA] p-0.5"
+                >
+                  <SlidingPill
+                    rect={desktopFilmRect}
+                    className="bg-[#181715]"
+                  />
+                  {FILTER_ORDER.map((id) => {
+                    const f = FILM_FILTERS[id];
+                    const active = id === filterId;
+                    return (
+                      <HoverTip
+                        key={id}
+                        text={f.description}
+                        className="inline-flex flex-shrink-0"
+                      >
+                        <button
+                          type="button"
+                          data-pill-key={id}
+                          onClick={(e) => {
+                            playToggleClick(muted);
+                            onFilterChange(id);
+                            e.currentTarget.scrollIntoView({
+                              behavior: 'smooth',
+                              inline: 'center',
+                              block: 'nearest',
+                            });
+                          }}
+                          className={`relative z-10 min-h-[30px] flex-shrink-0 rounded-full px-3 text-xs font-medium transition-colors duration-200 cursor-pointer ${
+                            active
+                              ? 'text-[#F4F1EA]'
+                              : 'text-[#57534C] hover:text-[#181715]'
+                          }`}
+                        >
+                          {f.label}
+                        </button>
+                      </HoverTip>
+                    );
+                  })}
+                </div>
               </div>
 
               {/* Timer Sliding Pill + Live Burst */}
               <div className="flex flex-shrink-0 items-center gap-2">
                 <div
                   ref={desktopTimerRef}
-                  className="relative inline-flex items-center rounded-full border border-[#D6D0C4] bg-[#F4F1EA] p-0.5"
+                  className="relative inline-flex items-center rounded-full border border-[#181715]/10 bg-[#F4F1EA] p-0.5"
                 >
                   <SlidingPill
                     rect={desktopTimerRect}
@@ -2036,10 +2034,10 @@ export function CaptureBooth({
                       setLiveBurstEnabled((v) => !v);
                     }}
                     disabled={isCapturing}
-                    className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium transition-colors cursor-pointer disabled:opacity-45 ${
+                    className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium transition-[transform,colors] duration-150 active:scale-[0.97] cursor-pointer disabled:opacity-45 ${
                       liveBurstEnabled
                         ? 'border-[#181715] bg-[#F4F1EA] text-[#181715]'
-                        : 'border-[#D6D0C4] bg-transparent text-[#57534C]'
+                        : 'border-[#181715]/12 bg-transparent text-[#57534C]'
                     }`}
                   >
                     <LivePhotoIcon active={liveBurstEnabled} className="h-4 w-4" />
@@ -2049,18 +2047,28 @@ export function CaptureBooth({
               </div>
             </div>
 
-            <div className="mt-3 grid grid-cols-[1fr_auto_1fr] items-center gap-4 border-t border-[#D6D0C4] pt-3">
+            <div className="mt-3 grid grid-cols-[1fr_auto_1fr] items-center gap-4 border-t border-[#181715]/10 pt-3">
               <div className="text-xs text-[#57534C]">
                 Selected card:{' '}
                 <strong className="font-medium text-[#181715]">
-                  {finish.label} · {layout.shortLabel}
+                  {finish.label} — {layout.shortLabel}
                 </strong>
               </div>
 
               <div className="justify-self-center">
                 {isWaitingForFriendTurn ? (
-                  <div className="inline-flex min-h-[42px] items-center gap-2 rounded-full border border-[#D6D0C4] bg-[#F4F1EA] px-4 text-xs font-medium text-[#181715]">
-                    <span className="h-2 w-2 rounded-full bg-[#3E6E3B]" />
+                  <div className="inline-flex min-h-[42px] items-center gap-2 rounded-full border border-[#181715]/12 bg-[#F4F1EA] px-4 text-xs font-medium text-[#181715] tabular-nums">
+                    {duo?.transferProgress ? (
+                      <Loader2
+                        className="h-3.5 w-3.5 animate-spin text-[#57534C]"
+                        strokeWidth={1.75}
+                      />
+                    ) : (
+                      <Users
+                        className="h-3.5 w-3.5 text-[#57534C]"
+                        strokeWidth={1.75}
+                      />
+                    )}
                     <span>
                       {duo?.transferProgress
                         ? `Receiving shot ${duo.transferProgress.slotIndex + 1}…`
