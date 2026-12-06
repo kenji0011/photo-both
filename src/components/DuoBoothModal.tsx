@@ -421,7 +421,7 @@ export function DuoBoothModal({
                     <div className="space-y-3.5">
                       <p className="text-[13px] leading-relaxed text-[#57534C]">
                         Generate a one-time invite link or 6-character code so a
-                        friend on another phone or laptop can join you. You&apos;ll
+                        friend on another phone or laptop can join you. You’ll
                         take turns filling the same photocard.
                       </p>
                       <button

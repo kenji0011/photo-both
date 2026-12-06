@@ -67,6 +67,13 @@ export function RitualPolaroids() {
   ]);
   const [liveLoop, setLiveLoop] = useState(false);
   const [liveIdx, setLiveIdx] = useState(3);
+  const [quartzDate] = useState(() => {
+    const now = new Date();
+    const yy = String(now.getFullYear()).slice(-2);
+    const mm = String(now.getMonth() + 1).padStart(2, '0');
+    const dd = String(now.getDate()).padStart(2, '0');
+    return `'${yy} ${mm} ${dd}`;
+  });
 
   useEffect(() => {
     if (!liveLoop) return;
@@ -326,7 +333,7 @@ export function RitualPolaroids() {
               className="pointer-events-none absolute top-2 right-2.5 font-mono text-[10px] font-semibold tracking-wider text-[#F2622E] tabular-nums"
               style={{ textShadow: '0 1px 2px rgba(20,10,4,0.7)' }}
             >
-              &apos;26 12 04
+              {quartzDate}
             </span>
 
             {/* Calm Floating Sticker & Live Motion Pill Bar */}
@@ -370,7 +377,7 @@ export function RitualPolaroids() {
                       }`}
                     />
                     <Play
-                      className={`icon-swap-layer col-start-1 row-start-1 h-2.5 w-2.5 ${
+                      className={`icon-swap-layer col-start-1 row-start-1 h-2.5 w-2.5 translate-x-[0.5px] ${
                         !liveLoop ? 'is-active' : 'is-inactive'
                       }`}
                     />

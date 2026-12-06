@@ -1323,7 +1323,7 @@ export function CaptureBooth({
                           </>
                         ) : (
                           <>
-                            Friend&apos;s <span className="italic">Turn</span>
+                            Friend’s Turn
                           </>
                         )}
                       </span>
@@ -1903,7 +1903,7 @@ export function CaptureBooth({
                     <span>
                       {duo?.transferProgress
                         ? `Receiving shot ${duo.transferProgress.slotIndex + 1}…`
-                        : `Friend's turn · 0${activeTargetSlot + 1}`}
+                        : `Friend’s turn — 0${activeTargetSlot + 1}`}
                     </span>
                   </div>
                 ) : (
@@ -2064,7 +2064,7 @@ export function CaptureBooth({
                     <span>
                       {duo?.transferProgress
                         ? `Receiving shot ${duo.transferProgress.slotIndex + 1}…`
-                        : `Friend's turn · Frame 0${activeTargetSlot + 1}`}
+                        : `Friend’s turn — Frame 0${activeTargetSlot + 1}`}
                     </span>
                   </div>
                 ) : (

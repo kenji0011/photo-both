@@ -1662,10 +1662,10 @@ export function PrintDispenser({
                     playToggleClick(muted, true);
                     onChangeOptions({ finish: id });
                   }}
-                  className={`group flex min-h-[48px] w-full items-center gap-2.5 rounded-2xl border px-2.5 py-1.5 text-left transition-all duration-150 active:scale-[0.98] cursor-pointer ${
+                  className={`group flex min-h-[48px] w-full items-center gap-2.5 rounded-2xl border px-2.5 py-1.5 text-left transition-[transform,colors] duration-150 active:scale-[0.97] cursor-pointer ${
                     active
                       ? 'border-[#181715] bg-[#EAE5DA] ring-1 ring-[#181715]'
-                      : 'border-[#D6D0C4] bg-[#F4F1EA] hover:border-[#181715]'
+                      : 'border-[#181715]/12 bg-[#F4F1EA] hover:border-[#181715]/50'
                   }`}
                 >
                   {preset.seasonalMotif && (
@@ -1686,8 +1686,8 @@ export function PrintDispenser({
       </div>
 
       <div>
-        <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#57534C]">
-          Studio Classics
+        <div className="mb-1.5 text-xs font-medium text-[#181715]">
+          Studio classics
         </div>
         <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
           {STUDIO_FINISH_ORDER.map((id) => {
@@ -1705,10 +1705,10 @@ export function PrintDispenser({
                     playToggleClick(muted, true);
                     onChangeOptions({ finish: id });
                   }}
-                  className={`flex min-h-[40px] w-full items-center gap-2 rounded-full border px-3 py-1.5 text-left transition-all duration-150 active:scale-[0.98] cursor-pointer ${
+                  className={`flex min-h-[40px] w-full items-center gap-2 rounded-full border px-3 py-1.5 text-left transition-[transform,colors] duration-150 active:scale-[0.97] cursor-pointer ${
                     active
                       ? 'border-[#181715] bg-[#EAE5DA] ring-1 ring-[#181715]'
-                      : 'border-[#D6D0C4] bg-[#F4F1EA] hover:border-[#181715]'
+                      : 'border-[#181715]/12 bg-[#F4F1EA] hover:border-[#181715]/50'
                   }`}
                 >
                   <span
@@ -2409,7 +2409,7 @@ export function PrintDispenser({
                   }}
                   disabled={zoom <= 1}
                   aria-label="Zoom out"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#181715] transition-all duration-150 hover:bg-[#EAE5DA] active:scale-95 cursor-pointer disabled:opacity-35"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#181715] transition-[transform,colors] duration-150 hover:bg-[#EAE5DA] active:scale-[0.97] cursor-pointer disabled:opacity-35"
                 >
                   <Minus className="h-3.5 w-3.5" />
                 </button>
@@ -2438,7 +2438,7 @@ export function PrintDispenser({
                   }}
                   disabled={zoom >= 3}
                   aria-label="Zoom in"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#181715] transition-all duration-150 hover:bg-[#EAE5DA] active:scale-95 cursor-pointer disabled:opacity-35"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#181715] transition-[transform,colors] duration-150 hover:bg-[#EAE5DA] active:scale-[0.97] cursor-pointer disabled:opacity-35"
                 >
                   <Plus className="h-3.5 w-3.5" />
                 </button>
@@ -2450,7 +2450,7 @@ export function PrintDispenser({
                 type="button"
                 onClick={handleReplayDispense}
                 aria-label="Replay print dispensing"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#D6D0C4] bg-[#F4F1EA]/95 text-[#181715] transition-all duration-150 hover:border-[#181715] active:scale-95 cursor-pointer"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#181715]/14 bg-[#F4F1EA]/95 text-[#181715] transition-[transform,colors] duration-150 hover:border-[#181715] active:scale-[0.97] cursor-pointer"
               >
                 <Printer className="h-4 w-4" />
               </button>
@@ -2477,10 +2477,10 @@ export function PrintDispenser({
                   playLive ? 'Turn Live Photo off (Still mode)' : 'Turn Live Photo on'
                 }
                 aria-pressed={playLive}
-                className={`inline-flex h-9 w-9 items-center justify-center rounded-full border transition-all duration-150 active:scale-95 cursor-pointer ${
+                className={`inline-flex h-9 w-9 items-center justify-center rounded-full border transition-[transform,colors] duration-150 active:scale-[0.97] cursor-pointer ${
                   playLive
                     ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
-                    : 'border-[#D6D0C4] bg-[#F4F1EA]/95 text-[#57534C] hover:border-[#181715] hover:text-[#181715]'
+                    : 'border-[#181715]/14 bg-[#F4F1EA]/95 text-[#57534C] hover:border-[#181715] hover:text-[#181715]'
                 }`}
               >
                 <LivePhotoIcon active={playLive} className="h-5 w-5" />

@@ -155,6 +155,14 @@ export function CardStudio({
     onLayoutChange(id);
   };
 
+  const [quartzDate] = useState(() => {
+    const now = new Date();
+    const yy = String(now.getFullYear()).slice(-2);
+    const mm = String(now.getMonth() + 1).padStart(2, '0');
+    const dd = String(now.getDate()).padStart(2, '0');
+    return `'${yy} ${mm} ${dd}`;
+  });
+
   const renderSeasonalButtons = () => (
     <div className="grid grid-cols-2 gap-2.5">
       {SEASONAL_FINISH_ORDER.map((id) => {
@@ -169,17 +177,17 @@ export function CardStudio({
             <button
               type="button"
               onClick={() => handlePickFinish(id)}
-              className={`group flex min-h-[64px] w-full items-center gap-3 rounded-2xl border px-3 py-2 text-left transition-all duration-150 active:scale-[0.98] cursor-pointer ${
+              className={`group flex min-h-[64px] w-full items-center gap-3 rounded-2xl border px-3 py-2 text-left transition-[transform,colors] duration-150 active:scale-[0.97] cursor-pointer ${
                 active
                   ? 'border-[#181715] bg-[#EAE5DA] ring-1 ring-[#181715]'
-                  : 'border-[#D6D0C4] bg-[#F4F1EA] hover:border-[#181715]'
+                  : 'border-[#181715]/12 bg-[#F4F1EA] hover:border-[#181715]/50'
               }`}
             >
               {preset.seasonalMotif && (
                 <ThemePreviewThumb motif={preset.seasonalMotif} active={active} />
               )}
               <div className="min-w-0 flex-1 pr-0.5">
-                <div className="truncate text-[13px] font-medium text-[#181715]">
+                <div className="line-clamp-1 text-[13px] font-medium text-[#181715]">
                   {preset.shortLabel}
                 </div>
                 <div className="mt-0.5 line-clamp-1 text-[11px] text-[#57534C]">
@@ -207,10 +215,10 @@ export function CardStudio({
             <button
               type="button"
               onClick={() => handlePickFinish(id)}
-              className={`flex min-h-[44px] w-full items-center gap-2.5 rounded-full border px-3.5 py-2 text-left transition-all duration-150 active:scale-[0.98] cursor-pointer ${
+              className={`flex min-h-[44px] w-full items-center gap-2.5 rounded-full border px-3.5 py-2 text-left transition-[transform,colors] duration-150 active:scale-[0.97] cursor-pointer ${
                 active
                   ? 'border-[#181715] bg-[#EAE5DA] ring-1 ring-[#181715]'
-                  : 'border-[#D6D0C4] bg-[#F4F1EA] hover:border-[#181715]'
+                  : 'border-[#181715]/12 bg-[#F4F1EA] hover:border-[#181715]/50'
               }`}
             >
               <span
@@ -245,10 +253,10 @@ export function CardStudio({
             <button
               type="button"
               onClick={() => handlePickLayout(id)}
-              className={`flex min-h-[50px] w-full items-center gap-2.5 rounded-full border px-4 py-2 text-left transition-all duration-150 active:scale-[0.98] cursor-pointer ${
+              className={`flex min-h-[50px] w-full items-center gap-2.5 rounded-full border px-4 py-2 text-left transition-[transform,colors] duration-150 active:scale-[0.97] cursor-pointer ${
                 active
                   ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
-                  : 'border-[#D6D0C4] bg-[#F4F1EA] text-[#181715] hover:border-[#181715]'
+                  : 'border-[#181715]/12 bg-[#F4F1EA] text-[#181715] hover:border-[#181715]/50'
               }`}
             >
               <LayoutMiniIcon layoutId={id} />
@@ -271,8 +279,8 @@ export function CardStudio({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-      {/* LIVE PHOTOCARD PREVIEW STAGE (Guaranteed Visible on Mobile & Desktop) */}
-      <section className="relative flex min-h-[250px] flex-1 flex-col items-center justify-center bg-[#EAE5DA]/80 px-4 py-3 lg:w-[50%] lg:p-8">
+      {/* LIVE PHOTOCARD PREVIEW STAGE (Generous gallery showcase on desktop) */}
+      <section className="relative flex min-h-[250px] flex-1 flex-col items-center justify-center bg-[#EAE5DA]/80 px-4 py-3 lg:p-8">
         <div
           ref={stageRef}
           className="flex h-full w-full flex-1 items-center justify-center"
@@ -476,7 +484,7 @@ export function CardStudio({
                           textShadow: '0 1px 2px rgba(20,10,4,0.65)',
                         }}
                       >
-                        &apos;26 12 04
+                        {quartzDate}
                       </span>
                     )}
                   </div>
@@ -561,17 +569,17 @@ export function CardStudio({
                   setCamPreviewOn((v) => !v);
                 }}
                 aria-label={camPreviewOn ? 'Hide live camera preview' : 'Show live camera preview'}
-                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#D6D0C4] bg-[#F4F1EA] px-3 text-xs font-medium text-[#181715] hover:border-[#181715] cursor-pointer"
+                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#181715]/14 bg-[#F4F1EA] px-3.5 text-xs font-medium text-[#181715] transition-[transform,colors] duration-150 hover:border-[#181715] active:scale-[0.97] cursor-pointer"
               >
                 {camPreviewOn ? (
                   <>
-                    <CameraOff className="h-3.5 w-3.5 text-[#57534C]" />
-                    <span className="hidden sm:inline">Pause Cam</span>
+                    <CameraOff className="h-3.5 w-3.5 text-[#57534C]" strokeWidth={1.75} />
+                    <span className="hidden sm:inline">Pause cam</span>
                   </>
                 ) : (
                   <>
-                    <Camera className="h-3.5 w-3.5 text-[#D9381E]" />
-                    <span>Live Preview</span>
+                    <Camera className="h-3.5 w-3.5 text-[#D9381E]" strokeWidth={1.75} />
+                    <span>Live preview</span>
                   </>
                 )}
               </button>
@@ -628,17 +636,25 @@ export function CardStudio({
               className="group tactile-btn flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full border border-[#181715] bg-[#181715] px-6 text-sm font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer"
             >
               <Camera className="h-4 w-4" strokeWidth={1.75} />
-              <span>Start Taking Photos</span>
+              <span>Start taking photos</span>
             </button>
           </div>
         </section>
 
-        {/* DESKTOP: Spacious, Readable Photocard Selection Desk (lg+) */}
-        <aside className="hidden w-[50%] flex-col border-l border-[#D6D0C4] bg-[#F4F1EA] lg:flex lg:min-h-0">
-          <div className="flex-1 space-y-6 overflow-y-auto px-8 py-6 koma-scroll">
+        {/* DESKTOP: Ergonomic Photocard Selection Desk matching Print Desk proportions (lg+) */}
+        <aside className="hidden w-[460px] flex-shrink-0 flex-col border-l border-[#181715]/12 bg-[#F4F1EA] lg:flex lg:min-h-0 xl:w-[500px]">
+          <div
+            className="flex-1 space-y-5 overflow-y-auto px-6 pt-6 pb-7 koma-scroll"
+            style={{
+              maskImage:
+                'linear-gradient(180deg, black 0%, black 95%, transparent 100%)',
+              WebkitMaskImage:
+                'linear-gradient(180deg, black 0%, black 95%, transparent 100%)',
+            }}
+          >
             <div>
               <h1 className="font-editorial text-4xl leading-none text-[#181715]">
-                Choose Your <span className="italic">Photocard</span>
+                Choose your photocard
               </h1>
               <p className="mt-2 text-sm text-[#57534C]">
                 Preview your card live with your camera, then step up to the
@@ -646,35 +662,35 @@ export function CardStudio({
               </p>
             </div>
 
-            <div>
-              <h2 className="mb-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#57534C]">
-                Themes &amp; Seasonal Editions
+            <div className="border-t border-[#181715]/10 pt-4">
+              <h2 className="mb-2.5 text-[13px] font-medium text-[#181715]">
+                Themes &amp; seasonal editions
               </h2>
               {renderSeasonalButtons()}
             </div>
 
-            <div>
-              <h2 className="mb-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#57534C]">
-                Studio Classics
+            <div className="border-t border-[#181715]/10 pt-4">
+              <h2 className="mb-2.5 text-[13px] font-medium text-[#181715]">
+                Studio classics
               </h2>
               {renderStudioButtons()}
             </div>
 
-            <div>
-              <h2 className="mb-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#57534C]">
-                Card Format
+            <div className="border-t border-[#181715]/10 pt-4">
+              <h2 className="mb-2.5 text-[13px] font-medium text-[#181715]">
+                Card format
               </h2>
               {renderLayoutButtons()}
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-4 border-t border-[#D6D0C4] bg-[#EAE5DA] px-8 py-4">
+          <div className="flex items-center justify-between gap-4 border-t border-[#181715]/12 bg-[#EAE5DA] px-6 py-4">
             <div className="min-w-0">
               <div className="truncate text-sm font-medium text-[#181715]">
-                {finish.label} · {layout.shortLabel}
+                {finish.label} — {layout.shortLabel}
               </div>
               <div className="truncate text-xs text-[#57534C]">
-                {layout.slotCount} {layout.slotCount === 1 ? 'shot' : 'shots'} ·{' '}
+                {layout.slotCount} {layout.slotCount === 1 ? 'shot' : 'shots'},{' '}
                 {layout.aspectLabel} framing
               </div>
             </div>
@@ -684,7 +700,7 @@ export function CardStudio({
               className="group tactile-btn inline-flex min-h-[48px] flex-shrink-0 items-center gap-2.5 rounded-full border border-[#181715] bg-[#181715] px-7 text-sm font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer"
             >
               <Camera className="h-4 w-4" strokeWidth={1.75} />
-              <span>Start Taking Photos</span>
+              <span>Start taking photos</span>
             </button>
           </div>
         </aside>

@@ -746,7 +746,7 @@ export function HeritageShowcase() {
             <p className="font-mono text-xs uppercase tracking-[0.16em] text-[#57534C]">
               Origin &amp; Craft
             </p>
-            <h2 className="mt-2 font-editorial text-4xl leading-tight text-[#181715] sm:text-5xl">
+            <h2 className="mt-2 font-editorial text-[clamp(2.1rem,4.2vw,3.05rem)] leading-tight text-[#181715]">
               Named after a single 35mm frame.
             </h2>
           </div>

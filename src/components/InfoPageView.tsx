@@ -380,7 +380,7 @@ export function InfoPageView({
       >
         {/* Clean Editorial Page Header */}
         <div className="border-b border-[#D6D0C4] pb-7 sm:pb-9">
-          <h1 className="font-editorial text-4xl leading-[1.02] text-[#181715] sm:text-6xl">
+          <h1 className="font-editorial text-[clamp(2.25rem,5.2vw,3.75rem)] leading-[1.02] text-[#181715]">
             {meta.titlePrefix} {meta.titleItalic}
           </h1>
 
@@ -426,7 +426,7 @@ export function InfoPageView({
                       className="rounded-xl border border-[#D6D0C4] bg-[#F4F1EA] p-4"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <h3 className="text-sm font-medium text-[#181715]">
+                        <h3 className="line-clamp-1 text-sm font-medium text-[#181715]">
                           {recipe.title}
                         </h3>
                         <span
@@ -687,7 +687,7 @@ export function InfoPageView({
                   </h2>
                   <p className="mt-0.5 text-xs text-[#57534C]">
                     Sends directly to our studio inbox — include your email if
-                    you&apos;d like a reply.
+                    you’d like a reply.
                   </p>
                 </div>
                 <span className="rounded-full border border-[#D6D0C4] bg-[#F4F1EA] px-3 py-1 font-mono text-[10px] uppercase tracking-[0.12em] text-[#57534C]">

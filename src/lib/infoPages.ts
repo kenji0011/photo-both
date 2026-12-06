@@ -274,7 +274,7 @@ export const HOW_TO_STEPS: GuideStepItem[] = [
     bullets: [
       'Choose Duo Booth when entering KOMA Booth (or tap Duo in the studio header) to generate a room code or join your friend’s invite link.',
       'Host chooses the card format and per-card placement—Alternate or Halves on strips, Columns / Rows / Checker on 2×2 & 2×3 grids, or Together / One Person on Polaroid—plus Swap to pick who goes first.',
-      'Watch for the center "Your Turn" slate popup: each person sets their own timer (3s, 5s, or Manual), uses their own Face AR Filter, and presses their own shutter while seeing their friend live in the corner preview.',
+      'Watch for the center “Your Turn” slate popup: each person sets their own timer (3s, 5s, or Manual), uses their own Face AR Filter, and presses their own shutter while seeing their friend live in the corner preview.',
       'Drag and drop or tap Move / Swap in Shoot (or Reorder Photos in Print) to rearrange individual frames—every shot and 1.5s Live Photo burst syncs to both devices.',
     ],
   },
@@ -329,7 +329,7 @@ export interface StoryChapter {
 export const OUR_STORY_CHAPTERS: StoryChapter[] = [
   {
     index: '01',
-    title: 'Why "KOMA"',
+    title: 'Why “KOMA”',
     paragraphs: [
       'In Japanese, koma (コマ) means a single exposed frame on a roll of 35mm film. Before infinite camera rolls and algorithmic feeds, every frame on a 36-exposure roll mattered—you paused, composed, waited for the click, and held onto what developed.',
       'KOMA Booth borrows that same unhurried cadence. Whether you are shooting a classic 4-cut strip with friends or a single Polaroid on a slow afternoon, every session is designed to feel deliberate rather than rushed.',

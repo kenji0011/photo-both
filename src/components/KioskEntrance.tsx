@@ -232,7 +232,7 @@ export function KioskEntrance({
       {/* Hero Section */}
       <section className="mx-auto flex w-full max-w-5xl flex-col items-center justify-between gap-10 px-5 py-10 sm:px-6 sm:py-16 lg:flex-row lg:gap-16 lg:px-8 lg:py-20">
         <div className="flex w-full max-w-lg flex-col items-start text-left">
-          <h1 className="animate-hero-rise font-editorial text-[62px] leading-[0.92] font-normal tracking-tight text-[#181715] sm:text-[78px] lg:text-[88px]">
+          <h1 className="animate-hero-rise font-editorial text-[clamp(3.6rem,7.2vw,5.5rem)] leading-[0.92] font-normal tracking-tight text-[#181715]">
             KOMA <span className="italic">Booth</span>
           </h1>
 
@@ -263,7 +263,7 @@ export function KioskEntrance({
             <HoverTip text="Learn about KOMA Booth's analog inspiration and how it works">
               <a
                 href="#story"
-                className="inline-flex min-h-[52px] items-center justify-center whitespace-nowrap rounded-full border border-[#D6D0C4] bg-[#EAE5DA] px-6 text-sm font-medium text-[#181715] transition-all duration-150 hover:border-[#181715] active:scale-[0.97] sm:min-h-[56px] sm:px-7 sm:text-[15px]"
+                className="inline-flex min-h-[52px] items-center justify-center whitespace-nowrap rounded-full border border-[#D6D0C4] bg-[#EAE5DA] px-6 text-sm font-medium text-[#181715] transition-[transform,colors] duration-150 hover:border-[#181715] active:scale-[0.97] sm:min-h-[56px] sm:px-7 sm:text-[15px]"
               >
                 Read our story
               </a>
@@ -294,7 +294,7 @@ export function KioskEntrance({
       >
         <div className="mx-auto w-full max-w-5xl px-6 lg:px-8">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <h2 className="font-editorial text-4xl leading-tight text-[#181715] sm:text-5xl">
+            <h2 className="font-editorial text-[clamp(2.1rem,4.2vw,3.05rem)] leading-tight text-[#181715]">
               Three simple steps from card to print.
             </h2>
             <button
@@ -321,7 +321,7 @@ export function KioskEntrance({
       >
         <div className="mx-auto w-full max-w-5xl px-6 lg:px-8">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <h2 className="font-editorial text-4xl leading-tight text-[#181715] sm:text-5xl">
+            <h2 className="font-editorial text-[clamp(2.1rem,4.2vw,3.05rem)] leading-tight text-[#181715]">
               Shoot together, even miles apart.
             </h2>
             <button
@@ -353,7 +353,7 @@ export function KioskEntrance({
                 {
                   step: '02',
                   title: 'Pick your card placement & pose on cue',
-                  body: 'Arrange who appears in each frame—Alternate, Halves, Columns, Rows, Checker, or Polaroid Together. A live "Your Turn" slate pops up when it is your shot, so each person sets their own timer, Face AR filter, and shutter.',
+                  body: 'Arrange who appears in each frame—Alternate, Halves, Columns, Rows, Checker, or Polaroid Together. A live “Your Turn” slate pops up when it is your shot, so each person sets their own timer, Face AR filter, and shutter.',
                 },
                 {
                   step: '03',

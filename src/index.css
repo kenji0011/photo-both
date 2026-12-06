@@ -44,6 +44,26 @@
   [role="button"] {
     touch-action: manipulation;
   }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  a {
+    text-decoration-thickness: 1px;
+    text-decoration-skip-ink: auto;
+  }
+
+  sup,
+  sub {
+    line-height: 0;
+  }
 }
 
 /* Subtle 3.5% archival paper film-grain texture (non-blocking) */
@@ -73,6 +93,14 @@
   font-variant-numeric: tabular-nums;
   text-transform: uppercase;
   letter-spacing: 0.12em;
+}
+
+@supports (text-box-trim: trim-both) {
+  .font-mono-label,
+  .trim-cap {
+    text-box-trim: trim-both;
+    text-box-edge: cap alphabetic;
+  }
 }
 
 .tabular-nums {

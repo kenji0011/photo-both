@@ -325,7 +325,15 @@ export function SiteFooter({
 
   const marqueeStrip = (
     <div className="relative py-5 sm:py-6">
-      <div className="relative overflow-hidden">
+      <div
+        className="relative overflow-hidden"
+        style={{
+          maskImage:
+            'linear-gradient(90deg, transparent 0%, black 7%, black 93%, transparent 100%)',
+          WebkitMaskImage:
+            'linear-gradient(90deg, transparent 0%, black 7%, black 93%, transparent 100%)',
+        }}
+      >
         {/* Top Synchronized 35mm Sprocket Track */}
         <div aria-hidden="true" className="mb-3 overflow-hidden sm:mb-4">
           <div
@@ -434,16 +442,6 @@ export function SiteFooter({
             ))}
           </div>
         </div>
-
-        {/* Soft Darkroom Edge Vignettes Covering Wordmark & Sprockets */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 left-0 z-10 w-10 bg-gradient-to-r from-[#161513] to-transparent sm:w-20"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 z-10 w-10 bg-gradient-to-l from-[#161513] to-transparent sm:w-20"
-        />
       </div>
 
       {/* Compact Leica Focus Distance Ring Gliding Under Vermilion Center Needle */}
@@ -454,10 +452,18 @@ export function SiteFooter({
             className="mb-1 block h-[2px] w-9 rounded-full bg-[#D9381E] will-change-transform"
             style={{ opacity: 0.95 }}
           />
-          <div className="relative w-full max-w-md overflow-hidden">
+          <div
+            className="relative w-full max-w-md overflow-hidden"
+            style={{
+              maskImage:
+                'linear-gradient(90deg, transparent 0%, black 14%, black 86%, transparent 100%)',
+              WebkitMaskImage:
+                'linear-gradient(90deg, transparent 0%, black 14%, black 86%, transparent 100%)',
+            }}
+          >
             <div
               ref={focusScaleRef}
-              className="flex w-max items-center font-mono text-[9.5px] tracking-[0.14em] text-[#7A756D] tabular-nums will-change-transform"
+              className="flex w-max items-center font-mono text-[9.5px] tracking-[0.14em] text-[#9A948B] tabular-nums will-change-transform"
             >
               {[0, 1, 2].map((dup) => (
                 <div key={dup} className="flex flex-shrink-0 items-center">
@@ -467,15 +473,13 @@ export function SiteFooter({
                       className="flex flex-shrink-0 flex-col items-center gap-1"
                       style={{ width: `${FOCUS_MARK_PITCH_PX}px` }}
                     >
-                      <span className="h-1.5 w-px bg-[#F4F1EA]/25" />
+                      <span className="h-1.5 w-px bg-[#F4F1EA]/28" />
                       <span>{mark}</span>
                     </span>
                   ))}
                 </div>
               ))}
             </div>
-            <div className="pointer-events-none absolute inset-y-0 left-0 w-14 bg-gradient-to-r from-[#161513] to-transparent" />
-            <div className="pointer-events-none absolute inset-y-0 right-0 w-14 bg-gradient-to-l from-[#161513] to-transparent" />
           </div>
         </div>
       )}
@@ -501,7 +505,7 @@ export function SiteFooter({
                 className="tactile-btn inline-flex min-h-[40px] items-center gap-2 rounded-full border border-[#F4F1EA]/28 bg-transparent px-4 text-xs font-medium text-[#F4F1EA] transition-colors hover:border-[#F4F1EA] hover:bg-[#F4F1EA] hover:text-[#181715] cursor-pointer sm:min-h-[42px] sm:px-5"
               >
                 <Camera className="h-3.5 w-3.5" strokeWidth={1.75} />
-                <span>Open the Booth</span>
+                <span>Open the booth</span>
               </button>
             </div>
           )}
@@ -514,7 +518,7 @@ export function SiteFooter({
           >
             {FOOTER_LINK_GROUPS.map((group) => (
               <div key={group.id}>
-                <h3 className="font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-[#8E8980]">
+                <h3 className="font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-[#A8A298]">
                   {group.heading}
                 </h3>
                 <ul className="mt-2.5 space-y-2">
@@ -531,9 +535,9 @@ export function SiteFooter({
                             onOpenInfoPage(pageId);
                           }}
                           aria-current={isActive ? 'page' : undefined}
-                          className={`inline-flex items-center gap-1.5 text-xs transition-colors cursor-pointer sm:text-sm ${
+                          className={`inline-flex items-center gap-1.5 text-xs font-medium transition-colors cursor-pointer sm:text-sm ${
                             isActive
-                              ? 'font-medium text-[#F4F1EA]'
+                              ? 'text-[#F4F1EA]'
                               : 'text-[#C4BEB4] hover:text-[#F4F1EA]'
                           }`}
                         >

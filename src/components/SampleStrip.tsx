@@ -31,6 +31,13 @@ const SAMPLE_PHOTOS = [
 export function SampleStrip() {
   const [finishIdx, setFinishIdx] = useState(0);
   const [hasInteracted, setHasInteracted] = useState(false);
+  const [quartzDate] = useState(() => {
+    const now = new Date();
+    const yy = String(now.getFullYear()).slice(-2);
+    const mm = String(now.getMonth() + 1).padStart(2, '0');
+    const dd = String(now.getDate()).padStart(2, '0');
+    return `'${yy} ${mm} ${dd}`;
+  });
 
   const finishId = SAMPLE_FINISHES[finishIdx];
   const finish = PAPER_FINISHES[finishId];
@@ -56,7 +63,7 @@ export function SampleStrip() {
           type="button"
           onClick={cycleFinish}
           aria-label={`Tap to preview photocard finish (currently ${finish.label})`}
-          className="strip-paper-lift relative z-10 w-[184px] sm:w-[222px] lg:w-[240px] rounded-[2px] p-2.5 pb-3.5 sm:p-3 sm:pb-4 text-left transition-[transform,background-color,color] duration-300 ease-[cubic-bezier(0.22,1.12,0.36,1)] active:scale-[0.975] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#181715] cursor-pointer"
+          className="strip-paper-lift relative z-10 w-[184px] sm:w-[222px] lg:w-[240px] rounded-[2px] p-2.5 pb-3.5 sm:p-3 sm:pb-4 text-left transition-[transform,background-color,color] duration-300 ease-[cubic-bezier(0.22,1.12,0.36,1)] active:scale-[0.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#181715] cursor-pointer"
           style={{
             backgroundColor: finish.paperHex,
             color: finish.inkHex,
@@ -129,7 +136,7 @@ export function SampleStrip() {
                         textShadow: '0 1px 2px rgba(20,10,4,0.65)',
                       }}
                     >
-                      &apos;26 12 04
+                      {quartzDate}
                     </span>
                   )}
                 </div>

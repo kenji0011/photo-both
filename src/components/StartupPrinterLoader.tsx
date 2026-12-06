@@ -208,34 +208,15 @@ export function StartupPrinterLoader({ onComplete }: StartupPrinterLoaderProps) 
 
       {/* Physical 3-Layer KOMA Thermal Photocard Printer */}
       <div className="relative flex w-[252px] flex-col items-center sm:w-[272px]">
-        {/* LAYER 3 (z-20, IN FRONT of emerging photocard): Matte Darkroom Printer Chassis */}
+        {/* LAYER 3 (z-20, IN FRONT of emerging photocard): Clean Matte Darkroom Printer Hood */}
         <div
           aria-hidden="true"
-          className={`relative z-20 w-full rounded-t-[11px] border-x border-t border-[#181715] bg-[#161513] px-4 pt-3.5 pb-2.5 shadow-[inset_0_1px_0_rgba(244,241,234,0.12)] ${
+          className={`relative z-20 w-full rounded-t-[10px] border-x border-t border-[#181715] bg-[#161513] px-4 pt-3 pb-2 shadow-[inset_0_1px_0_rgba(244,241,234,0.12)] ${
             !isReady ? 'animate-printer-hum' : ''
           }`}
         >
-          {/* Instrument Faceplate Row: Serial Plate + Live Status LED */}
-          <div className="flex items-center justify-between">
-            <span className="font-mono text-[9px] font-medium uppercase tracking-[0.18em] text-[#C4BEB4]/80">
-              KOMA · PR-01
-            </span>
-            <div className="flex items-center gap-1.5 rounded-full border border-[#F4F1EA]/12 bg-[#0B0A09] px-2 py-0.5">
-              <span
-                className={`h-1.5 w-1.5 rounded-full transition-colors duration-300 ${
-                  isReady
-                    ? 'bg-[#6FA46B] shadow-[0_0_6px_rgba(111,164,107,0.8)]'
-                    : 'animate-printer-led bg-[#E5C478] shadow-[0_0_6px_rgba(229,196,120,0.75)]'
-                }`}
-              />
-              <span className="font-mono text-[8px] font-medium uppercase tracking-[0.14em] text-[#F4F1EA]/80">
-                {isReady ? 'READY' : 'PRINT'}
-              </span>
-            </div>
-          </div>
-
           {/* Warm Brass Index Bar + Recessed Upper Slot Lip */}
-          <div className="mt-3 flex flex-col items-center">
+          <div className="flex flex-col items-center">
             <span
               className={`mb-1.5 h-[2px] w-7 rounded-full transition-colors duration-300 ${
                 isReady ? 'bg-[#6FA46B]' : 'bg-[#E5C478]'
