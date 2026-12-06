@@ -667,6 +667,135 @@
   animation: printer-motor-hum 160ms linear infinite;
 }
 
+/* Editorial Era Card directional cross-transition choreography */
+@keyframes era-exit-left {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    filter: blur(0px);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-22px, 0, 0);
+    filter: blur(2.5px);
+  }
+}
+
+@keyframes era-exit-right {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    filter: blur(0px);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(22px, 0, 0);
+    filter: blur(2.5px);
+  }
+}
+
+@keyframes era-meta-in-up {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes era-meta-in-down {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes era-enter-from-right {
+  0% {
+    opacity: 0;
+    transform: translate3d(26px, 0, 0);
+    filter: blur(3px);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    filter: blur(0px);
+  }
+}
+
+@keyframes era-enter-from-left {
+  0% {
+    opacity: 0;
+    transform: translate3d(-26px, 0, 0);
+    filter: blur(3px);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    filter: blur(0px);
+  }
+}
+
+@keyframes era-body-from-right {
+  0% {
+    opacity: 0;
+    transform: translate3d(18px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes era-body-from-left {
+  0% {
+    opacity: 0;
+    transform: translate3d(-18px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-era-exit-left {
+  animation: era-exit-left 300ms cubic-bezier(0.32, 0, 0.2, 1) forwards;
+}
+
+.animate-era-exit-right {
+  animation: era-exit-right 300ms cubic-bezier(0.32, 0, 0.2, 1) forwards;
+}
+
+.animate-era-meta-up {
+  animation: era-meta-in-up 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-era-meta-down {
+  animation: era-meta-in-down 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-era-title-next {
+  animation: era-enter-from-right 420ms cubic-bezier(0.22, 1, 0.36, 1) 35ms both;
+}
+
+.animate-era-title-prev {
+  animation: era-enter-from-left 420ms cubic-bezier(0.22, 1, 0.36, 1) 35ms both;
+}
+
+.animate-era-body-next {
+  animation: era-body-from-right 420ms cubic-bezier(0.22, 1, 0.36, 1) 85ms both;
+}
+
+.animate-era-body-prev {
+  animation: era-body-from-left 420ms cubic-bezier(0.22, 1, 0.36, 1) 85ms both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-dispense-strip-4,
   .animate-dispense-strip-3,
@@ -685,7 +814,15 @@
   .animate-shot-develop,
   .animate-tip-pop,
   .animate-printer-led,
-  .animate-printer-hum {
+  .animate-printer-hum,
+  .animate-era-exit-left,
+  .animate-era-exit-right,
+  .animate-era-meta-up,
+  .animate-era-meta-down,
+  .animate-era-title-next,
+  .animate-era-title-prev,
+  .animate-era-body-next,
+  .animate-era-body-prev {
     animation-duration: 1ms !important;
     animation-delay: 0ms !important;
   }

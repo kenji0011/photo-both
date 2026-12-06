@@ -123,10 +123,23 @@ const SLOT_STEP = getSlotStep(DEFAULT_CYLINDER_CONFIG.slotCount);
  * warm stone archival surface, staying synchronized with the editorial era card.
  */
 export function HeritageShowcase() {
-  const [activeIdx, setActiveIdx] = useState(INITIAL_SLOT);
+  const [eraState, setEraState] = useState<{
+    currentIdx: number;
+    prevIdx: number | null;
+    dir: 1 | -1;
+    seq: number;
+  }>({
+    currentIdx: INITIAL_SLOT,
+    prevIdx: null,
+    dir: 1,
+    seq: 0,
+  });
   const [cursorStyle, setCursorStyle] = useState<'grab' | 'grabbing' | 'pointer'>('grab');
 
-  const current = HERITAGE_ERAS[activeIdx];
+  const current = HERITAGE_ERAS[eraState.currentIdx];
+  const previous =
+    eraState.prevIdx !== null ? HERITAGE_ERAS[eraState.prevIdx] : null;
+  const exitTimerRef = useRef<number | null>(null);
 
   const stageRef = useRef<HTMLDivElement | null>(null);
   const canvasHostRef = useRef<HTMLDivElement | null>(null);
@@ -150,7 +163,9 @@ export function HeritageShowcase() {
     inView: true,
     rafId: null as number | null,
     lastFrameMs: 0,
+    lastReportedVirtualSlot: INITIAL_SLOT,
     lastReportedEraIdx: INITIAL_SLOT,
+    programmaticLock: false,
     reducedMotion: false,
     cssWidth: 1024,
     cssHeight: 380,
@@ -174,24 +189,58 @@ export function HeritageShowcase() {
   const wheelSnapTimerRef = useRef<number | null>(null);
   const wakeLoopRef = useRef<() => void>(() => {});
 
-  // Rotate cylinder smoothly by an integer slot delta (silent switching)
-  const stepBy = useCallback((deltaSlots: number) => {
-    if (deltaSlots === 0) return;
+  const commitActiveSlot = useCallback((nextVirtualSlot: number) => {
     const anim = animRef.current;
-    const baseSlot = nearestVirtualSlot(
-      anim.targetRotation,
-      DEFAULT_CYLINDER_CONFIG.slotCount,
-    );
-    const nextSlot = baseSlot + deltaSlots;
-    anim.targetRotation = nextSlot * SLOT_STEP;
-    if (anim.reducedMotion) {
-      anim.rotation = anim.targetRotation;
+    const nextEraIdx = modIndex(nextVirtualSlot, ERA_COUNT);
+    if (nextEraIdx === anim.lastReportedEraIdx) {
+      anim.lastReportedVirtualSlot = nextVirtualSlot;
+      return;
     }
-    const nextEraIdx = modIndex(nextSlot, ERA_COUNT);
+
+    const dir: 1 | -1 =
+      nextVirtualSlot >= anim.lastReportedVirtualSlot ? 1 : -1;
+    anim.lastReportedVirtualSlot = nextVirtualSlot;
     anim.lastReportedEraIdx = nextEraIdx;
-    setActiveIdx(nextEraIdx);
-    wakeLoopRef.current();
+
+    setEraState((prev) => ({
+      currentIdx: nextEraIdx,
+      prevIdx: prev.currentIdx,
+      dir,
+      seq: prev.seq + 1,
+    }));
+
+    if (exitTimerRef.current !== null) {
+      window.clearTimeout(exitTimerRef.current);
+    }
+    exitTimerRef.current = window.setTimeout(() => {
+      exitTimerRef.current = null;
+      setEraState((prev) =>
+        prev.prevIdx === null ? prev : { ...prev, prevIdx: null },
+      );
+    }, 360);
   }, []);
+
+  // Rotate cylinder smoothly by an integer slot delta (silent switching)
+  const stepBy = useCallback(
+    (deltaSlots: number) => {
+      if (deltaSlots === 0) return;
+      const anim = animRef.current;
+      const baseSlot = nearestVirtualSlot(
+        anim.targetRotation,
+        DEFAULT_CYLINDER_CONFIG.slotCount,
+      );
+      const nextSlot = baseSlot + deltaSlots;
+      anim.targetRotation = nextSlot * SLOT_STEP;
+      anim.programmaticLock = true;
+      if (anim.reducedMotion) {
+        anim.rotation = anim.targetRotation;
+        anim.programmaticLock = false;
+      }
+      commitActiveSlot(nextSlot);
+      wakeLoopRef.current();
+    },
+    [commitActiveSlot],
+  );
 
   // Initialize renderer, textures, ResizeObserver, IntersectionObserver, and on-demand rAF loop
   useEffect(() => {
@@ -309,15 +358,16 @@ export function HeritageShowcase() {
         }
       }
 
-      // Keep the editorial era card below synced live while rotating through slots
-      const liveVirtualSlot = nearestVirtualSlot(
-        anim.rotation,
-        DEFAULT_CYLINDER_CONFIG.slotCount,
-      );
-      const liveEraIdx = modIndex(liveVirtualSlot, ERA_COUNT);
-      if (liveEraIdx !== anim.lastReportedEraIdx) {
-        anim.lastReportedEraIdx = liveEraIdx;
-        setActiveIdx(liveEraIdx);
+      // Keep the editorial era card synced live during manual drags/swipes,
+      // while avoiding a reverse double-flicker during programmatic clicks
+      if (dragging || !anim.programmaticLock) {
+        const liveVirtualSlot = nearestVirtualSlot(
+          anim.rotation,
+          DEFAULT_CYLINDER_CONFIG.slotCount,
+        );
+        if (liveVirtualSlot !== anim.lastReportedVirtualSlot) {
+          commitActiveSlot(liveVirtualSlot);
+        }
       }
 
       const effectiveRotation = anim.rotation + anim.leanX;
@@ -340,6 +390,7 @@ export function HeritageShowcase() {
         anim.leanX = anim.targetLeanX;
         anim.leanY = anim.targetLeanY;
         anim.globalAlpha = 1;
+        anim.programmaticLock = false;
         // One final snapped render, then sleep cleanly at 0% idle GPU usage
         rendererRef.current?.render({
           rotation: anim.rotation + anim.leanX,
@@ -446,6 +497,7 @@ export function HeritageShowcase() {
       if (absX <= 4 || absX < absY * 1.25) return;
 
       e.preventDefault();
+      anim.programmaticLock = false;
       const vp = computeViewportScale(
         anim.cssWidth,
         anim.cssHeight,
@@ -482,6 +534,10 @@ export function HeritageShowcase() {
         window.clearTimeout(wheelSnapTimerRef.current);
         wheelSnapTimerRef.current = null;
       }
+      if (exitTimerRef.current !== null) {
+        window.clearTimeout(exitTimerRef.current);
+        exitTimerRef.current = null;
+      }
       reducedQuery.removeEventListener?.('change', onReducedChange);
       detachCanvasListeners();
       stageEl.removeEventListener('wheel', onWheel);
@@ -492,7 +548,7 @@ export function HeritageShowcase() {
       rendererRef.current = null;
       canvasHost.replaceChildren();
     };
-  }, []);
+  }, [commitActiveSlot]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
@@ -533,6 +589,7 @@ export function HeritageShowcase() {
         if (Math.abs(dx) > 6) {
           drag.isDragging = true;
           drag.hasMoved = true;
+          anim.programmaticLock = false;
           anim.hoveredVirtualSlot = null;
           setCursorStyle('grabbing');
           try {
@@ -639,11 +696,8 @@ export function HeritageShowcase() {
         DEFAULT_CYLINDER_CONFIG.slotCount,
       );
       anim.targetRotation = snappedSlot * SLOT_STEP;
-      const nextEraIdx = modIndex(snappedSlot, ERA_COUNT);
-      if (nextEraIdx !== anim.lastReportedEraIdx) {
-        anim.lastReportedEraIdx = nextEraIdx;
-        setActiveIdx(nextEraIdx);
-      }
+      anim.programmaticLock = true;
+      commitActiveSlot(snappedSlot);
       wakeLoopRef.current();
       return;
     }
@@ -758,45 +812,127 @@ export function HeritageShowcase() {
         </span>
       </div>
 
-      {/* Focused Editorial Era Card with Prev/Next Controls */}
+      {/* Focused Editorial Era Card with Directional Cross-Transition & Prev/Next Controls */}
       <div className="mx-auto mt-3 w-full max-w-5xl px-6 sm:mt-4 lg:px-8">
-        <div className="rounded-2xl border border-[#D6D0C4] bg-[#F4F1EA] p-4 shadow-[0_2px_0_rgba(24,23,21,0.06)] sm:p-6">
+        <div className="relative overflow-hidden rounded-2xl border border-[#D6D0C4] bg-[#F4F1EA] p-4 shadow-[0_1px_2px_rgba(24,23,21,0.05),0_8px_20px_-14px_rgba(24,23,21,0.16)] sm:p-6">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <div key={current.id} className="animate-panel-swap max-w-xl">
-              <div className="mb-2 flex items-center gap-2">
-                <span className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#57534C]">
-                  {current.year}
-                </span>
-                <span className="inline-flex items-center whitespace-nowrap rounded-full border border-[#D6D0C4] bg-[#EAE5DA]/80 px-2.5 py-0.5 text-[11px] font-medium text-[#181715] sm:px-3 sm:text-xs">
-                  {current.city}
-                </span>
+            {/* Overlapping Grid Stage prevents layout jump while outgoing & incoming eras cross-glide */}
+            <div className="grid min-w-0 flex-1 grid-cols-1 grid-rows-1 overflow-hidden">
+              {previous && (
+                <div
+                  key={`out-${eraState.seq - 1}-${previous.id}`}
+                  aria-hidden="true"
+                  className={`pointer-events-none col-start-1 row-start-1 max-w-xl will-change-transform ${
+                    eraState.dir === 1
+                      ? 'animate-era-exit-left'
+                      : 'animate-era-exit-right'
+                  }`}
+                >
+                  <div className="mb-2 flex items-center gap-2">
+                    <span className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#57534C]">
+                      {previous.year}
+                    </span>
+                    <span className="inline-flex items-center whitespace-nowrap rounded-full border border-[#D6D0C4] bg-[#EAE5DA]/80 px-2.5 py-0.5 text-[11px] font-medium text-[#181715] sm:px-3 sm:text-xs">
+                      {previous.city}
+                    </span>
+                  </div>
+                  <h3 className="font-editorial text-[30px] leading-tight text-[#181715] sm:text-[34px]">
+                    {previous.headline}
+                  </h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-[#57534C] sm:text-[15px]">
+                    {previous.caption}
+                  </p>
+                </div>
+              )}
+
+              <div
+                key={`in-${eraState.seq}-${current.id}`}
+                className="col-start-1 row-start-1 max-w-xl"
+              >
+                <div className="mb-2 overflow-hidden py-0.5">
+                  <div
+                    className={`flex items-center gap-2 ${
+                      eraState.seq > 0
+                        ? eraState.dir === 1
+                          ? 'animate-era-meta-up'
+                          : 'animate-era-meta-down'
+                        : ''
+                    }`}
+                  >
+                    <span className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#57534C] tabular-nums">
+                      {current.year}
+                    </span>
+                    <span className="inline-flex items-center whitespace-nowrap rounded-full border border-[#D6D0C4] bg-[#EAE5DA]/80 px-2.5 py-0.5 text-[11px] font-medium text-[#181715] sm:px-3 sm:text-xs">
+                      {current.city}
+                    </span>
+                  </div>
+                </div>
+                <h3
+                  className={`font-editorial text-[30px] leading-tight text-[#181715] will-change-transform sm:text-[34px] ${
+                    eraState.seq > 0
+                      ? eraState.dir === 1
+                        ? 'animate-era-title-next'
+                        : 'animate-era-title-prev'
+                      : ''
+                  }`}
+                >
+                  {current.headline}
+                </h3>
+                <p
+                  className={`mt-1.5 text-sm leading-relaxed text-[#57534C] will-change-transform sm:text-[15px] ${
+                    eraState.seq > 0
+                      ? eraState.dir === 1
+                        ? 'animate-era-body-next'
+                        : 'animate-era-body-prev'
+                      : ''
+                  }`}
+                >
+                  {current.caption}
+                </p>
               </div>
-              <h3 className="font-editorial text-[30px] leading-tight text-[#181715] sm:text-[34px]">
-                {current.headline}
-              </h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-[#57534C] sm:text-[15px]">
-                {current.caption}
-              </p>
             </div>
 
-            <div className="flex items-center gap-2 self-end sm:self-auto">
-              <button
-                type="button"
-                onClick={() => stepBy(-1)}
-                aria-label="Previous era"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#D6D0C4] bg-[#EAE5DA] text-[#181715] transition-all duration-150 hover:border-[#181715] active:scale-95 cursor-pointer"
-              >
-                <ArrowLeft className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => stepBy(1)}
-                aria-label="Next era"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#181715] bg-[#181715] text-[#F4F1EA] transition-all duration-150 hover:bg-[#262421] active:scale-95 cursor-pointer"
-              >
-                <ArrowRight className="h-4 w-4" />
-              </button>
+            <div className="flex flex-shrink-0 items-center gap-3 self-end sm:self-auto">
+              {/* Quiet mono film-frame index (01 / 04) */}
+              <span className="font-mono text-[10px] tracking-[0.14em] text-[#57534C] tabular-nums">
+                0{eraState.currentIdx + 1} / 0{ERA_COUNT}
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => stepBy(-1)}
+                  aria-label="Previous era"
+                  className="group inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#D6D0C4] bg-[#EAE5DA] text-[#181715] transition-all duration-150 hover:border-[#181715] active:scale-95 cursor-pointer"
+                >
+                  <ArrowLeft className="h-4 w-4 transition-transform duration-150 group-hover:-translate-x-0.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => stepBy(1)}
+                  aria-label="Next era"
+                  className="group inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#181715] bg-[#181715] text-[#F4F1EA] transition-all duration-150 hover:bg-[#262421] active:scale-95 cursor-pointer"
+                >
+                  <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5" />
+                </button>
+              </div>
             </div>
+          </div>
+
+          {/* Subtle 4-segment film index progress track along bottom edge */}
+          <div
+            aria-hidden="true"
+            className="absolute inset-x-0 bottom-0 grid grid-cols-4 gap-[2px] bg-[#D6D0C4]/45"
+          >
+            {HERITAGE_ERAS.map((era, idx) => (
+              <span
+                key={era.id}
+                className="block h-[2px] transition-colors duration-400 ease-out"
+                style={{
+                  backgroundColor:
+                    idx === eraState.currentIdx ? '#181715' : 'transparent',
+                }}
+              />
+            ))}
           </div>
         </div>
       </div>
