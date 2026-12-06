@@ -1493,17 +1493,23 @@ export function PrintDispenser({
         })}
       </div>
 
-      {/* Gboard-Style Scrollable 7-Column Emoji/Sticker Grid */}
-      <div className="rounded-2xl border border-[#D6D0C4]/80 bg-[#EAE5DA]/45 p-1.5 sm:p-2">
+      {/* Compact Concentric 7-Column Sticker Grid */}
+      <div className="rounded-2xl border border-[#181715]/10 bg-[#EAE5DA]/45 p-2">
         <div
-          className={`grid grid-cols-7 gap-1 overflow-y-auto pr-0.5 koma-scroll sm:gap-1.5 ${
+          className={`grid grid-cols-7 gap-1 overflow-y-auto pr-0.5 koma-scroll ${
             variant === 'mobile'
               ? selectedSticker
                 ? 'max-h-[92px]'
                 : 'max-h-[124px]'
-              : 'max-h-[248px]'
+              : 'max-h-[152px]'
           }`}
-          style={variant === 'mobile' ? { touchAction: 'pan-y' } : undefined}
+          style={{
+            ...(variant === 'mobile' ? { touchAction: 'pan-y' } : undefined),
+            maskImage:
+              'linear-gradient(180deg, black 0%, black 88%, transparent 100%)',
+            WebkitMaskImage:
+              'linear-gradient(180deg, black 0%, black 88%, transparent 100%)',
+          }}
         >
           {visibleStickerIds.map((id) => {
             const preset = STICKERS[id];
@@ -1515,10 +1521,10 @@ export function PrintDispenser({
                 onPointerDown={(e) => handleLibraryStickerPointerDown(e, id)}
                 onContextMenu={(e) => e.preventDefault()}
                 aria-label={`Hold and drag or tap to add ${preset.label} sticker`}
-                className={`group flex aspect-square w-full select-none items-center justify-center rounded-xl transition-all duration-150 cursor-grab active:cursor-grabbing ${
+                className={`group flex h-11 w-full select-none items-center justify-center rounded-lg transition-[transform,background-color,opacity] duration-150 cursor-grab active:cursor-grabbing ${
                   isLifted
-                    ? 'scale-90 bg-[#EAE5DA] opacity-35'
-                    : 'hover:bg-[#F4F1EA] active:scale-90 active:bg-[#EAE5DA]'
+                    ? 'scale-95 bg-[#EAE5DA] opacity-35'
+                    : 'hover:bg-[#F4F1EA] active:scale-[0.97] active:bg-[#EAE5DA]'
                 }`}
                 style={
                   variant === 'mobile'
@@ -1528,7 +1534,7 @@ export function PrintDispenser({
               >
                 <StickerSvg
                   stickerId={id}
-                  className="pointer-events-none h-7 w-7 transition-transform duration-150 group-hover:scale-115 sm:h-8 sm:w-8"
+                  className="pointer-events-none h-7 w-7 transition-transform duration-150 group-hover:scale-110"
                 />
               </button>
             );
@@ -1822,15 +1828,20 @@ export function PrintDispenser({
       </div>
 
       {/* Analog Date Row (Unified 3-way sliding pill) */}
-      <div className="flex items-center justify-between gap-2 border-t border-[#D6D0C4]/80 pt-2.5">
+      <div className="flex items-center justify-between gap-2 border-t border-[#181715]/10 pt-3">
         <div className="min-w-0">
-          <div className="text-xs font-medium text-[#181715]">Date Stamp</div>
-          <div className="truncate font-mono text-[10px] text-[#57534C]">
-            {dateMode === 'quartz'
-              ? "Quartz · '26 12 04"
-              : dateMode === 'mono'
-                ? 'Mono · 2026.12.04'
-                : 'Off'}
+          <div className="text-xs font-medium text-[#181715]">Date stamp</div>
+          <div className="truncate font-mono text-[10px] text-[#57534C] tabular-nums">
+            {(() => {
+              const now = new Date();
+              const yyyy = now.getFullYear();
+              const yy = String(yyyy).slice(-2);
+              const mm = String(now.getMonth() + 1).padStart(2, '0');
+              const dd = String(now.getDate()).padStart(2, '0');
+              if (dateMode === 'quartz') return `Quartz '${yy} ${mm} ${dd}`;
+              if (dateMode === 'mono') return `Mono ${yyyy}.${mm}.${dd}`;
+              return 'Off';
+            })()}
           </div>
         </div>
         <DateModePillSwitch
@@ -1847,7 +1858,7 @@ export function PrintDispenser({
       </div>
 
       {/* Film & Frame Details Row */}
-      <div className="grid grid-cols-3 gap-1.5 border-t border-[#D6D0C4]/80 pt-2.5">
+      <div className="grid grid-cols-3 gap-1.5 border-t border-[#181715]/10 pt-3">
         <HoverTip
           text="Print film-roll frame codes (01A–04A) below each shot"
           className="flex w-full"
@@ -1858,13 +1869,13 @@ export function PrintDispenser({
               playToggleClick(muted);
               onChangeOptions({ showFrameNumbers: !options.showFrameNumbers });
             }}
-            className={`inline-flex min-h-[34px] w-full items-center justify-center gap-1.5 rounded-full border px-2 text-xs font-medium transition-all duration-150 active:scale-[0.98] cursor-pointer ${
+            className={`inline-flex min-h-[34px] w-full items-center justify-center gap-1.5 rounded-full border px-2 text-xs font-medium transition-[transform,colors] duration-150 active:scale-[0.97] cursor-pointer ${
               options.showFrameNumbers
                 ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
-                : 'border-[#D6D0C4] bg-[#EAE5DA]/55 text-[#57534C] hover:border-[#181715] hover:text-[#181715]'
+                : 'border-[#181715]/12 bg-[#EAE5DA]/55 text-[#57534C] hover:border-[#181715]/50 hover:text-[#181715]'
             }`}
           >
-            <Hash className="h-3.5 w-3.5 flex-shrink-0" />
+            <Hash className="h-3.5 w-3.5 flex-shrink-0" strokeWidth={1.75} />
             <span>Frame #</span>
           </button>
         </HoverTip>
@@ -1879,13 +1890,13 @@ export function PrintDispenser({
               playToggleClick(muted);
               onChangeOptions({ filmGrain: !options.filmGrain });
             }}
-            className={`inline-flex min-h-[34px] w-full items-center justify-center gap-1.5 rounded-full border px-2 text-xs font-medium transition-all duration-150 active:scale-[0.98] cursor-pointer ${
+            className={`inline-flex min-h-[34px] w-full items-center justify-center gap-1.5 rounded-full border px-2 text-xs font-medium transition-[transform,colors] duration-150 active:scale-[0.97] cursor-pointer ${
               options.filmGrain
                 ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
-                : 'border-[#D6D0C4] bg-[#EAE5DA]/55 text-[#57534C] hover:border-[#181715] hover:text-[#181715]'
+                : 'border-[#181715]/12 bg-[#EAE5DA]/55 text-[#57534C] hover:border-[#181715]/50 hover:text-[#181715]'
             }`}
           >
-            <Grip className="h-3.5 w-3.5 flex-shrink-0" />
+            <Grip className="h-3.5 w-3.5 flex-shrink-0" strokeWidth={1.75} />
             <span>Grain</span>
           </button>
         </HoverTip>
@@ -1900,13 +1911,13 @@ export function PrintDispenser({
               playToggleClick(muted);
               onChangeOptions({ lightDust: !options.lightDust });
             }}
-            className={`inline-flex min-h-[34px] w-full items-center justify-center gap-1.5 rounded-full border px-2 text-xs font-medium transition-all duration-150 active:scale-[0.98] cursor-pointer ${
+            className={`inline-flex min-h-[34px] w-full items-center justify-center gap-1.5 rounded-full border px-2 text-xs font-medium transition-[transform,colors] duration-150 active:scale-[0.97] cursor-pointer ${
               options.lightDust
                 ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
-                : 'border-[#D6D0C4] bg-[#EAE5DA]/55 text-[#57534C] hover:border-[#181715] hover:text-[#181715]'
+                : 'border-[#181715]/12 bg-[#EAE5DA]/55 text-[#57534C] hover:border-[#181715]/50 hover:text-[#181715]'
             }`}
           >
-            <CircleDot className="h-3.5 w-3.5 flex-shrink-0" />
+            <CircleDot className="h-3.5 w-3.5 flex-shrink-0" strokeWidth={1.75} />
             <span>Dust</span>
           </button>
         </HoverTip>
@@ -1914,15 +1925,15 @@ export function PrintDispenser({
 
       {/* Reorder / Swap Individual Photos on Photocard */}
       {onSwapSlots && layout.slotCount > 1 && (
-        <div className="border-t border-[#D6D0C4]/80 pt-2.5">
-          <div className="mb-1.5 flex items-center justify-between gap-2">
-            <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-[#57534C]">
-              Reorder Photos
+        <div className="border-t border-[#181715]/10 pt-3.5">
+          <div className="mb-2 flex items-baseline justify-between gap-2">
+            <span className="text-xs font-medium text-[#181715]">
+              Reorder photos
             </span>
             <span className="text-[11px] text-[#57534C]">
               {swapOriginIdx !== null
                 ? `Tap another frame to swap with 0${swapOriginIdx + 1}`
-                : 'Drag or tap two frames to swap'}
+                : 'Drag or tap two frames'}
             </span>
           </div>
 
@@ -2013,10 +2024,10 @@ export function PrintDispenser({
       )}
 
       {/* Margin Ink Stamps Row */}
-      <div className="border-t border-[#D6D0C4]/80 pt-2.5">
-        <div className="mb-1.5 flex items-center justify-between">
-          <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-[#57534C]">
-            Ink Stamps
+      <div className="border-t border-[#181715]/10 pt-3.5">
+        <div className="mb-2 flex items-baseline justify-between">
+          <span className="text-xs font-medium text-[#181715]">
+            Ink stamps
           </span>
           {options.stamps.length > 0 && (
             <button
@@ -2040,10 +2051,10 @@ export function PrintDispenser({
                 <button
                   type="button"
                   onClick={() => toggleStamp(item.id)}
-                  className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-all duration-150 active:scale-[0.98] cursor-pointer ${
+                  className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-[transform,colors] duration-150 active:scale-[0.97] cursor-pointer ${
                     selected
                       ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
-                      : 'border-[#D6D0C4] bg-[#EAE5DA]/55 text-[#57534C] hover:border-[#181715] hover:text-[#181715]'
+                      : 'border-[#181715]/12 bg-[#EAE5DA]/55 text-[#57534C] hover:border-[#181715]/50 hover:text-[#181715]'
                   }`}
                 >
                   <StampIcon id={item.id} />
@@ -2194,9 +2205,9 @@ export function PrintDispenser({
       )}
 
       {/* Clean Session Footer Bar (visually separated from primary Save/Export actions) */}
-      <div className="mt-1 flex items-center justify-between gap-2 border-t border-[#D6D0C4]/80 pt-3.5">
+      <div className="mt-1 flex items-center justify-between gap-2 border-t border-[#181715]/10 pt-3">
         <span className="truncate font-mono text-[10px] uppercase tracking-[0.12em] text-[#57534C]">
-          {layout.shortLabel} · {PAPER_FINISHES[options.finish].shortLabel}
+          {layout.shortLabel} — {PAPER_FINISHES[options.finish].shortLabel}
         </span>
         <button
           type="button"
@@ -2205,9 +2216,9 @@ export function PrintDispenser({
             onStartNewSession();
           }}
           disabled={activeExport !== null}
-          className="inline-flex flex-shrink-0 items-center gap-1.5 rounded-full border border-[#D6D0C4] bg-[#F4F1EA] px-3.5 py-1.5 text-xs font-medium text-[#181715] transition-all duration-150 hover:border-[#181715] active:scale-[0.97] cursor-pointer disabled:opacity-40"
+          className="inline-flex flex-shrink-0 items-center gap-1.5 rounded-full border border-[#181715]/15 bg-[#F4F1EA] px-3.5 py-1.5 text-xs font-medium text-[#181715] transition-[transform,colors] duration-150 hover:border-[#181715] active:scale-[0.97] cursor-pointer disabled:opacity-40"
         >
-          <RotateCcw className="h-3.5 w-3.5" />
+          <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} />
           <span>Start new session</span>
         </button>
       </div>
@@ -2216,10 +2227,10 @@ export function PrintDispenser({
 
   return (
     <>
-      {/* Main Split: Zoomable / Draggable Dispenser Stage + Customization Desk */}
+      {/* Main Split: Generous Photocard Showcase Stage + Ergonomic Finishing Desk */}
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         {/* PINNED INTERACTIVE PREVIEW STAGE */}
-        <section className="relative flex min-h-[250px] flex-1 flex-col items-center overflow-hidden bg-[#EAE5DA]/80 px-3 pt-3 pb-3 sm:pt-5 sm:pb-5 lg:w-[50%] lg:px-8 lg:pt-6 lg:pb-6">
+        <section className="relative flex min-h-[250px] flex-1 flex-col items-center overflow-hidden bg-[#EAE5DA]/80 px-3 pt-3 pb-3 sm:pt-5 sm:pb-5 lg:px-8 lg:pt-6 lg:pb-6">
           {/* LAYER 3 (z-20, IN FRONT of card): Upper printer hood & top slot lip */}
           <PhotoDispenserUpper
             layoutId={layoutId}
@@ -2570,9 +2581,17 @@ export function PrintDispenser({
           </div>
         </section>
 
-        {/* DESKTOP: Focused Finishing Desk with Smooth Collapsible Card & Film Swappers (lg+) */}
-        <aside className="hidden w-[50%] flex-col border-l border-[#D6D0C4] bg-[#F4F1EA] lg:flex lg:min-h-0">
-          <div className="flex-1 space-y-6 overflow-y-auto px-8 py-6 koma-scroll">
+        {/* DESKTOP: Ergonomic Finishing Desk with Smooth Collapsible Card & Film Swappers (lg+) */}
+        <aside className="hidden w-[440px] flex-shrink-0 flex-col border-l border-[#181715]/12 bg-[#F4F1EA] lg:flex lg:min-h-0 xl:w-[480px]">
+          <div
+            className="flex-1 space-y-5 overflow-y-auto px-6 pt-5 pb-7 koma-scroll"
+            style={{
+              maskImage:
+                'linear-gradient(180deg, black 0%, black 95%, transparent 100%)',
+              WebkitMaskImage:
+                'linear-gradient(180deg, black 0%, black 95%, transparent 100%)',
+            }}
+          >
             {/* Compact 1-Click Collapsible Swap Bar */}
             <div>
               <div className="flex flex-wrap items-center gap-2">
@@ -2585,10 +2604,10 @@ export function PrintDispenser({
                         curr === 'card' ? 'none' : 'card',
                       );
                     }}
-                    className={`inline-flex min-h-[38px] items-center gap-2 rounded-full border px-3.5 text-xs font-medium transition-all duration-150 active:scale-[0.98] cursor-pointer ${
+                    className={`inline-flex min-h-[38px] items-center gap-2 rounded-full border px-3.5 text-xs font-medium transition-[transform,colors] duration-150 active:scale-[0.97] cursor-pointer ${
                       openSwapDrawer === 'card'
                         ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
-                        : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#181715] hover:border-[#181715]'
+                        : 'border-[#181715]/12 bg-[#EAE5DA] text-[#181715] hover:border-[#181715]/50'
                     }`}
                   >
                     <span
@@ -2615,10 +2634,10 @@ export function PrintDispenser({
                         curr === 'film' ? 'none' : 'film',
                       );
                     }}
-                    className={`inline-flex min-h-[38px] items-center gap-2 rounded-full border px-3.5 text-xs font-medium transition-all duration-150 active:scale-[0.98] cursor-pointer ${
+                    className={`inline-flex min-h-[38px] items-center gap-2 rounded-full border px-3.5 text-xs font-medium transition-[transform,colors] duration-150 active:scale-[0.97] cursor-pointer ${
                       openSwapDrawer === 'film'
                         ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
-                        : 'border-[#D6D0C4] bg-[#EAE5DA] text-[#181715] hover:border-[#181715]'
+                        : 'border-[#181715]/12 bg-[#EAE5DA] text-[#181715] hover:border-[#181715]/50'
                     }`}
                   >
                     <span>Film: {FILM_FILTERS[options.filter].label}</span>
@@ -2636,7 +2655,7 @@ export function PrintDispenser({
                 className={`drawer-collapse ${openSwapDrawer === 'card' ? 'is-open' : ''}`}
               >
                 <div className="drawer-collapse-inner">
-                  <div className="mt-3 rounded-2xl border border-[#D6D0C4] bg-[#EAE5DA]/55 p-4">
+                  <div className="mt-3 rounded-2xl border border-[#181715]/10 bg-[#EAE5DA]/55 p-3.5">
                     {renderPaperSwatches()}
                   </div>
                 </div>
@@ -2647,29 +2666,29 @@ export function PrintDispenser({
                 className={`drawer-collapse ${openSwapDrawer === 'film' ? 'is-open' : ''}`}
               >
                 <div className="drawer-collapse-inner">
-                  <div className="mt-3 rounded-2xl border border-[#D6D0C4] bg-[#EAE5DA]/55 p-4">
+                  <div className="mt-3 rounded-2xl border border-[#181715]/10 bg-[#EAE5DA]/55 p-3.5">
                     {renderFilmPicker()}
                   </div>
                 </div>
               </div>
             </div>
 
-            <div>
-              <h2 className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#57534C]">
-                Stickers Library
+            <div className="border-t border-[#181715]/10 pt-4">
+              <h2 className="mb-2 text-[13px] font-medium text-[#181715]">
+                Stickers
               </h2>
               {renderStickerLibraryPillBar('desktop')}
             </div>
 
-            <div>
-              <h2 className="mb-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#57534C]">
-                Caption, Date &amp; Finishing
+            <div className="border-t border-[#181715]/10 pt-4">
+              <h2 className="mb-2.5 text-[13px] font-medium text-[#181715]">
+                Caption &amp; finishing
               </h2>
               {renderDetailsAndStamps()}
             </div>
           </div>
 
-          <div className="border-t border-[#D6D0C4] bg-[#EAE5DA] px-8 py-4">
+          <div className="border-t border-[#181715]/12 bg-[#EAE5DA] px-6 py-4">
             {renderExportActions()}
           </div>
         </aside>
