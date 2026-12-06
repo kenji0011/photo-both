@@ -1880,19 +1880,35 @@ export function CaptureBooth({
                 {isDuoGuest ? (
                   <div />
                 ) : filledCount > 0 ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      stopCaptureSequence();
-                      setTargetedRetakeIdx(null);
-                      onClearAllShots();
-                    }}
-                    disabled={isCapturing}
-                    className="tactile-btn inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-[#181715]/12 bg-[#F4F1EA] px-3.5 text-xs font-medium text-[#181715] cursor-pointer disabled:opacity-40"
-                  >
-                    <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} />
-                    <span>Clear</span>
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        stopCaptureSequence();
+                        setTargetedRetakeIdx(null);
+                        onClearAllShots();
+                      }}
+                      disabled={isCapturing}
+                      aria-label="Clear all shots"
+                      className="tactile-btn inline-flex h-[42px] w-[42px] flex-shrink-0 items-center justify-center rounded-full border border-[#181715]/12 bg-[#F4F1EA] text-[#57534C] hover:border-[#D9381E]/45 hover:text-[#D9381E] cursor-pointer disabled:opacity-40"
+                    >
+                      <RotateCcw className="h-4 w-4" strokeWidth={1.75} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      disabled={isCapturing || isUploading}
+                      aria-label={
+                        targetedRetakeIdx !== null
+                          ? `Upload photo for slot ${targetedRetakeIdx + 1}`
+                          : 'Upload photos from device'
+                      }
+                      className="tactile-btn inline-flex h-[42px] w-[42px] flex-shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#181715]/12 bg-[#F4F1EA] text-xs font-medium text-[#181715] cursor-pointer disabled:opacity-40 min-[400px]:w-auto min-[400px]:px-3"
+                    >
+                      <Upload className="h-3.5 w-3.5 flex-shrink-0" strokeWidth={1.75} />
+                      <span className="hidden min-[400px]:inline">Upload</span>
+                    </button>
+                  </div>
                 ) : (
                   <button
                     type="button"
@@ -2384,25 +2400,33 @@ export function CaptureBooth({
               </div>
             </div>
 
-            {filledCount === 0 && !isDuoGuest && (
+            {!isDuoGuest && (
               <div className="mt-4 flex flex-col items-center gap-2 text-center">
-                <p className="text-xs text-[#57534C]">
-                  Press the shutter or load existing photos
-                </p>
+                {filledCount === 0 && (
+                  <p className="text-xs text-[#57534C]">
+                    Press the shutter or load existing photos
+                  </p>
+                )}
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={isCapturing || isUploading}
-                  className="tactile-btn inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-[#D6D0C4] bg-[#F4F1EA] px-4 text-xs font-medium text-[#181715] hover:border-[#181715] cursor-pointer disabled:opacity-40"
+                  className="tactile-btn inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[#181715]/14 bg-[#F4F1EA] px-4 text-xs font-medium text-[#181715] hover:border-[#181715]/50 cursor-pointer disabled:opacity-40"
                 >
-                  <Upload className="h-3.5 w-3.5" />
-                  <span>Upload photos</span>
+                  <Upload className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  <span>
+                    {targetedRetakeIdx !== null
+                      ? `Upload for slot 0${targetedRetakeIdx + 1}`
+                      : filledCount > 0 && !isComplete
+                        ? 'Upload more photos'
+                        : 'Upload photos'}
+                  </span>
                 </button>
               </div>
             )}
 
             {filledCount >= 2 && onSwapSlots && swapSourceIdx === null && (
-              <p className="mt-3 text-center font-mono text-[10px] uppercase tracking-[0.12em] text-[#57534C]">
+              <p className="mt-2.5 text-center text-[11px] text-[#57534C]">
                 Drag any frame to reorder
               </p>
             )}

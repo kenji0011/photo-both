@@ -130,4 +130,58 @@ describe('duoProtocol chunking & ShotChunkReassembler', () => {
     );
     expect(Array.from(rebuiltBurstB)).toEqual([9, 8, 7, 6, 5, 4]);
   });
+
+  it('preserves per-shot filterId and evicts stale in-flight transfers for the same slot on retake', () => {
+    const reassembler = new ShotChunkReassembler();
+
+    // Start an initial transfer for slot 1 (partially received)
+    reassembler.start({
+      type: 'SHOT_START',
+      transferId: 'tx-old',
+      slotIndex: 1,
+      shotId: 'shot-old',
+      capturedAt: 1700000001000,
+      burstCount: 0,
+      filterId: 'raw',
+    });
+
+    // Retake starts a newer transfer for the same slot 1 with a different filter
+    reassembler.start({
+      type: 'SHOT_START',
+      transferId: 'tx-retake',
+      slotIndex: 1,
+      shotId: 'shot-retake',
+      capturedAt: 1700000002000,
+      burstCount: 0,
+      filterId: 'ilford-bw',
+    });
+
+    // Late chunk from the superseded transfer is cleanly ignored
+    const staleResult = reassembler.pushChunk({
+      type: 'SHOT_PART_CHUNK',
+      transferId: 'tx-old',
+      partKind: 'still',
+      partIndex: 0,
+      mimeType: 'image/jpeg',
+      chunkIndex: 0,
+      totalChunks: 1,
+      data: new Uint8Array([1, 2, 3]),
+    });
+    expect(staleResult).toBeNull();
+
+    // Retake chunk completes cleanly with its captured per-shot filterId
+    const retakeResult = reassembler.pushChunk({
+      type: 'SHOT_PART_CHUNK',
+      transferId: 'tx-retake',
+      partKind: 'still',
+      partIndex: 0,
+      mimeType: 'image/jpeg',
+      chunkIndex: 0,
+      totalChunks: 1,
+      data: new Uint8Array([7, 8, 9]),
+    });
+    expect(retakeResult?.completed?.slotIndex).toBe(1);
+    expect(retakeResult?.completed?.shot.id).toBe('shot-retake');
+    expect(retakeResult?.completed?.shot.filterId).toBe('ilford-bw');
+  });
 });
