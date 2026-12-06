@@ -20,7 +20,7 @@
   --color-shutter: #D9381E;
 
   --font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-serif: "Instrument Serif", Georgia, "Times New Roman", serif;
+  --font-serif: "Newsreader", Georgia, "Times New Roman", serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
@@ -85,7 +85,7 @@
 }
 
 .tactile-btn:active:not(:disabled) {
-  transform: scale(0.98);
+  transform: scale(0.97);
 }
 
 /* Leica-Style 3D Concave Anodized Mechanical Shutter Release Button */
@@ -436,13 +436,13 @@
   animation: turn-spotlight-pop 2400ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-/* Sliding pill & tab highlight motion (precision analog detent spring) */
+/* Sliding pill & tab highlight motion (ease-in-out for already-visible moving UI) */
 .sliding-indicator-active {
   transition:
-    transform 300ms cubic-bezier(0.22, 1.06, 0.36, 1),
-    width 300ms cubic-bezier(0.22, 1.06, 0.36, 1),
-    height 260ms cubic-bezier(0.22, 1, 0.36, 1),
-    background-color 220ms ease;
+    transform 260ms cubic-bezier(0.4, 0, 0.2, 1),
+    width 260ms cubic-bezier(0.4, 0, 0.2, 1),
+    height 240ms cubic-bezier(0.4, 0, 0.2, 1),
+    background-color 200ms ease;
 }
 
 /* View & panel editorial transitions */
@@ -543,58 +543,86 @@
   animation: shot-develop 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* Hover tooltip subtle pop */
-@keyframes tip-pop {
+/* Origin-aware hover tooltip pop (never starts from scale 0) */
+@keyframes tip-pop-top {
   0% {
     opacity: 0;
+    transform: translate(-50%, calc(-100% + 4px)) scale(0.95);
   }
   100% {
     opacity: 1;
+    transform: translate(-50%, -100%) scale(1);
   }
 }
 
-.animate-tip-pop {
-  animation: tip-pop 140ms ease-out both;
+@keyframes tip-pop-bottom {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -4px) scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
 }
 
-/* Smooth collapsible drawer grid transition */
+.animate-tip-pop-top {
+  animation: tip-pop-top 140ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-tip-pop-bottom {
+  animation: tip-pop-bottom 140ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Blur-between-icons & in-place button state swap (zero width jump) */
+.icon-swap-layer {
+  transition:
+    opacity 170ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 170ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 170ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.icon-swap-layer.is-active {
+  opacity: 1;
+  transform: scale(1);
+  filter: blur(0px);
+}
+
+.icon-swap-layer.is-inactive {
+  opacity: 0;
+  transform: scale(0.84);
+  filter: blur(2px);
+  pointer-events: none;
+}
+
+/* Smooth origin-aware collapsible drawer grid transition */
 .drawer-collapse {
   display: grid;
   grid-template-rows: 0fr;
   opacity: 0;
+  transform-origin: top center;
+  transform: scaleY(0.97);
   transition:
-    grid-template-rows 260ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 200ms ease;
+    grid-template-rows 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms ease-out,
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .drawer-collapse.is-open {
   grid-template-rows: 1fr;
   opacity: 1;
+  transform: scaleY(1);
 }
 
 .drawer-collapse-inner {
   overflow: hidden;
   visibility: hidden;
-  transition: visibility 0ms linear 260ms;
+  transition: visibility 0ms linear 240ms;
 }
 
 .drawer-collapse.is-open .drawer-collapse-inner {
   visibility: visible;
   transition: visibility 0ms linear 0ms;
-}
-
-/* Scroll-triggered editorial reveal */
-.reveal-block {
-  opacity: 0;
-  transform: translateY(18px);
-  transition:
-    opacity 540ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 540ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.reveal-block.is-visible {
-  opacity: 1;
-  transform: translateY(0);
 }
 
 .koma-scroll::-webkit-scrollbar {
@@ -710,7 +738,8 @@
   .animate-soft-fade,
   .animate-sticker-pop,
   .animate-shot-develop,
-  .animate-tip-pop,
+  .animate-tip-pop-top,
+  .animate-tip-pop-bottom,
   .animate-printer-led,
   .animate-printer-hum,
   .animate-era-fade-out,
@@ -721,14 +750,9 @@
 
   .sliding-indicator-active,
   .drawer-collapse,
-  .reveal-block,
+  .icon-swap-layer,
   .shutter-3d-plunger {
     transition-duration: 1ms !important;
     transition-delay: 0ms !important;
-  }
-
-  .reveal-block {
-    opacity: 1;
-    transform: none;
   }
 }

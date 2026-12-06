@@ -171,7 +171,7 @@ export function DuoBoothModal({
               id="duo-modal-title"
               className="font-editorial text-[30px] leading-none text-[#181715]"
             >
-              Duo <span className="italic">Booth</span>
+              Duo Booth
             </h2>
             {gateMode && (
               <p className="mt-1.5 text-xs text-[#57534C]">
@@ -203,7 +203,7 @@ export function DuoBoothModal({
                   <div className="flex items-center gap-1.5">
                     <span className="h-2 w-2 rounded-full bg-[#3E6E3B]" />
                     <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-[#57534C]">
-                      Connected · Room Code
+                      Connected — Room code
                     </span>
                   </div>
                   <div className="mt-1 font-mono text-2xl font-semibold tracking-[0.16em] text-[#181715] tabular-nums">
@@ -214,19 +214,26 @@ export function DuoBoothModal({
                 <button
                   type="button"
                   onClick={() => void handleCopy('link')}
-                  className="tactile-btn inline-flex min-h-[36px] flex-shrink-0 items-center gap-1.5 rounded-full border border-[#D6D0C4] bg-[#EAE5DA] px-4 text-xs font-medium text-[#181715] hover:border-[#181715] cursor-pointer"
+                  className="tactile-btn inline-flex min-h-[36px] flex-shrink-0 items-center justify-center rounded-full border border-[#D6D0C4] bg-[#EAE5DA] px-4 text-xs font-medium text-[#181715] hover:border-[#181715] cursor-pointer"
                 >
-                  {copiedKind === 'link' ? (
-                    <>
+                  <span className="grid grid-cols-1 grid-rows-1 place-items-center">
+                    <span
+                      className={`icon-swap-layer col-start-1 row-start-1 inline-flex items-center gap-1.5 ${
+                        copiedKind === 'link' ? 'is-active' : 'is-inactive'
+                      }`}
+                    >
                       <Check className="h-3.5 w-3.5 text-[#3E6E3B]" />
                       <span>Copied</span>
-                    </>
-                  ) : (
-                    <>
+                    </span>
+                    <span
+                      className={`icon-swap-layer col-start-1 row-start-1 inline-flex items-center gap-1.5 ${
+                        copiedKind !== 'link' ? 'is-active' : 'is-inactive'
+                      }`}
+                    >
                       <Link2 className="h-3.5 w-3.5" />
                       <span>Copy link</span>
-                    </>
-                  )}
+                    </span>
+                  </span>
                 </button>
               </div>
 
@@ -326,19 +333,26 @@ export function DuoBoothModal({
                         <button
                           type="button"
                           onClick={() => void handleCopy('code')}
-                          className="tactile-btn inline-flex min-h-[32px] items-center gap-1 rounded-full border border-[#D6D0C4] bg-[#EAE5DA] px-3 text-[11px] font-medium text-[#181715] hover:border-[#181715] cursor-pointer"
+                          className="tactile-btn inline-flex min-h-[32px] items-center justify-center rounded-full border border-[#D6D0C4] bg-[#EAE5DA] px-3 text-[11px] font-medium text-[#181715] hover:border-[#181715] cursor-pointer"
                         >
-                          {copiedKind === 'code' ? (
-                            <>
+                          <span className="grid grid-cols-1 grid-rows-1 place-items-center">
+                            <span
+                              className={`icon-swap-layer col-start-1 row-start-1 inline-flex items-center gap-1 ${
+                                copiedKind === 'code' ? 'is-active' : 'is-inactive'
+                              }`}
+                            >
                               <Check className="h-3.5 w-3.5 text-[#3E6E3B]" />
                               <span>Copied</span>
-                            </>
-                          ) : (
-                            <>
+                            </span>
+                            <span
+                              className={`icon-swap-layer col-start-1 row-start-1 inline-flex items-center gap-1 ${
+                                copiedKind !== 'code' ? 'is-active' : 'is-inactive'
+                              }`}
+                            >
                               <Copy className="h-3.5 w-3.5" />
                               <span>Copy code</span>
-                            </>
-                          )}
+                            </span>
+                          </span>
                         </button>
                       </div>
 

@@ -1250,7 +1250,7 @@ export function CaptureBooth({
 
                       {!remoteVideoReady && (
                         <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 p-2 text-center">
-                          <span className="h-2 w-2 animate-pulse rounded-full bg-[#6FA46B]" />
+                          <span className="h-2 w-2 rounded-full bg-[#6FA46B]" />
                           <span className="text-[10px] font-medium text-[#C4BEB4]">
                             Waiting for friend…
                           </span>
@@ -1899,7 +1899,7 @@ export function CaptureBooth({
               <div className="justify-self-center">
                 {isWaitingForFriendTurn ? (
                   <div className="inline-flex min-h-[42px] items-center gap-2 rounded-full border border-[#D6D0C4] bg-[#F4F1EA] px-4 text-xs font-medium text-[#181715]">
-                    <span className="h-2 w-2 animate-pulse rounded-full bg-[#3E6E3B]" />
+                    <span className="h-2 w-2 rounded-full bg-[#3E6E3B]" />
                     <span>
                       {duo?.transferProgress
                         ? `Receiving shot ${duo.transferProgress.slotIndex + 1}…`
@@ -2060,7 +2060,7 @@ export function CaptureBooth({
               <div className="justify-self-center">
                 {isWaitingForFriendTurn ? (
                   <div className="inline-flex min-h-[42px] items-center gap-2 rounded-full border border-[#D6D0C4] bg-[#F4F1EA] px-4 text-xs font-medium text-[#181715]">
-                    <span className="h-2 w-2 animate-pulse rounded-full bg-[#3E6E3B]" />
+                    <span className="h-2 w-2 rounded-full bg-[#3E6E3B]" />
                     <span>
                       {duo?.transferProgress
                         ? `Receiving shot ${duo.transferProgress.slotIndex + 1}…`

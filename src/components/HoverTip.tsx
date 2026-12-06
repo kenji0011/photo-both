@@ -13,6 +13,13 @@ interface TipCoords {
   placement: 'top' | 'bottom';
 }
 
+const FIRST_OPEN_DELAY_MS = 220;
+const WARM_GROUP_WINDOW_MS = 420;
+
+// Shared tooltip group state: once one tooltip has opened, hovering an adjacent
+// control within the warm window skips both delay and entrance animation.
+let lastTooltipCloseMs = 0;
+
 function supportsFineHover(): boolean {
   if (typeof window === 'undefined' || !window.matchMedia) return false;
   return (
@@ -23,13 +30,24 @@ function supportsFineHover(): boolean {
 
 /**
  * Editorial portal-rendered hover tooltip anchored cleanly to its trigger button.
- * Strictly disabled on touch/mobile devices so tooltips never pop up or linger on tap.
+ * - Origin-aware micro-scale entrance on first hover (never from scale 0)
+ * - Instant, non-animated handoff when moving directly to an adjacent tooltip
+ * - Strictly disabled on touch/mobile devices
  */
 export function HoverTip({ text, children, className }: HoverTipProps) {
   const anchorRef = useRef<HTMLSpanElement | null>(null);
   const lastInputTouchRef = useRef(false);
+  const openTimerRef = useRef<number | null>(null);
   const [open, setOpen] = useState(false);
+  const [animateEnter, setAnimateEnter] = useState(true);
   const [coords, setCoords] = useState<TipCoords | null>(null);
+
+  const clearOpenTimer = useCallback(() => {
+    if (openTimerRef.current !== null) {
+      window.clearTimeout(openTimerRef.current);
+      openTimerRef.current = null;
+    }
+  }, []);
 
   const updatePosition = useCallback(() => {
     const el = anchorRef.current;
@@ -55,33 +73,59 @@ export function HoverTip({ text, children, className }: HoverTipProps) {
   const handlePointerEnter = (e: React.PointerEvent) => {
     if (e.pointerType !== 'mouse') {
       lastInputTouchRef.current = true;
+      clearOpenTimer();
       setOpen(false);
       return;
     }
     lastInputTouchRef.current = false;
     if (!supportsFineHover()) return;
-    updatePosition();
-    setOpen(true);
+
+    clearOpenTimer();
+    const isWarm = Date.now() - lastTooltipCloseMs < WARM_GROUP_WINDOW_MS;
+    if (isWarm) {
+      updatePosition();
+      setAnimateEnter(false);
+      setOpen(true);
+      return;
+    }
+
+    openTimerRef.current = window.setTimeout(() => {
+      openTimerRef.current = null;
+      updatePosition();
+      setAnimateEnter(true);
+      setOpen(true);
+    }, FIRST_OPEN_DELAY_MS);
   };
 
   const handlePointerDown = (e: React.PointerEvent) => {
+    clearOpenTimer();
     if (e.pointerType !== 'mouse') {
       lastInputTouchRef.current = true;
-      setOpen(false);
     }
+    setOpen(false);
   };
 
   const handleFocus = (e: React.FocusEvent) => {
     if (lastInputTouchRef.current || !supportsFineHover()) return;
     const target = e.target as HTMLElement | null;
     if (!target || !target.matches(':focus-visible')) return;
+    clearOpenTimer();
     updatePosition();
+    setAnimateEnter(true);
     setOpen(true);
   };
 
   const handleClose = () => {
+    clearOpenTimer();
+    if (open) {
+      lastTooltipCloseMs = Date.now();
+    }
     setOpen(false);
   };
+
+  useEffect(() => {
+    return () => clearOpenTimer();
+  }, [clearOpenTimer]);
 
   useEffect(() => {
     if (!open) return;
@@ -93,6 +137,12 @@ export function HoverTip({ text, children, className }: HoverTipProps) {
       window.removeEventListener('resize', onScrollOrResize);
     };
   }, [open]);
+
+  const animClass = animateEnter
+    ? coords?.placement === 'top'
+      ? 'animate-tip-pop-top'
+      : 'animate-tip-pop-bottom'
+    : '';
 
   return (
     <span
@@ -111,10 +161,12 @@ export function HoverTip({ text, children, className }: HoverTipProps) {
         createPortal(
           <div
             role="tooltip"
-            className="animate-tip-pop pointer-events-none fixed z-[70] max-w-[250px] rounded-lg border border-[#2E2B27] bg-[#161513] px-3 py-1.5 text-center text-xs leading-snug text-[#F4F1EA] shadow-[0_6px_18px_rgba(22,21,19,0.28)]"
+            className={`${animClass} pointer-events-none fixed z-[70] max-w-[250px] rounded-lg border border-[#2E2B27] bg-[#161513] px-3 py-1.5 text-center text-xs leading-snug text-[#F4F1EA] shadow-[0_2px_6px_rgba(22,21,19,0.2),0_8px_20px_-4px_rgba(22,21,19,0.34)]`}
             style={{
               left: `${coords.left}px`,
               top: `${coords.top}px`,
+              transformOrigin:
+                coords.placement === 'top' ? 'bottom center' : 'top center',
               transform:
                 coords.placement === 'top'
                   ? 'translate(-50%, -100%)'

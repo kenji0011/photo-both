@@ -44,17 +44,12 @@ export function BoothModeModal({
     >
       <div className="animate-panel-swap w-full max-w-[520px] overflow-hidden rounded-[22px] border border-[#181715] bg-[#F4F1EA] text-[#181715] shadow-[0_4px_12px_rgba(22,21,19,0.16),0_28px_60px_-16px_rgba(22,21,19,0.42)]">
         <div className="flex items-start justify-between gap-3 border-b border-[#D6D0C4] px-5 pt-5 pb-4">
-          <div>
-            <p className="mb-1 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-[#57534C]">
-              Step Inside
-            </p>
-            <h2
-              id="booth-mode-title"
-              className="font-editorial text-[30px] leading-none text-[#181715]"
-            >
-              How are you <span className="italic">shooting?</span>
-            </h2>
-          </div>
+          <h2
+            id="booth-mode-title"
+            className="font-editorial text-[30px] leading-none text-[#181715]"
+          >
+            How are you shooting?
+          </h2>
           <button
             type="button"
             onClick={() => {
@@ -82,7 +77,7 @@ export function BoothModeModal({
             </span>
             <span>
               <span className="block font-editorial text-2xl leading-none text-[#181715]">
-                Solo <span className="italic">Booth</span>
+                Solo Booth
               </span>
               <span className="mt-1.5 block text-xs leading-relaxed text-[#57534C]">
                 One device, one camera. Shoot alone or squeeze in together.
@@ -107,7 +102,7 @@ export function BoothModeModal({
             </span>
             <span>
               <span className="block font-editorial text-2xl leading-none text-[#F4F1EA]">
-                Duo <span className="italic">Booth</span>
+                Duo Booth
               </span>
               <span className="mt-1.5 block text-xs leading-relaxed text-[#C4BEB4]">
                 Two devices, one strip. Invite a friend with a code or link and

@@ -46,7 +46,7 @@ export const INFO_PAGES: Record<InfoPageId, InfoPageMeta> = {
     shortLabel: 'Our Story',
     hash: '#/our-story',
     eyebrow: 'ORIGIN & PHILOSOPHY · 03',
-    titlePrefix: 'A quiet darkroom,',
+    titlePrefix: 'An analog darkroom,',
     titleItalic: 'built for your browser.',
     subtitle:
       'In Japanese, koma (コマ) means a single exposed frame on a roll of 35mm film—one small, deliberate slice of time.',
@@ -331,8 +331,8 @@ export const OUR_STORY_CHAPTERS: StoryChapter[] = [
     index: '01',
     title: 'Why "KOMA"',
     paragraphs: [
-      'In Japanese, koma (コマ) means a single exposed frame on a roll of 35mm film. Before infinite camera rolls and algorithmic feeds, every frame on a 36-exposure roll carried quiet weight—you paused, composed, waited for the click, and held onto what developed.',
-      'KOMA Booth borrows that same unhurried cadence. Whether you are shooting a classic 4-cut strip with friends or a single Polaroid on a quiet afternoon, every session is designed to feel deliberate rather than rushed.',
+      'In Japanese, koma (コマ) means a single exposed frame on a roll of 35mm film. Before infinite camera rolls and algorithmic feeds, every frame on a 36-exposure roll mattered—you paused, composed, waited for the click, and held onto what developed.',
+      'KOMA Booth borrows that same unhurried cadence. Whether you are shooting a classic 4-cut strip with friends or a single Polaroid on a slow afternoon, every session is designed to feel deliberate rather than rushed.',
     ],
   },
   {
@@ -412,7 +412,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
   {
     number: '04',
     title: 'Static Hosting, Typography & On-Demand ML Assets',
-    body: 'Static application files are delivered over HTTPS via Vercel, editorial typography (Instrument Serif, IBM Plex Sans, and IBM Plex Mono) is served by Google Fonts, and—only if you activate a live Face AR Filter—the read-only MediaPipe WASM runtime and face landmarker model are fetched from jsDelivr and Google Cloud Storage. Those infrastructure providers may process standard technical HTTP request metadata (such as IP address and browser user-agent) required to deliver static files securely under their respective privacy policies.',
+    body: 'Static application files are delivered over HTTPS via Vercel, editorial typography (Newsreader, IBM Plex Sans, and IBM Plex Mono) is served by Google Fonts, and—only if you activate a live Face AR Filter—the read-only MediaPipe WASM runtime and face landmarker model are fetched from jsDelivr and Google Cloud Storage. Those infrastructure providers may process standard technical HTTP request metadata (such as IP address and browser user-agent) required to deliver static files securely under their respective privacy policies.',
   },
   {
     number: '05',

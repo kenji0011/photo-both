@@ -142,7 +142,7 @@ export function StudioHeader({
               }}
               disabled={disabled}
               aria-label="Open Duo Booth cross-device sharing"
-              className={`inline-flex h-9 flex-shrink-0 items-center justify-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-all duration-150 active:scale-95 cursor-pointer disabled:opacity-45 sm:px-3 ${
+              className={`inline-flex h-9 flex-shrink-0 items-center justify-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-[transform,colors] duration-150 active:scale-[0.97] cursor-pointer disabled:opacity-45 sm:px-3 ${
                 isDuoConnected
                   ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
                   : isDuoWaiting
@@ -153,12 +153,12 @@ export function StudioHeader({
               {isDuoConnected ? (
                 <span className="h-2 w-2 rounded-full bg-[#6FA46B]" />
               ) : isDuoWaiting ? (
-                <span className="h-2 w-2 animate-pulse rounded-full bg-amber-500" />
+                <span className="h-2 w-2 rounded-full bg-amber-500" />
               ) : (
                 <Users className="h-3.5 w-3.5" strokeWidth={1.8} />
               )}
               <span className="hidden sm:inline">
-                {isDuoConnected ? 'Duo · 2/2' : isDuoWaiting ? 'Waiting' : 'Duo'}
+                {isDuoConnected ? 'Duo 2/2' : isDuoWaiting ? 'Waiting' : 'Duo'}
               </span>
             </button>
           </HoverTip>
@@ -178,13 +178,22 @@ export function StudioHeader({
               onToggleMute();
             }}
             aria-label={muted ? 'Unmute shutter sound' : 'Mute shutter sound'}
-            className="inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-[#D6D0C4] bg-[#EAE5DA] text-[#181715] transition-all duration-150 hover:border-[#181715] active:scale-95 cursor-pointer"
+            className="inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-[#D6D0C4] bg-[#EAE5DA] text-[#181715] transition-[transform,colors] duration-150 hover:border-[#181715] active:scale-[0.97] cursor-pointer"
           >
-            {muted ? (
-              <VolumeX className="h-4 w-4 text-[#57534C]" strokeWidth={1.75} />
-            ) : (
-              <Volume2 className="h-4 w-4" strokeWidth={1.75} />
-            )}
+            <span className="grid grid-cols-1 grid-rows-1 place-items-center">
+              <VolumeX
+                className={`icon-swap-layer col-start-1 row-start-1 h-4 w-4 text-[#57534C] ${
+                  muted ? 'is-active' : 'is-inactive'
+                }`}
+                strokeWidth={1.75}
+              />
+              <Volume2
+                className={`icon-swap-layer col-start-1 row-start-1 h-4 w-4 ${
+                  !muted ? 'is-active' : 'is-inactive'
+                }`}
+                strokeWidth={1.75}
+              />
+            </span>
           </button>
         </HoverTip>
       </div>

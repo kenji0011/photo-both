@@ -153,7 +153,7 @@ function drawCinemaTicketBackdrop(
     ctx.fillStyle = ink;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = 'italic 400 54px "Instrument Serif", Georgia, serif';
+    ctx.font = 'italic 400 54px "Newsreader", Georgia, serif';
     ctx.fillText('Theater Show', cx, frameY + 62);
 
     // Structured vintage ticket stub table (ROW | SHOW | DATE & TIME)
@@ -184,7 +184,7 @@ function drawCinemaTicketBackdrop(
 
     // Cell 1: ROW B2
     ctx.fillStyle = muted;
-    ctx.font = '500 13px "Instrument Serif", Georgia, serif';
+    ctx.font = '500 13px "Newsreader", Georgia, serif';
     ctx.fillText('Row', tableX + col1W / 2, tableY + 18);
     ctx.fillStyle = ink;
     ctx.font = '600 30px "IBM Plex Mono", monospace';
@@ -192,7 +192,7 @@ function drawCinemaTicketBackdrop(
 
     // Cell 2: SHOW 04
     ctx.fillStyle = muted;
-    ctx.font = '500 13px "Instrument Serif", Georgia, serif';
+    ctx.font = '500 13px "Newsreader", Georgia, serif';
     ctx.fillText('Show', tableX + col1W + col2W / 2, tableY + 18);
     ctx.fillStyle = ink;
     ctx.font = '600 30px "IBM Plex Mono", monospace';
@@ -214,7 +214,7 @@ function drawCinemaTicketBackdrop(
     ).padStart(2, '0')}`;
 
     ctx.fillStyle = ink;
-    ctx.font = 'italic 400 22px "Instrument Serif", Georgia, serif';
+    ctx.font = 'italic 400 22px "Newsreader", Georgia, serif';
     ctx.fillText(`${weekday}, ${monthDay}`, col3X + col3W / 2, tableY + 21, col3W - 14);
     ctx.font = '600 17px "IBM Plex Mono", monospace';
     ctx.fillText(hhmm, col3X + col3W / 2, tableY + 58);
@@ -1446,7 +1446,7 @@ export function renderStripToCanvas(
     // Classic mixed italic serif + bold sans studio signature ("koma studio.")
     const sigY = geom.canvasHeight - 86;
     ctx.fillStyle = finish.inkHex;
-    ctx.font = 'italic 400 54px "Instrument Serif", Georgia, serif';
+    ctx.font = 'italic 400 54px "Newsreader", Georgia, serif';
     ctx.fillText('koma studio.', centerX, sigY);
   } else {
     // Only draw the subtle top hairline divider on classic non-seasonal stocks
@@ -1482,7 +1482,7 @@ export function renderStripToCanvas(
     if (cleanCaption) {
       ctx.fillStyle = finish.inkHex;
       ctx.font = isPolaroid
-        ? '400 44px "Instrument Serif", Georgia, serif'
+        ? '400 44px "Newsreader", Georgia, serif'
         : '500 18px "IBM Plex Mono", monospace';
       const displayCaption = isPolaroid ? cleanCaption : cleanCaption.toUpperCase();
       ctx.fillText(
@@ -1492,7 +1492,7 @@ export function renderStripToCanvas(
         contentW - 24,
       );
 
-      ctx.font = `italic 400 ${brandFontPx}px "Instrument Serif", Georgia, serif`;
+      ctx.font = `italic 400 ${brandFontPx}px "Newsreader", Georgia, serif`;
       ctx.fillText(
         'Koma Booth',
         centerX,
@@ -1508,7 +1508,7 @@ export function renderStripToCanvas(
       );
     } else {
       ctx.fillStyle = finish.inkHex;
-      ctx.font = `italic 400 ${brandFontPx}px "Instrument Serif", Georgia, serif`;
+      ctx.font = `italic 400 ${brandFontPx}px "Newsreader", Georgia, serif`;
       ctx.fillText('Koma Booth', centerX, footerMidY - (isPolaroid ? 14 : 10));
 
       ctx.fillStyle = finish.mutedInkHex;

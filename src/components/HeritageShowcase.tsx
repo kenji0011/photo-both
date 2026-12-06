@@ -747,7 +747,7 @@ export function HeritageShowcase() {
               Origin &amp; Craft
             </p>
             <h2 className="mt-2 font-editorial text-4xl leading-tight text-[#181715] sm:text-5xl">
-              Named after a single <span className="italic">35mm frame.</span>
+              Named after a single 35mm frame.
             </h2>
           </div>
 
@@ -869,7 +869,7 @@ export function HeritageShowcase() {
                   type="button"
                   onClick={() => stepBy(-1)}
                   aria-label="Previous era"
-                  className="group inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#D6D0C4] bg-[#EAE5DA] text-[#181715] transition-all duration-150 hover:border-[#181715] active:scale-95 cursor-pointer"
+                  className="group inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#D6D0C4] bg-[#EAE5DA] text-[#181715] transition-[transform,colors] duration-150 hover:border-[#181715] active:scale-[0.97] cursor-pointer"
                 >
                   <ArrowLeft className="h-4 w-4 transition-transform duration-150 group-hover:-translate-x-0.5" />
                 </button>
@@ -877,7 +877,7 @@ export function HeritageShowcase() {
                   type="button"
                   onClick={() => stepBy(1)}
                   aria-label="Next era"
-                  className="group inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#181715] bg-[#181715] text-[#F4F1EA] transition-all duration-150 hover:bg-[#262421] active:scale-95 cursor-pointer"
+                  className="group inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#181715] bg-[#181715] text-[#F4F1EA] transition-[transform,colors] duration-150 hover:bg-[#262421] active:scale-[0.97] cursor-pointer"
                 >
                   <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5" />
                 </button>

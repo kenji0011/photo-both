@@ -381,8 +381,7 @@ export function InfoPageView({
         {/* Clean Editorial Page Header */}
         <div className="border-b border-[#D6D0C4] pb-7 sm:pb-9">
           <h1 className="font-editorial text-4xl leading-[1.02] text-[#181715] sm:text-6xl">
-            {meta.titlePrefix}{' '}
-            <span className="italic">{meta.titleItalic}</span>
+            {meta.titlePrefix} {meta.titleItalic}
           </h1>
 
           <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-[#57534C] sm:text-base">
@@ -400,14 +399,11 @@ export function InfoPageView({
                   className="grid grid-cols-1 gap-2 pt-8 pb-5 first:pt-0 sm:grid-cols-12 sm:gap-6"
                 >
                   <div className="sm:col-span-4">
-                    <span className="font-mono text-[11px] font-medium tracking-[0.14em] text-[#D9381E]">
-                      TIP {tip.number}
-                    </span>
-                    <h2 className="mt-1 font-editorial text-2xl leading-snug text-[#181715]">
+                    <h2 className="font-editorial text-2xl leading-snug text-[#181715]">
                       {tip.title}
                     </h2>
                   </div>
-                  <p className="text-sm leading-relaxed text-[#57534C] sm:col-span-8 sm:pt-5 sm:text-[15px]">
+                  <p className="text-sm leading-relaxed text-[#57534C] sm:col-span-8 sm:pt-0.5 sm:text-[15px]">
                     {tip.body}
                   </p>
                 </article>
@@ -416,11 +412,8 @@ export function InfoPageView({
 
             {/* Curated Film × Cardstock Pairings */}
             <section className="rounded-2xl border border-[#D6D0C4] bg-[#EAE5DA]/65 p-5 sm:p-7">
-              <p className="font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-[#57534C]">
-                Darkroom Recipes
-              </p>
-              <h2 className="mt-1.5 font-editorial text-3xl text-[#181715]">
-                Favorite film &amp; <span className="italic">cardstock pairings</span>
+              <h2 className="font-editorial text-3xl text-[#181715]">
+                Favorite film &amp; cardstock pairings
               </h2>
 
               <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -443,7 +436,7 @@ export function InfoPageView({
                         />
                       </div>
                       <p className="mt-1 font-mono text-[10.5px] uppercase tracking-[0.1em] text-[#57534C]">
-                        {filter.label} · {finish.label}
+                        {filter.label} on {finish.label}
                       </p>
                       <p className="mt-2 text-xs leading-relaxed text-[#57534C]">
                         {recipe.note}
@@ -511,11 +504,8 @@ export function InfoPageView({
 
             {/* Camera & Browser Troubleshooting */}
             <section className="rounded-2xl border border-[#D6D0C4] bg-[#EAE5DA]/65 p-5 sm:p-7">
-              <p className="font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-[#57534C]">
-                Troubleshooting
-              </p>
-              <h2 className="mt-1.5 font-editorial text-3xl text-[#181715]">
-                Quick <span className="italic">camera fixes</span>
+              <h2 className="font-editorial text-3xl text-[#181715]">
+                Quick camera fixes
               </h2>
               <div className="mt-4 divide-y divide-[#D6D0C4]">
                 {TROUBLESHOOTING_ITEMS.map((item) => (
@@ -543,10 +533,7 @@ export function InfoPageView({
                   className="grid grid-cols-1 gap-3 border-b border-[#D6D0C4]/80 pb-8 last:border-b-0 sm:grid-cols-12 sm:gap-8"
                 >
                   <div className="sm:col-span-4">
-                    <span className="font-mono text-[11px] font-medium tracking-[0.16em] text-[#57534C]">
-                      CHAPTER {chapter.index}
-                    </span>
-                    <h2 className="mt-1 font-editorial text-3xl leading-tight text-[#181715]">
+                    <h2 className="font-editorial text-3xl leading-tight text-[#181715]">
                       {chapter.title}
                     </h2>
                   </div>
@@ -572,7 +559,7 @@ export function InfoPageView({
                 keepsake.”
               </p>
               <footer className="mt-3 font-mono text-[10px] uppercase tracking-[0.16em] text-[#57534C]">
-                KOMA Booth · Independent Browser Studio
+                KOMA Booth — Independent Browser Studio
               </footer>
             </blockquote>
 
@@ -624,19 +611,26 @@ export function InfoPageView({
                   <button
                     type="button"
                     onClick={() => void handleCopyEmail()}
-                    className="tactile-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[#D6D0C4] bg-[#EAE5DA] px-4 text-xs font-medium text-[#181715] hover:border-[#181715] cursor-pointer"
+                    className="tactile-btn inline-flex min-h-[40px] items-center justify-center rounded-full border border-[#D6D0C4] bg-[#EAE5DA] px-4 text-xs font-medium text-[#181715] hover:border-[#181715] cursor-pointer"
                   >
-                    {emailCopied ? (
-                      <>
+                    <span className="grid grid-cols-1 grid-rows-1 place-items-center">
+                      <span
+                        className={`icon-swap-layer col-start-1 row-start-1 inline-flex items-center gap-1.5 ${
+                          emailCopied ? 'is-active' : 'is-inactive'
+                        }`}
+                      >
                         <Check className="h-3.5 w-3.5 text-[#3E6E3B]" />
                         <span>Copied</span>
-                      </>
-                    ) : (
-                      <>
+                      </span>
+                      <span
+                        className={`icon-swap-layer col-start-1 row-start-1 inline-flex items-center gap-1.5 ${
+                          !emailCopied ? 'is-active' : 'is-inactive'
+                        }`}
+                      >
                         <Copy className="h-3.5 w-3.5" />
                         <span>Copy email</span>
-                      </>
-                    )}
+                      </span>
+                    </span>
                   </button>
 
                   <a
@@ -697,7 +691,7 @@ export function InfoPageView({
                   </p>
                 </div>
                 <span className="rounded-full border border-[#D6D0C4] bg-[#F4F1EA] px-3 py-1 font-mono text-[10px] uppercase tracking-[0.12em] text-[#57534C]">
-                  Topic · {contactTopic}
+                  Topic: {contactTopic}
                 </span>
               </div>
 

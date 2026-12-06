@@ -9,7 +9,6 @@ import {
   playToggleClick,
 } from '../lib/sound';
 import type { FilterId, PaperFinishId, StickerId } from '../types/booth';
-import { Reveal } from './Reveal';
 import { SlidingPill } from './SlidingIndicator';
 import { StickerSvg } from './StickerSvg';
 
@@ -98,7 +97,6 @@ export function RitualPolaroids() {
   return (
     <div className="mt-10 grid grid-cols-1 gap-8 md:grid-cols-3 md:gap-6 lg:gap-8">
       {/* POLAROID 01 — PICK YOUR PHOTOCARD */}
-      <Reveal delayMs={0} className="flex">
       <article className="group relative mx-auto flex w-full max-w-[320px] flex-col items-center md:max-w-none">
         <div
           aria-hidden="true"
@@ -106,7 +104,7 @@ export function RitualPolaroids() {
         />
 
         <div
-          className="strip-paper-lift relative flex h-full w-full flex-col rounded-[3px] p-3.5 pb-6 transition-all duration-300 ease-out md:-rotate-1 md:hover:rotate-0 md:hover:-translate-y-1.5"
+          className="strip-paper-lift relative flex h-full w-full flex-col rounded-[3px] p-3.5 pb-6 transition-[transform,background-color,color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform md:-rotate-1 md:group-hover:rotate-0 md:group-hover:-translate-y-1.5"
           style={{
             backgroundColor: cardFinish.paperHex,
             color: cardFinish.inkHex,
@@ -153,7 +151,7 @@ export function RitualPolaroids() {
                       }}
                       aria-label={`Preview ${preset.label} cardstock`}
                       title={preset.label}
-                      className={`h-5 w-5 rounded-full border transition-transform cursor-pointer hover:scale-110 ${
+                      className={`relative h-5 w-5 rounded-full border transition-transform cursor-pointer after:absolute after:-inset-2 after:content-[''] hover:scale-110 active:scale-[0.97] ${
                         selected
                           ? 'scale-110 border-[#F4F1EA] ring-2 ring-[#F4F1EA]/60'
                           : 'border-[#F4F1EA]/40'
@@ -169,7 +167,7 @@ export function RitualPolaroids() {
           {/* Heavy Polaroid Bottom Chin Copy */}
           <div className="mt-4 flex flex-1 flex-col">
             <h3 className="font-editorial text-[28px] leading-tight">
-              Pick Your Photocard
+              Pick your photocard
             </h3>
             <p
               className="mt-2 text-sm leading-relaxed"
@@ -181,17 +179,15 @@ export function RitualPolaroids() {
           </div>
         </div>
       </article>
-      </Reveal>
 
       {/* POLAROID 02 — POSE & CAPTURE */}
-      <Reveal delayMs={90} className="flex">
       <article className="group relative mx-auto flex w-full max-w-[320px] flex-col items-center md:max-w-none">
         <div
           aria-hidden="true"
           className="matte-tape relative z-20 -mb-2.5 h-5 w-20 rotate-1"
         />
 
-        <div className="strip-paper-lift relative flex h-full w-full flex-col rounded-[3px] bg-[#FAF9F6] p-3.5 pb-6 text-[#181715] transition-all duration-300 ease-out md:translate-y-2 md:rotate-[0.6deg] md:hover:translate-y-0.5 md:hover:rotate-0">
+        <div className="strip-paper-lift relative flex h-full w-full flex-col rounded-[3px] bg-[#FAF9F6] p-3.5 pb-6 text-[#181715] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform md:translate-y-2 md:rotate-[0.6deg] md:group-hover:translate-y-0.5 md:group-hover:rotate-0">
           {/* Polaroid Viewfinder Photo Window */}
           <div className="relative aspect-[4/3] w-full overflow-hidden border border-[#181715]/12 bg-[#161513]">
             <img
@@ -263,7 +259,7 @@ export function RitualPolaroids() {
                   onClick={handleMiniSnap}
                   aria-label="Test shutter snap"
                   title="Snap a pose"
-                  className="ml-0.5 inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#D9381E] text-[#FAF9F6] transition-transform hover:scale-105 active:scale-95 cursor-pointer"
+                  className="relative ml-0.5 inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#D9381E] text-[#FAF9F6] transition-transform after:absolute after:-inset-2 after:content-[''] hover:scale-105 active:scale-[0.97] cursor-pointer"
                 >
                   <Camera className="h-3 w-3" />
                 </button>
@@ -274,7 +270,7 @@ export function RitualPolaroids() {
           {/* Heavy Polaroid Bottom Chin Copy */}
           <div className="mt-4 flex flex-1 flex-col">
             <h3 className="font-editorial text-[28px] leading-tight text-[#181715]">
-              Pose &amp; Capture
+              Pose &amp; capture
             </h3>
             <p className="mt-2 text-sm leading-relaxed text-[#57534C]">
               Snap 1 to 6 frames across 10 analog film stocks with countdowns,
@@ -284,17 +280,15 @@ export function RitualPolaroids() {
           </div>
         </div>
       </article>
-      </Reveal>
 
       {/* POLAROID 03 — PRINT & SHARE */}
-      <Reveal delayMs={180} className="flex">
       <article className="group relative mx-auto flex w-full max-w-[320px] flex-col items-center md:max-w-none">
         <div
           aria-hidden="true"
           className="matte-tape relative z-20 -mb-2.5 h-5 w-20 rotate-2"
         />
 
-        <div className="strip-paper-lift relative flex h-full w-full flex-col rounded-[3px] bg-[#FAF9F6] p-3.5 pb-6 text-[#181715] transition-all duration-300 ease-out md:rotate-1 md:hover:rotate-0 md:hover:-translate-y-1.5">
+        <div className="strip-paper-lift relative flex h-full w-full flex-col rounded-[3px] bg-[#FAF9F6] p-3.5 pb-6 text-[#181715] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform md:rotate-1 md:group-hover:rotate-0 md:group-hover:-translate-y-1.5">
           {/* Polaroid Print & Stickers Window */}
           <div className="relative aspect-[4/3] w-full overflow-hidden border border-[#181715]/12 bg-[#D8D1C4]">
             <img
@@ -347,7 +341,7 @@ export function RitualPolaroids() {
                       onClick={() => toggleDemoSticker(s.id)}
                       aria-label={`Toggle ${s.label} sticker`}
                       title={`Toggle ${s.label} sticker`}
-                      className={`inline-flex h-6 w-6 items-center justify-center rounded-full transition-colors cursor-pointer ${
+                      className={`relative inline-flex h-6 w-6 items-center justify-center rounded-full transition-colors cursor-pointer after:absolute after:-inset-2 after:content-[''] active:scale-[0.97] ${
                         on
                           ? 'bg-[#F4F1EA]'
                           : 'bg-[#F4F1EA]/15 hover:bg-[#F4F1EA]/30'
@@ -363,17 +357,24 @@ export function RitualPolaroids() {
                     playToggleClick(false);
                     setLiveLoop((v) => !v);
                   }}
-                  className={`ml-0.5 inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-mono text-[10px] font-medium transition-colors cursor-pointer ${
+                  className={`ml-0.5 inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-mono text-[10px] font-medium transition-[colors,transform] active:scale-[0.97] cursor-pointer ${
                     liveLoop
                       ? 'bg-[#F4F1EA] text-[#181715]'
                       : 'text-[#F4F1EA]/85 hover:text-[#F4F1EA]'
                   }`}
                 >
-                  {liveLoop ? (
-                    <Pause className="h-2.5 w-2.5" />
-                  ) : (
-                    <Play className="h-2.5 w-2.5" />
-                  )}
+                  <span className="grid grid-cols-1 grid-rows-1 place-items-center">
+                    <Pause
+                      className={`icon-swap-layer col-start-1 row-start-1 h-2.5 w-2.5 ${
+                        liveLoop ? 'is-active' : 'is-inactive'
+                      }`}
+                    />
+                    <Play
+                      className={`icon-swap-layer col-start-1 row-start-1 h-2.5 w-2.5 ${
+                        !liveLoop ? 'is-active' : 'is-inactive'
+                      }`}
+                    />
+                  </span>
                   <span>LIVE</span>
                 </button>
               </div>
@@ -383,7 +384,7 @@ export function RitualPolaroids() {
           {/* Heavy Polaroid Bottom Chin Copy */}
           <div className="mt-4 flex flex-1 flex-col">
             <h3 className="font-editorial text-[28px] leading-tight text-[#181715]">
-              Print &amp; Share
+              Print &amp; share
             </h3>
             <p className="mt-2 text-sm leading-relaxed text-[#57534C]">
               Drag stickers, zoom to inspect details, add captions and analog
@@ -393,7 +394,6 @@ export function RitualPolaroids() {
           </div>
         </div>
       </article>
-      </Reveal>
     </div>
   );
 }

@@ -340,6 +340,7 @@ export function PrintDispenser({
   const [selectedStickerId, setSelectedStickerId] = useState<string | null>(
     null,
   );
+  const [draggingPlacedId, setDraggingPlacedId] = useState<string | null>(null);
   const selectedStickerIdRef = useRef<string | null>(null);
   selectedStickerIdRef.current = selectedStickerId;
   const [libraryDrag, setLibraryDrag] = useState<LibraryDragState | null>(null);
@@ -886,6 +887,7 @@ export function PrintDispenser({
       return;
     }
 
+    setDraggingPlacedId(placed.id);
     placedDragRef.current = {
       id: placed.id,
       pointerId: e.pointerId,
@@ -1163,6 +1165,7 @@ export function PrintDispenser({
 
     if (placedDragRef.current?.pointerId === e.pointerId) {
       placedDragRef.current = null;
+      setDraggingPlacedId(null);
     }
     if (stickerHandleRef.current?.pointerId === e.pointerId) {
       stickerHandleRef.current = null;
@@ -1787,7 +1790,7 @@ export function PrintDispenser({
                 onChangeOptions({ caption: '' });
               }}
               aria-label="Clear footer note"
-              className="inline-flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-[#EAE5DA] text-[#57534C] transition-colors hover:text-[#181715] cursor-pointer"
+              className="relative inline-flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-[#EAE5DA] text-[#57534C] transition-colors after:absolute after:-inset-2 after:content-[''] hover:text-[#181715] cursor-pointer"
             >
               <X className="h-3 w-3" />
             </button>
@@ -2202,7 +2205,7 @@ export function PrintDispenser({
             onStartNewSession();
           }}
           disabled={activeExport !== null}
-          className="inline-flex flex-shrink-0 items-center gap-1.5 rounded-full border border-[#D6D0C4] bg-[#F4F1EA] px-3.5 py-1.5 text-xs font-medium text-[#181715] transition-all duration-150 hover:border-[#181715] active:scale-[0.98] cursor-pointer disabled:opacity-40"
+          className="inline-flex flex-shrink-0 items-center gap-1.5 rounded-full border border-[#D6D0C4] bg-[#F4F1EA] px-3.5 py-1.5 text-xs font-medium text-[#181715] transition-all duration-150 hover:border-[#181715] active:scale-[0.97] cursor-pointer disabled:opacity-40"
         >
           <RotateCcw className="h-3.5 w-3.5" />
           <span>Start new session</span>
@@ -2306,6 +2309,7 @@ export function PrintDispenser({
                       ((def.baseSize * placed.scale) / geom.canvasWidth) *
                       displayWidth;
                     const isSelected = selectedStickerId === placed.id;
+                    const isLifted = draggingPlacedId === placed.id;
 
                     return (
                       <div
@@ -2327,9 +2331,13 @@ export function PrintDispenser({
                         }}
                       >
                         <div
-                          className="h-full w-full drop-shadow-[0_2px_3px_rgba(20,17,14,0.22)]"
+                          className={`h-full w-full transition-[transform,filter] duration-150 ease-out ${
+                            isLifted
+                              ? 'drop-shadow-[0_10px_18px_rgba(20,17,14,0.34)]'
+                              : 'drop-shadow-[0_2px_3px_rgba(20,17,14,0.22)]'
+                          }`}
                           style={{
-                            transform: `rotate(${placed.rotation}deg)`,
+                            transform: `rotate(${placed.rotation}deg) scale(${isLifted ? 1.06 : 1})`,
                           }}
                         >
                           <div className="animate-sticker-pop h-full w-full">
@@ -2350,7 +2358,7 @@ export function PrintDispenser({
                                 removeSticker(placed.id);
                               }}
                               aria-label="Remove sticker"
-                              className="absolute -top-2.5 -right-2.5 flex h-5.5 w-5.5 items-center justify-center rounded-full border border-[#F4F1EA] bg-[#181715] text-[#F4F1EA] cursor-pointer"
+                              className="absolute -top-2.5 -right-2.5 flex h-5.5 w-5.5 items-center justify-center rounded-full border border-[#F4F1EA] bg-[#181715] text-[#F4F1EA] after:absolute after:-inset-2 after:content-[''] active:scale-[0.97] cursor-pointer"
                             >
                               <X className="h-3 w-3" />
                             </button>
@@ -2362,7 +2370,7 @@ export function PrintDispenser({
                               }
                               onClick={(e) => e.stopPropagation()}
                               aria-label="Drag to resize and rotate sticker"
-                              className="absolute -right-2.5 -bottom-2.5 flex h-5.5 w-5.5 items-center justify-center rounded-full border border-[#181715] bg-[#F4F1EA] text-[#181715] cursor-nwse-resize"
+                              className="absolute -right-2.5 -bottom-2.5 flex h-5.5 w-5.5 items-center justify-center rounded-full border border-[#181715] bg-[#F4F1EA] text-[#181715] after:absolute after:-inset-2 after:content-[''] cursor-nwse-resize"
                               style={{ touchAction: 'none' }}
                             >
                               <Maximize2 className="h-2.5 w-2.5" />
