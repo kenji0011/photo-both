@@ -1436,123 +1436,202 @@ export function PrintDispenser({
 
   /* ---------------- REUSABLE STUDIO DESK SECTIONS ---------------- */
 
-  const renderStickerLibraryPillBar = (variant: 'mobile' | 'desktop') => (
-    <div className="space-y-2">
-      <div className="flex items-center justify-between gap-2">
-        <span className="truncate text-xs text-[#57534C]">
-          {variant === 'mobile'
-            ? selectedSticker
-              ? 'Pinch & twist with 2 fingers to resize or rotate'
-              : 'Tap to place · Hold & drag onto your card'
-            : selectedSticker
-              ? 'Drag the corner handle to resize & rotate'
-              : 'Hold & drag onto your photocard, or click to place'}
-        </span>
-        {options.stickers.length > 0 && (
-          <button
-            type="button"
-            onClick={() => {
-              playToggleClick(muted);
-              onChangeOptions({ stickers: [] });
-              setSelectedStickerId(null);
-            }}
-            className="inline-flex flex-shrink-0 items-center gap-1 rounded-full border border-[#D6D0C4] bg-[#EAE5DA] px-2.5 py-0.5 text-[11px] font-medium text-[#57534C] transition-colors hover:border-[#181715] hover:text-[#181715] cursor-pointer"
-          >
-            <Trash2 className="h-3 w-3" />
-            <span>Clear ({options.stickers.length})</span>
-          </button>
-        )}
-      </div>
+  const renderStickerLibraryPillBar = (variant: 'mobile' | 'desktop') => {
+    const canScrollGrid = visibleStickerIds.length > (variant === 'mobile' ? 14 : 21);
 
-      {/* Gboard-Style Category Tabs (70 stickers across 7 curated collections) */}
-      <div className="flex items-center gap-1 overflow-x-auto pb-0.5 koma-scroll">
-        {STICKER_CATEGORIES.map((cat) => {
-          const active = stickerCategory === cat.id;
-          return (
-            <button
-              key={cat.id}
-              type="button"
-              onClick={(e) => {
-                playToggleClick(muted);
-                setStickerCategory(cat.id);
-                e.currentTarget.scrollIntoView({
-                  behavior: 'smooth',
-                  inline: 'center',
-                  block: 'nearest',
-                });
-              }}
-              className={`flex-shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
-                active
-                  ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
-                  : 'border-[#D6D0C4] bg-[#EAE5DA]/60 text-[#57534C] hover:border-[#181715] hover:text-[#181715]'
-              }`}
-            >
-              {cat.label}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Compact Concentric 7-Column Sticker Grid */}
-      <div className="rounded-2xl border border-[#181715]/10 bg-[#EAE5DA]/45 p-2">
-        <div
-          className={`grid grid-cols-7 gap-1 overflow-y-auto pr-0.5 koma-scroll ${
-            variant === 'mobile'
-              ? selectedSticker
-                ? 'max-h-[92px]'
-                : 'max-h-[124px]'
-              : 'max-h-[152px]'
-          }`}
-          style={{
-            ...(variant === 'mobile' ? { touchAction: 'pan-y' } : undefined),
-            maskImage:
-              'linear-gradient(180deg, black 0%, black 88%, transparent 100%)',
-            WebkitMaskImage:
-              'linear-gradient(180deg, black 0%, black 88%, transparent 100%)',
-          }}
-        >
-          {visibleStickerIds.map((id) => {
-            const preset = STICKERS[id];
-            const isLifted = libraryDrag?.stickerId === id;
-            const tile = (
+    return (
+      <div className="space-y-2.5">
+        {variant === 'desktop' ? (
+          <div>
+            <div className="flex items-baseline justify-between gap-2">
+              <h2 className="text-[13px] font-medium text-[#181715]">Stickers</h2>
+              {options.stickers.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    playToggleClick(muted);
+                    onChangeOptions({ stickers: [] });
+                    setSelectedStickerId(null);
+                  }}
+                  className="inline-flex flex-shrink-0 items-center gap-1 rounded-full border border-[#181715]/14 bg-[#EAE5DA] px-2.5 py-0.5 text-[11px] font-medium text-[#57534C] transition-[transform,colors] duration-150 hover:border-[#D9381E]/50 hover:text-[#D9381E] active:scale-[0.97] cursor-pointer"
+                >
+                  <Trash2 className="h-3 w-3" strokeWidth={1.75} />
+                  <span className="tabular-nums">Clear ({options.stickers.length})</span>
+                </button>
+              ) : (
+                <span className="font-mono text-[10px] text-[#57534C]/75 tabular-nums">
+                  {visibleStickerIds.length}
+                </span>
+              )}
+            </div>
+            <p className="mt-0.5 truncate text-xs text-[#57534C]">
+              {selectedSticker
+                ? 'Drag the corner handle to resize & rotate'
+                : 'Hold & drag onto your photocard, or click to place'}
+            </p>
+          </div>
+        ) : (
+          <div className="flex items-center justify-between gap-2">
+            <span className="truncate text-xs text-[#57534C]">
+              {selectedSticker
+                ? 'Pinch & twist with 2 fingers to resize or rotate'
+                : 'Tap to place · Hold & drag onto your card'}
+            </span>
+            {options.stickers.length > 0 && (
               <button
-                key={id}
                 type="button"
-                onPointerDown={(e) => handleLibraryStickerPointerDown(e, id)}
-                onContextMenu={(e) => e.preventDefault()}
-                aria-label={`Hold and drag or tap to add ${preset.label} sticker`}
-                className={`group flex h-11 w-full select-none items-center justify-center rounded-lg transition-[transform,background-color,opacity] duration-150 cursor-grab active:cursor-grabbing ${
-                  isLifted
-                    ? 'scale-95 bg-[#EAE5DA] opacity-35'
-                    : 'hover:bg-[#F4F1EA] active:scale-[0.97] active:bg-[#EAE5DA]'
-                }`}
-                style={
-                  variant === 'mobile'
-                    ? { touchAction: 'pan-y', WebkitTouchCallout: 'none' }
-                    : undefined
-                }
+                onClick={() => {
+                  playToggleClick(muted);
+                  onChangeOptions({ stickers: [] });
+                  setSelectedStickerId(null);
+                }}
+                className="inline-flex flex-shrink-0 items-center gap-1 rounded-full border border-[#181715]/14 bg-[#EAE5DA] px-2.5 py-0.5 text-[11px] font-medium text-[#57534C] transition-[transform,colors] duration-150 hover:border-[#D9381E]/50 hover:text-[#D9381E] active:scale-[0.97] cursor-pointer"
               >
-                <StickerSvg
-                  stickerId={id}
-                  className="pointer-events-none h-7 w-7 transition-transform duration-150 group-hover:scale-110"
-                />
+                <Trash2 className="h-3 w-3" strokeWidth={1.75} />
+                <span className="tabular-nums">Clear ({options.stickers.length})</span>
               </button>
-            );
+            )}
+          </div>
+        )}
 
-            return variant === 'desktop' ? (
-              <HoverTip
-                key={id}
-                text={`${preset.label} — ${preset.description}`}
-                className="flex w-full"
-              >
-                {tile}
-              </HoverTip>
-            ) : (
-              tile
-            );
-          })}
+        {/* Unified Concentric Sticker Tray: Integrated Category Header + 7-Column Grid */}
+        <div className="overflow-hidden rounded-2xl border border-[#181715]/10 bg-[#EAE5DA]/45">
+          {variant === 'desktop' ? (
+            <div
+              role="tablist"
+              aria-label="Sticker categories"
+              className="grid grid-cols-4 gap-1 border-b border-[#181715]/8 bg-[#F4F1EA]/65 p-1.5"
+            >
+              {STICKER_CATEGORIES.map((cat) => {
+                const active = stickerCategory === cat.id;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => {
+                      playToggleClick(muted);
+                      setStickerCategory(cat.id);
+                    }}
+                    className={`min-h-[30px] truncate rounded-[10px] px-2 text-[11.5px] font-medium transition-[transform,background-color,color] duration-150 active:scale-[0.97] cursor-pointer ${
+                      active
+                        ? 'bg-[#181715] text-[#F4F1EA]'
+                        : 'text-[#57534C] hover:bg-[#181715]/[0.06] hover:text-[#181715]'
+                    }`}
+                  >
+                    {cat.label}
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <div
+              role="tablist"
+              aria-label="Sticker categories"
+              className="flex items-center gap-1 overflow-x-auto border-b border-[#181715]/8 bg-[#F4F1EA]/65 p-1.5 pr-6 koma-no-scrollbar"
+              style={{
+                maskImage:
+                  'linear-gradient(90deg, black 0%, black 88%, transparent 100%)',
+                WebkitMaskImage:
+                  'linear-gradient(90deg, black 0%, black 88%, transparent 100%)',
+              }}
+            >
+              {STICKER_CATEGORIES.map((cat) => {
+                const active = stickerCategory === cat.id;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={(e) => {
+                      playToggleClick(muted);
+                      setStickerCategory(cat.id);
+                      e.currentTarget.scrollIntoView({
+                        behavior: 'smooth',
+                        inline: 'center',
+                        block: 'nearest',
+                      });
+                    }}
+                    className={`min-h-[28px] flex-shrink-0 rounded-[10px] px-2.5 text-[11.5px] font-medium transition-[transform,background-color,color] duration-150 active:scale-[0.97] cursor-pointer ${
+                      active
+                        ? 'bg-[#181715] text-[#F4F1EA]'
+                        : 'text-[#57534C] hover:bg-[#181715]/[0.06] hover:text-[#181715]'
+                    }`}
+                  >
+                    {cat.label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          <div className="p-2 pt-1.5">
+            <div
+              key={stickerCategory}
+              className={`animate-soft-fade grid grid-cols-7 gap-1 overflow-y-auto pr-0.5 koma-scroll ${
+                variant === 'mobile'
+                  ? selectedSticker
+                    ? 'max-h-[88px]'
+                    : 'max-h-[120px]'
+                  : 'max-h-[152px]'
+              }`}
+              style={{
+                ...(variant === 'mobile' ? { touchAction: 'pan-y' } : undefined),
+                ...(canScrollGrid
+                  ? {
+                      maskImage:
+                        'linear-gradient(180deg, black 0%, black 88%, transparent 100%)',
+                      WebkitMaskImage:
+                        'linear-gradient(180deg, black 0%, black 88%, transparent 100%)',
+                    }
+                  : undefined),
+              }}
+            >
+              {visibleStickerIds.map((id) => {
+                const preset = STICKERS[id];
+                const isLifted = libraryDrag?.stickerId === id;
+                const tile = (
+                  <button
+                    key={id}
+                    type="button"
+                    onPointerDown={(e) => handleLibraryStickerPointerDown(e, id)}
+                    onContextMenu={(e) => e.preventDefault()}
+                    aria-label={`Hold and drag or tap to add ${preset.label} sticker`}
+                    className={`group flex h-11 w-full select-none items-center justify-center rounded-lg transition-[transform,background-color,opacity] duration-150 cursor-grab active:cursor-grabbing ${
+                      isLifted
+                        ? 'scale-95 bg-[#EAE5DA] opacity-35'
+                        : 'hover:bg-[#F4F1EA] active:scale-[0.97] active:bg-[#EAE5DA]'
+                    }`}
+                    style={
+                      variant === 'mobile'
+                        ? { touchAction: 'pan-y', WebkitTouchCallout: 'none' }
+                        : undefined
+                    }
+                  >
+                    <StickerSvg
+                      stickerId={id}
+                      className="pointer-events-none h-7 w-7 transition-transform duration-150 group-hover:scale-110"
+                    />
+                  </button>
+                );
+
+                return variant === 'desktop' ? (
+                  <HoverTip
+                    key={id}
+                    text={`${preset.label} — ${preset.description}`}
+                    className="flex w-full"
+                  >
+                    {tile}
+                  </HoverTip>
+                ) : (
+                  tile
+                );
+              })}
+            </div>
+          </div>
         </div>
-      </div>
 
       {/* Selected Sticker Quick-Edit Pill Bar (Resize / Rotate / Delete) */}
       {selectedSticker && (
@@ -1637,8 +1716,9 @@ export function PrintDispenser({
           </div>
         </div>
       )}
-    </div>
-  );
+      </div>
+    );
+  };
 
   const renderPaperSwatches = () => (
     <div className="space-y-3">
@@ -1803,7 +1883,7 @@ export function PrintDispenser({
           )}
         </div>
 
-        <div className="flex items-center gap-1 overflow-x-auto pb-0.5 koma-scroll">
+        <div className="flex flex-wrap items-center gap-1.5">
           {CAPTION_PRESETS.map((preset) => {
             const isCurrent = options.caption.trim().toUpperCase() === preset;
             return (
@@ -2674,9 +2754,6 @@ export function PrintDispenser({
             </div>
 
             <div className="border-t border-[#181715]/10 pt-4">
-              <h2 className="mb-2 text-[13px] font-medium text-[#181715]">
-                Stickers
-              </h2>
               {renderStickerLibraryPillBar('desktop')}
             </div>
 
