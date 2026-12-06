@@ -1,5 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { KioskEntrance } from './components/KioskEntrance';
+import { StartupPrinterLoader } from './components/StartupPrinterLoader';
 import { StudioHeader } from './components/StudioHeader';
 
 const BoothModeModal = lazy(() =>
@@ -64,6 +65,10 @@ export function App() {
     typeof window !== 'undefined'
       ? parseRoomCodeFromUrl(window.location.search)
       : null,
+  );
+  // Play the startup photocard printer on fresh page loads/reloads, skipping direct Duo invite links
+  const [showStartupLoader, setShowStartupLoader] = useState<boolean>(
+    () => !initialInviteCode,
   );
   const [appState, setAppState] = useState<AppState>('entrance');
   const [duoModalOpen, setDuoModalOpen] = useState<boolean>(() =>
@@ -430,6 +435,12 @@ export function App() {
   return (
     <>
       <div aria-hidden="true" className="paper-grain-overlay" />
+
+      {showStartupLoader && (
+        <StartupPrinterLoader
+          onComplete={() => setShowStartupLoader(false)}
+        />
+      )}
 
       {appState === 'entrance' ? (
         activeInfoPage ? (

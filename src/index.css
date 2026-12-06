@@ -638,6 +638,35 @@
   }
 }
 
+/* Startup photocard printer status LED & subtle mechanical motor hum */
+@keyframes printer-led-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@keyframes printer-motor-hum {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, 0.45px, 0);
+  }
+}
+
+.animate-printer-led {
+  animation: printer-led-pulse 720ms ease-in-out infinite;
+}
+
+.animate-printer-hum {
+  animation: printer-motor-hum 160ms linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-dispense-strip-4,
   .animate-dispense-strip-3,
@@ -654,7 +683,9 @@
   .animate-soft-fade,
   .animate-sticker-pop,
   .animate-shot-develop,
-  .animate-tip-pop {
+  .animate-tip-pop,
+  .animate-printer-led,
+  .animate-printer-hum {
     animation-duration: 1ms !important;
     animation-delay: 0ms !important;
   }
