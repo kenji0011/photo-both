@@ -269,38 +269,46 @@ function ensureAcousticEngine(ctx: AudioContext): AcousticEngine {
   }
 
   const out = ctx.createGain();
-  out.gain.setValueAtTime(0.76, ctx.currentTime);
+  // Strong, clean studio bus gain so delicate physical foley projects clearly on mobile speakers
+  out.gain.setValueAtTime(1.35, ctx.currentTime);
 
-  // Subtle acoustic warmth: remove sub-55Hz rumble & tame harsh digital highs
+  // Subtle acoustic shaping: cut sub-70Hz rumble, gently lift 2.1kHz mobile presence, tame ultra-high fizz
   const rumbleCut = ctx.createBiquadFilter();
   rumbleCut.type = 'highpass';
-  rumbleCut.frequency.setValueAtTime(55, ctx.currentTime);
+  rumbleCut.frequency.setValueAtTime(70, ctx.currentTime);
   rumbleCut.Q.setValueAtTime(0.7, ctx.currentTime);
+
+  const presencePeak = ctx.createBiquadFilter();
+  presencePeak.type = 'peaking';
+  presencePeak.frequency.setValueAtTime(2100, ctx.currentTime);
+  presencePeak.Q.setValueAtTime(0.85, ctx.currentTime);
+  presencePeak.gain.setValueAtTime(2.5, ctx.currentTime);
 
   const silkShelf = ctx.createBiquadFilter();
   silkShelf.type = 'highshelf';
-  silkShelf.frequency.setValueAtTime(5800, ctx.currentTime);
-  silkShelf.gain.setValueAtTime(-3.5, ctx.currentTime);
+  silkShelf.frequency.setValueAtTime(7400, ctx.currentTime);
+  silkShelf.gain.setValueAtTime(-1.5, ctx.currentTime);
 
   const compressor = ctx.createDynamicsCompressor();
-  compressor.threshold.setValueAtTime(-12, ctx.currentTime);
-  compressor.knee.setValueAtTime(14, ctx.currentTime);
-  compressor.ratio.setValueAtTime(3.5, ctx.currentTime);
-  compressor.attack.setValueAtTime(0.003, ctx.currentTime);
-  compressor.release.setValueAtTime(0.09, ctx.currentTime);
+  compressor.threshold.setValueAtTime(-4, ctx.currentTime);
+  compressor.knee.setValueAtTime(8, ctx.currentTime);
+  compressor.ratio.setValueAtTime(6, ctx.currentTime);
+  compressor.attack.setValueAtTime(0.002, ctx.currentTime);
+  compressor.release.setValueAtTime(0.075, ctx.currentTime);
 
   // Dry direct acoustic path
   out.connect(rumbleCut);
-  rumbleCut.connect(silkShelf);
+  rumbleCut.connect(presencePeak);
+  presencePeak.connect(silkShelf);
   silkShelf.connect(compressor);
 
-  // Parallel warm studio tabletop early-reflection send (~15% wet)
+  // Parallel warm studio tabletop early-reflection send (~16% wet)
   try {
     if (typeof ctx.createConvolver === 'function') {
       const convolver = ctx.createConvolver();
       convolver.buffer = buildStudioRoomImpulse(ctx);
       const wetGain = ctx.createGain();
-      wetGain.gain.setValueAtTime(0.16, ctx.currentTime);
+      wetGain.gain.setValueAtTime(0.18, ctx.currentTime);
       silkShelf.connect(convolver);
       convolver.connect(wetGain);
       wetGain.connect(compressor);
@@ -456,39 +464,39 @@ export function playToggleClick(muted: boolean, accent = false): void {
   const { ctx, out, pinkNoise, whiteNoise } = eng;
   const now = ctx.currentTime;
 
-  // 1. Crisp dry machined detent transient (5–7ms, zero melodic beep)
-  triggerNoiseBurst(ctx, out, pinkNoise, {
+  // 1. Crisp dry machined detent transient (projects cleanly on tiny mobile speakers, zero beep)
+  triggerNoiseBurst(ctx, out, whiteNoise, {
     start: now,
-    dur: accent ? 0.011 : 0.008,
+    dur: accent ? 0.013 : 0.01,
     attack: 0.0008,
-    peak: accent ? 0.24 : 0.17,
+    peak: accent ? 0.72 : 0.56,
     filterType: 'bandpass',
-    freqStart: jitter(accent ? 3100 : 2650, 0.05),
-    freqEnd: jitter(accent ? 1900 : 1650, 0.05),
-    q: 2.8,
+    freqStart: jitter(accent ? 2850 : 2450, 0.05),
+    freqEnd: jitter(accent ? 1650 : 1450, 0.05),
+    q: 1.65,
   });
 
-  // 2. Subtle damped anodized-body knock for physical fingertip weight
+  // 2. Warm damped anodized-body knock tuned into phone-speaker range (580–280Hz)
   triggerBodyKnock(ctx, out, {
     start: now,
-    dur: accent ? 0.018 : 0.013,
-    freqStart: jitter(accent ? 380 : 310, 0.04),
-    freqEnd: jitter(accent ? 170 : 145, 0.04),
-    peak: accent ? 0.13 : 0.09,
+    dur: accent ? 0.022 : 0.016,
+    freqStart: jitter(accent ? 640 : 540, 0.04),
+    freqEnd: jitter(accent ? 290 : 250, 0.04),
+    peak: accent ? 0.42 : 0.32,
     attack: 0.001,
   });
 
-  // 3. For card/finish switches, add a whisper-soft matte cardstock slide brush
+  // 3. For card/finish switches, add a tactile matte cardstock slide brush
   if (accent) {
-    triggerNoiseBurst(ctx, out, whiteNoise, {
-      start: now + 0.006,
-      dur: 0.028,
+    triggerNoiseBurst(ctx, out, pinkNoise, {
+      start: now + 0.007,
+      dur: 0.036,
       attack: 0.005,
-      peak: 0.065,
+      peak: 0.34,
       filterType: 'bandpass',
-      freqStart: jitter(1750, 0.06),
+      freqStart: jitter(1850, 0.06),
       freqEnd: jitter(1250, 0.06),
-      q: 1.2,
+      q: 1.0,
     });
   }
 }
@@ -501,112 +509,112 @@ export function playStickerPop(muted: boolean): void {
   if (muted) return;
   const eng = getEngine();
   if (!eng) return;
-  const { ctx, out, pinkNoise } = eng;
+  const { ctx, out, whiteNoise } = eng;
   const now = ctx.currentTime;
 
-  // 1. Matte vinyl adhesive micro-crispness
-  triggerNoiseBurst(ctx, out, pinkNoise, {
+  // 1. Matte vinyl adhesive crispness
+  triggerNoiseBurst(ctx, out, whiteNoise, {
     start: now,
-    dur: 0.018,
-    attack: 0.0015,
-    peak: 0.15,
+    dur: 0.02,
+    attack: 0.0012,
+    peak: 0.44,
     filterType: 'bandpass',
-    freqStart: jitter(3400, 0.06),
-    freqEnd: jitter(2100, 0.06),
-    q: 1.6,
+    freqStart: jitter(3200, 0.06),
+    freqEnd: jitter(1850, 0.06),
+    q: 1.25,
   });
 
-  // 2. Soft fingertip cardstock pat (warm, physical, muted)
+  // 2. Warm fingertip cardstock pat (audible on phone speakers while staying physical)
   triggerBodyKnock(ctx, out, {
     start: now + 0.003,
-    dur: 0.036,
-    freqStart: jitter(210, 0.05),
-    freqEnd: jitter(105, 0.05),
-    peak: 0.19,
-    attack: 0.0025,
+    dur: 0.038,
+    freqStart: jitter(340, 0.05),
+    freqEnd: jitter(165, 0.05),
+    peak: 0.48,
+    attack: 0.002,
   });
 
-  // 3. Tiny gentle adhesive settle lift (whisper-quiet confirmation)
+  // 3. Gentle papery adhesive settle lift
   triggerBodyKnock(ctx, out, {
-    start: now + 0.012,
-    dur: 0.024,
-    freqStart: jitter(480, 0.04),
-    freqEnd: jitter(610, 0.04),
-    peak: 0.055,
-    attack: 0.004,
+    start: now + 0.011,
+    dur: 0.026,
+    freqStart: jitter(720, 0.04),
+    freqEnd: jitter(920, 0.04),
+    peak: 0.22,
+    attack: 0.003,
   });
 }
 
 /**
  * Vintage mechanical self-timer escapement / warm wooden studio metronome tick.
- * Calm, natural, and clearly audible across a room without shrill microwave beeps.
- * On the final second (`isUrgent`), adds a subtle brass shutter-ready catch click.
+ * Calm, natural, and clearly audible across a room on phone speakers without shrill beeps.
+ * On the final second (`isUrgent`), adds a crisp brass shutter-ready catch click.
  */
 export function playCountdownTick(muted: boolean, isUrgent = false): void {
   if (muted) return;
   const eng = getEngine();
   if (!eng) return;
-  const { ctx, out, pinkNoise } = eng;
+  const { ctx, out, whiteNoise } = eng;
   const now = ctx.currentTime;
 
-  // 1. Dry mechanical pin-click attack
-  triggerNoiseBurst(ctx, out, pinkNoise, {
+  // 1. Dry mechanical pin-click strike
+  triggerNoiseBurst(ctx, out, whiteNoise, {
     start: now,
-    dur: 0.009,
+    dur: 0.012,
     attack: 0.0008,
-    peak: isUrgent ? 0.28 : 0.22,
+    peak: isUrgent ? 0.72 : 0.56,
     filterType: 'bandpass',
-    freqStart: jitter(isUrgent ? 3500 : 3000, 0.03),
-    q: 2.6,
+    freqStart: jitter(isUrgent ? 3100 : 2700, 0.03),
+    q: 1.7,
   });
 
-  // 2. Warm wooden/brass modal resonance (2 tightly damped partials, zero beep tail)
-  const fundamental = jitter(isUrgent ? 1120 : 880, 0.018);
+  // 2. Warm wooden/brass modal resonance (2 tightly damped partials, zero lingering beep)
+  const fundamental = jitter(isUrgent ? 1160 : 920, 0.018);
   triggerBodyKnock(ctx, out, {
     start: now,
-    dur: 0.032,
+    dur: 0.042,
     freqStart: fundamental,
     freqEnd: fundamental * 0.94,
-    peak: isUrgent ? 0.22 : 0.17,
+    peak: isUrgent ? 0.74 : 0.6,
     attack: 0.001,
   });
   triggerBodyKnock(ctx, out, {
     start: now,
-    dur: 0.014,
-    freqStart: fundamental * 2.42,
-    freqEnd: fundamental * 2.28,
-    peak: isUrgent ? 0.08 : 0.055,
+    dur: 0.02,
+    freqStart: fundamental * 2.38,
+    freqEnd: fundamental * 2.24,
+    peak: isUrgent ? 0.32 : 0.24,
     attack: 0.0008,
   });
 
-  // 3. Low damped wooden body thump
+  // 3. Warm wooden body thump (tuned cleanly for mobile + desktop)
   triggerBodyKnock(ctx, out, {
     start: now,
-    dur: 0.022,
-    freqStart: isUrgent ? 290 : 240,
-    freqEnd: 135,
-    peak: isUrgent ? 0.16 : 0.12,
+    dur: 0.028,
+    freqStart: isUrgent ? 440 : 380,
+    freqEnd: 205,
+    peak: isUrgent ? 0.44 : 0.34,
     attack: 0.0012,
   });
 
   // 4. Final-second mechanical pre-release double-tick ("tock-tick" shutter cock)
   if (isUrgent) {
     const catchAt = now + 0.068;
-    triggerNoiseBurst(ctx, out, pinkNoise, {
+    triggerNoiseBurst(ctx, out, whiteNoise, {
       start: catchAt,
-      dur: 0.008,
+      dur: 0.01,
       attack: 0.0008,
-      peak: 0.18,
+      peak: 0.52,
       filterType: 'bandpass',
-      freqStart: jitter(4100, 0.04),
-      q: 3.1,
+      freqStart: jitter(3600, 0.04),
+      q: 2.1,
     });
     triggerBodyKnock(ctx, out, {
       start: catchAt,
-      dur: 0.016,
+      dur: 0.022,
       freqStart: jitter(1480, 0.02),
       freqEnd: 1320,
-      peak: 0.09,
+      peak: 0.34,
       attack: 0.001,
     });
   }
@@ -631,7 +639,7 @@ export function playShutterClick(muted: boolean): void {
   }
 
   const gain = ctx.createGain();
-  gain.gain.setValueAtTime(jitter(0.88, 0.03), now);
+  gain.gain.setValueAtTime(jitter(0.84, 0.03), now);
 
   src.connect(gain);
   gain.connect(out);
@@ -672,7 +680,7 @@ function schedulePaperFeedPulse(
     jitter(paperCenterHz * 0.92, 0.04),
     start + dur,
   );
-  paperFilter.Q.setValueAtTime(1.15, start);
+  paperFilter.Q.setValueAtTime(0.88, start);
 
   // Separate roller-modulation stage BEFORE envelope gain so fade-out hits true zero
   const modGain = ctx.createGain();
@@ -739,11 +747,11 @@ function schedulePaperFeedPulse(
 
   const motorLp = ctx.createBiquadFilter();
   motorLp.type = 'lowpass';
-  motorLp.frequency.setValueAtTime(Math.max(380, motorHz * 2.4), start);
-  motorLp.Q.setValueAtTime(0.8, start);
+  motorLp.frequency.setValueAtTime(Math.max(680, motorHz * 3.4), start);
+  motorLp.Q.setValueAtTime(0.85, start);
 
   const harmGain = ctx.createGain();
-  harmGain.gain.setValueAtTime(0.28, start);
+  harmGain.gain.setValueAtTime(0.42, start);
 
   const motorGain = ctx.createGain();
   motorGain.gain.setValueAtTime(0.0001, start);
@@ -762,15 +770,15 @@ function schedulePaperFeedPulse(
   fundOsc.stop(start + dur + 0.02);
   harmOsc.stop(start + dur + 0.02);
 
-  // 4. Tiny mechanical roller engagement & stop ticks at pulse boundaries
-  triggerNoiseBurst(ctx, dest, pinkNoise, {
+  // 4. Crisp mechanical roller engagement tick at pulse start
+  triggerNoiseBurst(ctx, dest, eng.whiteNoise, {
     start,
-    dur: 0.009,
+    dur: 0.011,
     attack: 0.001,
-    peak: 0.085,
+    peak: 0.28,
     filterType: 'bandpass',
-    freqStart: 2200,
-    q: 2.2,
+    freqStart: 2300,
+    q: 1.8,
   });
 }
 
@@ -790,55 +798,55 @@ function schedulePaperRelease(
     // Crisp steel blade slicing heavy matte stock ("shhk-tk")
     triggerNoiseBurst(ctx, dest, whiteNoise, {
       start: cutTime,
-      dur: 0.048,
-      attack: 0.003,
-      peak: 0.3,
+      dur: 0.052,
+      attack: 0.0025,
+      peak: 0.72,
       filterType: 'bandpass',
-      freqStart: 3600,
-      freqEnd: 1700,
-      q: 1.2,
+      freqStart: 3400,
+      freqEnd: 1650,
+      q: 1.05,
     });
-    // Damped blade-stop body thud
+    // Damped blade-stop body thud (tuned cleanly for phone speakers)
     triggerBodyKnock(ctx, dest, {
       start: cutTime + 0.024,
-      dur: 0.032,
-      freqStart: 215,
-      freqEnd: 88,
-      peak: 0.22,
+      dur: 0.036,
+      freqStart: 320,
+      freqEnd: 140,
+      peak: 0.52,
       attack: 0.0015,
     });
-    // Subtle cardstock flutter landing in tray
+    // Cardstock flutter landing in pickup tray
     triggerNoiseBurst(ctx, dest, pinkNoise, {
       start: cutTime + 0.068,
-      dur: 0.042,
-      attack: 0.008,
-      peak: 0.11,
+      dur: 0.048,
+      attack: 0.007,
+      peak: 0.36,
       filterType: 'bandpass',
-      freqStart: 1350,
-      freqEnd: 880,
-      q: 1.1,
+      freqStart: 1550,
+      freqEnd: 940,
+      q: 0.95,
     });
     return;
   }
 
   if (style === 'polaroid-flap') {
     // Iconic instant-camera spring roller release & glossy film-shield flick
-    triggerNoiseBurst(ctx, dest, pinkNoise, {
+    triggerNoiseBurst(ctx, dest, whiteNoise, {
       start: cutTime,
-      dur: 0.026,
-      attack: 0.0015,
-      peak: 0.26,
+      dur: 0.028,
+      attack: 0.0012,
+      peak: 0.66,
       filterType: 'bandpass',
       freqStart: 2950,
       freqEnd: 1450,
-      q: 1.8,
+      q: 1.45,
     });
     triggerBodyKnock(ctx, dest, {
       start: cutTime + 0.004,
-      dur: 0.028,
-      freqStart: 310,
-      freqEnd: 120,
-      peak: 0.18,
+      dur: 0.032,
+      freqStart: 420,
+      freqEnd: 175,
+      peak: 0.44,
       attack: 0.0015,
     });
     return;
@@ -847,20 +855,20 @@ function schedulePaperRelease(
   // Soft studio contact-sheet / dye-sub roller release settle
   triggerNoiseBurst(ctx, dest, pinkNoise, {
     start: cutTime,
-    dur: 0.055,
-    attack: 0.008,
-    peak: 0.15,
+    dur: 0.058,
+    attack: 0.007,
+    peak: 0.44,
     filterType: 'bandpass',
-    freqStart: 1550,
-    freqEnd: 920,
-    q: 1.0,
+    freqStart: 1750,
+    freqEnd: 980,
+    q: 0.95,
   });
   triggerBodyKnock(ctx, dest, {
     start: cutTime + 0.012,
-    dur: 0.026,
-    freqStart: 175,
-    freqEnd: 90,
-    peak: 0.13,
+    dur: 0.03,
+    freqStart: 290,
+    freqEnd: 135,
+    peak: 0.36,
     attack: 0.002,
   });
 }
@@ -904,10 +912,10 @@ export function playDispenserFeed(
     schedulePaperFeedPulse(eng, bus, {
       start: baseNow + 0.03,
       dur: 0.84,
-      motorHz: 265,
-      paperCenterHz: 1850,
-      paperPeak: 0.24,
-      motorPeak: 0.085,
+      motorHz: 280,
+      paperCenterHz: 1950,
+      paperPeak: 0.62,
+      motorPeak: 0.24,
       flutterHz: 29,
     });
     schedulePaperRelease(eng, bus, baseNow + 0.88, 'polaroid-flap');
@@ -916,18 +924,18 @@ export function playDispenserFeed(
 
   if (layoutId === 'strip-3') {
     const pulses = [
-      { offset: 0.04, dur: 0.36, motorHz: 192 },
-      { offset: 0.52, dur: 0.38, motorHz: 198 },
-      { offset: 1.02, dur: 0.38, motorHz: 188 },
+      { offset: 0.04, dur: 0.36, motorHz: 215 },
+      { offset: 0.52, dur: 0.38, motorHz: 222 },
+      { offset: 1.02, dur: 0.38, motorHz: 210 },
     ];
     for (const p of pulses) {
       schedulePaperFeedPulse(eng, bus, {
         start: baseNow + p.offset,
         dur: p.dur,
         motorHz: p.motorHz,
-        paperCenterHz: 1450,
-        paperPeak: 0.25,
-        motorPeak: 0.072,
+        paperCenterHz: 1620,
+        paperPeak: 0.64,
+        motorPeak: 0.22,
         flutterHz: 22,
       });
     }
@@ -939,19 +947,19 @@ export function playDispenserFeed(
     schedulePaperFeedPulse(eng, bus, {
       start: baseNow + 0.05,
       dur: 0.72,
-      motorHz: 142,
-      paperCenterHz: 1120,
-      paperPeak: 0.26,
-      motorPeak: 0.082,
+      motorHz: 172,
+      paperCenterHz: 1320,
+      paperPeak: 0.66,
+      motorPeak: 0.24,
       flutterHz: 16,
     });
     schedulePaperFeedPulse(eng, bus, {
       start: baseNow + 0.92,
       dur: 0.78,
-      motorHz: 138,
-      paperCenterHz: 1080,
-      paperPeak: 0.26,
-      motorPeak: 0.082,
+      motorHz: 166,
+      paperCenterHz: 1280,
+      paperPeak: 0.66,
+      motorPeak: 0.24,
       flutterHz: 16,
     });
     schedulePaperRelease(eng, bus, baseNow + 1.74, 'sheet-glide');
@@ -962,19 +970,19 @@ export function playDispenserFeed(
     schedulePaperFeedPulse(eng, bus, {
       start: baseNow + 0.05,
       dur: 0.52,
-      motorHz: 210,
-      paperCenterHz: 1520,
-      paperPeak: 0.22,
-      motorPeak: 0.064,
+      motorHz: 230,
+      paperCenterHz: 1680,
+      paperPeak: 0.58,
+      motorPeak: 0.2,
       flutterHz: 24,
     });
     schedulePaperFeedPulse(eng, bus, {
       start: baseNow + 0.76,
       dur: 0.74,
-      motorHz: 218,
-      paperCenterHz: 1580,
-      paperPeak: 0.24,
-      motorPeak: 0.068,
+      motorHz: 238,
+      paperCenterHz: 1740,
+      paperPeak: 0.62,
+      motorPeak: 0.21,
       flutterHz: 24,
     });
     schedulePaperRelease(eng, bus, baseNow + 1.54, 'sheet-glide');
@@ -983,19 +991,19 @@ export function playDispenserFeed(
 
   // Default: Classic 4-Cut Kiosk Thermal Strip (4 smooth cardstock stepper feeds + steel guillotine cut)
   const pulses = [
-    { offset: 0.04, dur: 0.34, motorHz: 178 },
-    { offset: 0.48, dur: 0.34, motorHz: 184 },
-    { offset: 0.94, dur: 0.36, motorHz: 176 },
-    { offset: 1.42, dur: 0.36, motorHz: 181 },
+    { offset: 0.04, dur: 0.34, motorHz: 204 },
+    { offset: 0.48, dur: 0.34, motorHz: 210 },
+    { offset: 0.94, dur: 0.36, motorHz: 200 },
+    { offset: 1.42, dur: 0.36, motorHz: 206 },
   ];
   for (const p of pulses) {
     schedulePaperFeedPulse(eng, bus, {
       start: baseNow + p.offset,
       dur: p.dur,
       motorHz: p.motorHz,
-      paperCenterHz: 1380,
-      paperPeak: 0.25,
-      motorPeak: 0.072,
+      paperCenterHz: 1580,
+      paperPeak: 0.64,
+      motorPeak: 0.22,
       flutterHz: 20,
     });
   }

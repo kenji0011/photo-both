@@ -291,6 +291,7 @@ export function PrintDispenser({
   const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const printTrayRef = useRef<HTMLDivElement | null>(null);
   const cardSurfaceRef = useRef<HTMLDivElement | null>(null);
+  const dispenseAnimRef = useRef<HTMLDivElement | null>(null);
   const decodedRef = useRef<DecodedPreviewStore | null>(null);
 
   const traySize = useMeasuredSize(printTrayRef, { width: 320, height: 320 });
@@ -399,6 +400,15 @@ export function PrintDispenser({
     setPan({ x: 0, y: 0 });
     playDispenserFeed(mutedRef.current, layoutId);
 
+    // Restart CSS keyframe in-place on replay without unmounting the preview <canvas>
+    // (unmounting wiped the rendered bitmap and flashed a blank white card!)
+    const animEl = dispenseAnimRef.current;
+    if (animEl && dispenseKey > 1) {
+      animEl.style.animation = 'none';
+      void animEl.offsetWidth;
+      animEl.style.animation = '';
+    }
+
     const timer = window.setTimeout(() => {
       setIsDispensing(false);
     }, dispenserSpec.durationMs);
@@ -407,6 +417,8 @@ export function PrintDispenser({
 
   const handleReplayDispense = () => {
     setSelectedStickerId(null);
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
     setDispenseKey((k) => k + 1);
   };
 
@@ -585,6 +597,7 @@ export function PrintDispenser({
       false,
     );
   }, [
+    dispenseKey,
     fontsLoadedTick,
     isReadyToRender,
     layout.slotCount,
@@ -2354,9 +2367,10 @@ export function PrintDispenser({
                   transition: isPanning || isDispensing ? 'none' : 'transform 160ms ease-out',
                 }}
               >
-                {/* Layout-Specific Mechanical Ejection Animation Wrapper — starts 100% tucked inside the upper printer body */}
+                {/* Layout-Specific Mechanical Ejection Animation Wrapper — kept mounted on replay so canvas never blanks */}
                 <div
-                  key={`${layoutId}-${dispenseKey}`}
+                  ref={dispenseAnimRef}
+                  key={layoutId}
                   className={`${dispenserSpec.animClass} relative flex flex-shrink-0 items-center justify-center`}
                   style={
                     {
