@@ -110,6 +110,70 @@ export function ThemePreviewThumb({
         </svg>
       )}
 
+      {motif === 'cafe' && (
+        <svg viewBox="0 0 36 48" className="h-full w-full">
+          <rect width="36" height="48" fill="#F7F3E7" />
+          {/* Serrated thermal receipt top/bottom teeth */}
+          <path d="M0 0 L3 2.2 L6 0 L9 2.2 L12 0 L15 2.2 L18 0 L21 2.2 L24 0 L27 2.2 L30 0 L33 2.2 L36 0 Z" fill="#253528" fillOpacity="0.18" />
+          <path d="M0 48 L3 45.8 L6 48 L9 45.8 L12 48 L15 45.8 L18 48 L21 45.8 L24 48 L27 45.8 L30 48 L33 45.8 L36 48 Z" fill="#253528" fillOpacity="0.18" />
+          <rect x="2.5" y="3" width="31" height="42" fill="none" stroke="#5C7F54" strokeWidth="0.6" strokeOpacity="0.55" />
+          <rect x="5.5" y="7" width="25" height="9.5" fill="#DCE3D5" stroke="rgba(37,53,40,0.25)" strokeWidth="0.6" />
+          <rect x="5.5" y="18.5" width="25" height="9.5" fill="#D2DCC9" stroke="rgba(37,53,40,0.25)" strokeWidth="0.6" />
+          <rect x="5.5" y="30" width="25" height="9.5" fill="#DCE3D5" stroke="rgba(37,53,40,0.25)" strokeWidth="0.6" />
+          {/* Overlapping matcha cup & espresso bean */}
+          <rect x="24" y="32" width="7" height="8" rx="1.4" fill="#6F9A61" stroke="#253528" strokeWidth="0.7" />
+          <rect x="23.2" y="31.5" width="8.6" height="1.8" rx="0.8" fill="#FAF9F6" stroke="#253528" strokeWidth="0.6" />
+          <circle cx="9" cy="8.5" r="2.6" fill="#C96A22" fillOpacity="0.85" />
+          <line x1="6" y1="42.5" x2="22" y2="42.5" stroke="#253528" strokeWidth="0.8" strokeDasharray="1.5 1.2" />
+        </svg>
+      )}
+
+      {motif === 'valentine' && (
+        <svg viewBox="0 0 36 48" className="h-full w-full">
+          <rect width="36" height="48" fill="#FAF0F1" />
+          {/* Par Avion crimson & navy air-mail stripe frame */}
+          <rect x="2" y="2" width="32" height="44" fill="none" stroke="#B8293D" strokeWidth="1.4" strokeDasharray="4 4" />
+          <rect x="2" y="2" width="32" height="44" fill="none" stroke="#2C446B" strokeWidth="1.4" strokeDasharray="4 4" strokeDashoffset="4" />
+          <rect x="5.5" y="7" width="25" height="9.5" fill="#EBD5D8" stroke="rgba(122,30,46,0.26)" strokeWidth="0.6" />
+          <rect x="5.5" y="18.5" width="25" height="9.5" fill="#E3C8CC" stroke="rgba(122,30,46,0.26)" strokeWidth="0.6" />
+          <rect x="5.5" y="30" width="25" height="9.5" fill="#EBD5D8" stroke="rgba(122,30,46,0.26)" strokeWidth="0.6" />
+          {/* Crimson wax seal + embossed mini heart */}
+          <circle cx="28" cy="37.5" r="4.2" fill="#B8293D" stroke="#7A1E2E" strokeWidth="0.6" />
+          <path d="M28 39.2 C26.2 38,26.2 36.2,27.3 36.2 C27.8 36.2,28 36.8,28 36.8 C28 36.8,28.2 36.2,28.7 36.2 C29.8 36.2,29.8 38,28 39.2 Z" fill="#FAF0F1" />
+          <circle cx="8" cy="8.5" r="2.2" fill="#E89AA8" />
+        </svg>
+      )}
+
+      {motif === 'y2k' && (
+        <svg viewBox="0 0 36 48" className="h-full w-full">
+          <rect width="36" height="48" fill="#E5EAF1" />
+          {/* Chrome cobalt corner viewfinder brackets */}
+          <path d="M2.5 8 V2.5 H8 M28 2.5 H33.5 V8 M2.5 40 V45.5 H8 M28 45.5 H33.5 V40" fill="none" stroke="#2A5BE0" strokeWidth="1.1" />
+          <rect x="5.5" y="7" width="25" height="9.5" fill="#C9D4E6" stroke="rgba(24,40,76,0.26)" strokeWidth="0.6" />
+          <rect x="5.5" y="18.5" width="25" height="9.5" fill="#BAC8DF" stroke="rgba(24,40,76,0.26)" strokeWidth="0.6" />
+          <rect x="5.5" y="30" width="25" height="9.5" fill="#C9D4E6" stroke="rgba(24,40,76,0.26)" strokeWidth="0.6" />
+          {/* Chrome 4-point starburst & metallic ring */}
+          <path d="M8.5 5.5 L9.5 8.5 L12.5 9.5 L9.5 10.5 L8.5 13.5 L7.5 10.5 L4.5 9.5 L7.5 8.5 Z" fill="#2A5BE0" />
+          <circle cx="28.5" cy="36.5" r="3.6" fill="none" stroke="#2A5BE0" strokeWidth="1.1" />
+          <circle cx="28.5" cy="36.5" r="1.1" fill="#18284C" />
+        </svg>
+      )}
+
+      {motif === 'press' && (
+        <svg viewBox="0 0 36 48" className="h-full w-full">
+          <rect width="36" height="48" fill="#ECE7DC" />
+          <rect x="2" y="2" width="32" height="44" fill="none" stroke="#1A1917" strokeWidth="1.1" />
+          <rect x="3.8" y="3.8" width="28.4" height="40.4" fill="none" stroke="#1A1917" strokeWidth="0.45" strokeOpacity="0.45" />
+          <rect x="6" y="8" width="24" height="9" fill="#D5CFC2" stroke="#1A1917" strokeWidth="0.6" />
+          <rect x="6" y="19" width="24" height="9" fill="#C9C2B3" stroke="#1A1917" strokeWidth="0.6" />
+          <rect x="6" y="30" width="24" height="9" fill="#D5CFC2" stroke="#1A1917" strokeWidth="0.6" />
+          {/* Vermilion EXTRA ink stamp & press crosshair */}
+          <rect x="20" y="34" width="12" height="5.5" rx="0.8" transform="rotate(-10 26 36.75)" fill="none" stroke="#C8321E" strokeWidth="0.9" />
+          <line x1="22" y1="36.75" x2="30" y2="36.75" transform="rotate(-10 26 36.75)" stroke="#C8321E" strokeWidth="0.9" />
+          <circle cx="8" cy="42.2" r="1.4" fill="none" stroke="#C8321E" strokeWidth="0.7" />
+        </svg>
+      )}
+
       {motif === 'summer' && (
         <svg viewBox="0 0 36 48" className="h-full w-full">
           <rect width="36" height="48" fill="#E2EFEA" />

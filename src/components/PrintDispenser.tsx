@@ -1643,10 +1643,10 @@ export function PrintDispenser({
   const renderPaperSwatches = () => (
     <div className="space-y-3">
       <div>
-        <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#57534C]">
-          Themes &amp; Seasons
+        <div className="mb-1.5 text-xs font-medium text-[#181715]">
+          Themes &amp; seasons
         </div>
-        <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-1.5">
           {SEASONAL_FINISH_ORDER.map((id) => {
             const preset = PAPER_FINISHES[id];
             const active = options.finish === id;

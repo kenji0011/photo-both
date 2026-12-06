@@ -1072,6 +1072,671 @@ function drawSeasonalForegroundDepth(
       }
       ctx.stroke();
     });
+  } else if (motif === 'cafe') {
+    ctx.shadowColor = 'rgba(37, 53, 40, 0.24)';
+
+    // Top-left roasted coffee bean & warm rising steam wisps
+    withSvgBox(ctx, width * 0.008, height * 0.022, width * 0.24, height * 0.13, 64, 64, () => {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(92, 127, 84, 0.78)';
+      ctx.lineWidth = 1.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(22, 18);
+      ctx.quadraticCurveTo(18, 11, 23, 5);
+      ctx.moveTo(33, 17);
+      ctx.quadraticCurveTo(30, 10, 35, 4);
+      ctx.stroke();
+
+      ctx.translate(28, 37);
+      ctx.rotate((-28 * Math.PI) / 180);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 11, 15, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#5B3824';
+      ctx.fill();
+      ctx.shadowColor = 'transparent';
+      ctx.strokeStyle = '#331D10';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      ctx.strokeStyle = '#F7F3E7';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(0, -13);
+      ctx.bezierCurveTo(3.5, -5, -3.5, 5, 0, 13);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(247, 243, 231, 0.3)';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(-5, -7);
+      ctx.quadraticCurveTo(-7, 0, -5, 7);
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    // Mid-left circular botanical rubber café stamp
+    withSvgBox(ctx, width * 0.004, height * 0.44, width * 0.26, height * 0.14, 72, 72, () => {
+      ctx.save();
+      ctx.shadowColor = 'rgba(37, 53, 40, 0.16)';
+      ctx.translate(32, 36);
+      ctx.rotate((-14 * Math.PI) / 180);
+
+      ctx.beginPath();
+      ctx.arc(0, 0, 23, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(247, 243, 231, 0.72)';
+      ctx.fill();
+      ctx.shadowColor = 'transparent';
+      ctx.strokeStyle = 'rgba(92, 127, 84, 0.68)';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      ctx.save();
+      ctx.setLineDash([3, 2.5]);
+      ctx.beginPath();
+      ctx.arc(0, 0, 18.5, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(92, 127, 84, 0.46)';
+      ctx.lineWidth = 0.9;
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.strokeStyle = 'rgba(37, 53, 40, 0.42)';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.moveTo(-17, -6);
+      ctx.lineTo(17, -6);
+      ctx.moveTo(-17, 6);
+      ctx.lineTo(17, 6);
+      ctx.stroke();
+
+      ctx.fillStyle = '#5C7F54';
+      ctx.beginPath();
+      ctx.arc(0, -11.5, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = 'rgba(37, 53, 40, 0.82)';
+      ctx.font = '700 6.6px "IBM Plex Mono", monospace';
+      ctx.fillText('BREWED', 0, 0.5);
+      ctx.fillStyle = 'rgba(92, 127, 84, 0.88)';
+      ctx.font = '600 5.2px "IBM Plex Mono", monospace';
+      ctx.fillText('NO. 04', 0, 12);
+      ctx.restore();
+    });
+
+    // Lower-right iced matcha takeaway cup
+    withSvgBox(
+      ctx,
+      width * (1 - 0.28 - 0.008),
+      height * (1 - 0.1 - 0.16),
+      width * 0.28,
+      height * 0.16,
+      74,
+      84,
+      () => {
+        ctx.save();
+        ctx.shadowColor = 'rgba(37, 53, 40, 0.28)';
+        ctx.translate(38, 44);
+        ctx.rotate((7 * Math.PI) / 180);
+        ctx.translate(-38, -44);
+
+        // Straw
+        ctx.strokeStyle = '#C96A22';
+        ctx.lineWidth = 3;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(44, 6);
+        ctx.lineTo(38, 30);
+        ctx.stroke();
+
+        // Cup silhouette
+        ctx.beginPath();
+        ctx.moveTo(20, 26);
+        ctx.lineTo(56, 26);
+        ctx.lineTo(50, 72);
+        ctx.quadraticCurveTo(49, 75, 45, 75);
+        ctx.lineTo(31, 75);
+        ctx.quadraticCurveTo(27, 75, 26, 72);
+        ctx.closePath();
+        ctx.fillStyle = '#F7F3E7';
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+        ctx.strokeStyle = '#253528';
+        ctx.lineWidth = 1.7;
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+
+        // Matcha liquid
+        ctx.beginPath();
+        ctx.moveTo(22.5, 40);
+        ctx.lineTo(53.5, 40);
+        ctx.lineTo(49.4, 71.5);
+        ctx.quadraticCurveTo(48.8, 73.5, 45.2, 73.5);
+        ctx.lineTo(30.8, 73.5);
+        ctx.quadraticCurveTo(27.2, 73.5, 26.6, 71.5);
+        ctx.closePath();
+        ctx.fillStyle = '#7FA36E';
+        ctx.fill();
+
+        // Oat-milk swirl layer
+        ctx.beginPath();
+        ctx.moveTo(21.5, 34);
+        ctx.lineTo(54.5, 34);
+        ctx.lineTo(53.6, 41);
+        ctx.quadraticCurveTo(44, 44, 38, 40);
+        ctx.quadraticCurveTo(30, 37, 22.4, 41);
+        ctx.closePath();
+        ctx.fillStyle = '#EAE0C8';
+        ctx.fill();
+
+        // Two translucent ice cubes
+        const drawIceCube = (x: number, y: number, w: number, h: number, deg: number) => {
+          ctx.save();
+          ctx.translate(x + w / 2, y + h / 2);
+          ctx.rotate((deg * Math.PI) / 180);
+          drawRoundedRectPath(ctx, -w / 2, -h / 2, w, h, 1.5);
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+          ctx.lineWidth = 0.9;
+          ctx.stroke();
+          ctx.restore();
+        };
+        drawIceCube(27, 43, 9, 8, -8);
+        drawIceCube(40, 45, 8, 8, 11);
+
+        // Domed lid
+        ctx.beginPath();
+        ctx.ellipse(38, 22, 17, 11, 0, Math.PI, 0, false);
+        ctx.fillStyle = 'rgba(247, 243, 231, 0.68)';
+        ctx.fill();
+        ctx.strokeStyle = '#253528';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        drawRoundedRectPath(ctx, 17, 22, 42, 5.5, 2.5);
+        ctx.fillStyle = '#F7F3E7';
+        ctx.fill();
+        ctx.strokeStyle = '#253528';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+
+        // Kraft paper sleeve
+        ctx.beginPath();
+        ctx.moveTo(23.2, 51);
+        ctx.lineTo(52.8, 51);
+        ctx.lineTo(51.2, 63);
+        ctx.lineTo(24.8, 63);
+        ctx.closePath();
+        ctx.fillStyle = '#D6B88D';
+        ctx.fill();
+        ctx.strokeStyle = '#253528';
+        ctx.lineWidth = 1.2;
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+
+        ctx.fillStyle = '#253528';
+        ctx.beginPath();
+        ctx.arc(38, 57, 2.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      },
+    );
+  } else if (motif === 'valentine') {
+    ctx.shadowColor = 'rgba(122, 30, 46, 0.28)';
+
+    // Top-left crimson silk ribbon bow
+    withSvgBox(ctx, width * 0.008, height * 0.016, width * 0.28, height * 0.14, 78, 60, () => {
+      ctx.save();
+      ctx.translate(36, 28);
+      ctx.rotate((-12 * Math.PI) / 180);
+      ctx.translate(-36, -28);
+
+      ctx.strokeStyle = '#B8293D';
+      ctx.lineWidth = 3.4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(34, 30);
+      ctx.bezierCurveTo(26, 38, 22, 46, 16, 54);
+      ctx.moveTo(38, 30);
+      ctx.bezierCurveTo(46, 39, 52, 46, 56, 54);
+      ctx.stroke();
+
+      ctx.fillStyle = '#C83448';
+      ctx.strokeStyle = '#7A1E2E';
+      ctx.lineWidth = 1.4;
+      ctx.lineJoin = 'round';
+
+      ctx.beginPath();
+      ctx.moveTo(34, 28);
+      ctx.bezierCurveTo(22, 14, 10, 20, 14, 31);
+      ctx.bezierCurveTo(17, 38, 27, 34, 34, 29);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(38, 28);
+      ctx.bezierCurveTo(50, 14, 62, 20, 58, 31);
+      ctx.bezierCurveTo(55, 38, 45, 34, 38, 29);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.shadowColor = 'transparent';
+      ctx.strokeStyle = 'rgba(250, 240, 241, 0.48)';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(28, 26);
+      ctx.bezierCurveTo(22, 21, 17, 24, 19, 29);
+      ctx.moveTo(44, 26);
+      ctx.bezierCurveTo(50, 21, 55, 24, 53, 29);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.ellipse(36, 29, 4.2, 3.6, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#9C1F31';
+      ctx.fill();
+      ctx.strokeStyle = '#7A1E2E';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    // Top-right vintage postmark & wavy air-mail cancellation lines
+    withSvgBox(
+      ctx,
+      width * (1 - 0.32 - 0.006),
+      height * 0.018,
+      width * 0.32,
+      height * 0.14,
+      92,
+      58,
+      () => {
+        ctx.save();
+        ctx.shadowColor = 'rgba(122, 30, 46, 0.16)';
+        ctx.translate(48, 28);
+        ctx.rotate((6 * Math.PI) / 180);
+        ctx.translate(-48, -28);
+
+        ctx.strokeStyle = 'rgba(122, 30, 46, 0.44)';
+        ctx.lineWidth = 1.2;
+        ctx.lineCap = 'round';
+        for (const y of [20, 27, 34]) {
+          ctx.beginPath();
+          ctx.moveTo(6, y);
+          ctx.quadraticCurveTo(16, y - 4, 26, y);
+          ctx.quadraticCurveTo(36, y + 4, 46, y);
+          ctx.stroke();
+        }
+
+        ctx.beginPath();
+        ctx.arc(64, 28, 17, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(250, 240, 241, 0.62)';
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+        ctx.strokeStyle = 'rgba(122, 30, 46, 0.58)';
+        ctx.lineWidth = 1.3;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(64, 28, 12.5, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(122, 30, 46, 0.4)';
+        ctx.lineWidth = 0.9;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(64, 33);
+        ctx.bezierCurveTo(64, 33, 58, 29.2, 58, 25.8);
+        ctx.bezierCurveTo(58, 23.8, 59.8, 22.6, 61.7, 23.3);
+        ctx.bezierCurveTo(62.8, 23.7, 63.5, 24.5, 64, 25.4);
+        ctx.bezierCurveTo(64.5, 24.5, 65.2, 23.7, 66.3, 23.3);
+        ctx.bezierCurveTo(68.2, 22.6, 70, 23.8, 70, 25.8);
+        ctx.bezierCurveTo(70, 29.2, 64, 33, 64, 33);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(184, 41, 61, 0.72)';
+        ctx.fill();
+        ctx.restore();
+      },
+    );
+
+    // Lower-right embossed crimson wax seal with ivory heart
+    withSvgBox(
+      ctx,
+      width * (1 - 0.28 - 0.008),
+      height * (1 - 0.095 - 0.16),
+      width * 0.28,
+      height * 0.16,
+      76,
+      76,
+      () => {
+        ctx.save();
+        ctx.shadowColor = 'rgba(90, 16, 28, 0.34)';
+        ctx.beginPath();
+        ctx.moveTo(40, 12);
+        ctx.bezierCurveTo(48, 11, 56, 15, 61, 22);
+        ctx.bezierCurveTo(66, 28, 67, 37, 64, 45);
+        ctx.bezierCurveTo(61, 54, 54, 61, 45, 63);
+        ctx.bezierCurveTo(36, 65, 26, 62, 20, 55);
+        ctx.bezierCurveTo(14, 48, 13, 38, 16, 29);
+        ctx.bezierCurveTo(19, 20, 29, 13, 40, 12);
+        ctx.closePath();
+        ctx.fillStyle = '#A62033';
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+        ctx.strokeStyle = '#7A1E2E';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(40, 38, 19.5, 0, Math.PI * 2);
+        ctx.fillStyle = '#B8293D';
+        ctx.fill();
+        ctx.strokeStyle = '#8C1B2B';
+        ctx.lineWidth = 1.3;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(
+          40,
+          38,
+          18,
+          Math.atan2(27 - 38, 25 - 40),
+          Math.atan2(21 - 38, 46 - 40),
+          false,
+        );
+        ctx.strokeStyle = 'rgba(255, 224, 228, 0.45)';
+        ctx.lineWidth = 1.4;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(40, 46.5);
+        ctx.bezierCurveTo(40, 46.5, 30, 40.5, 30, 34.5);
+        ctx.bezierCurveTo(30, 31, 33, 29, 36.2, 30.2);
+        ctx.bezierCurveTo(38, 30.9, 39.2, 32.3, 40, 33.8);
+        ctx.bezierCurveTo(40.8, 32.3, 42, 30.9, 43.8, 30.2);
+        ctx.bezierCurveTo(47, 29, 50, 31, 50, 34.5);
+        ctx.bezierCurveTo(50, 40.5, 40, 46.5, 40, 46.5);
+        ctx.closePath();
+        ctx.fillStyle = '#FAF0F1';
+        ctx.fill();
+        ctx.strokeStyle = '#8C1B2B';
+        ctx.lineWidth = 0.9;
+        ctx.stroke();
+        ctx.restore();
+      },
+    );
+  } else if (motif === 'y2k') {
+    ctx.shadowColor = 'rgba(24, 40, 76, 0.28)';
+
+    const traceY2kStar = () => {
+      ctx.beginPath();
+      ctx.moveTo(0, -22);
+      ctx.quadraticCurveTo(2.6, -3.6, 19, 0);
+      ctx.quadraticCurveTo(2.6, 3.6, 0, 22);
+      ctx.quadraticCurveTo(-2.6, 3.6, -19, 0);
+      ctx.quadraticCurveTo(-2.6, -3.6, 0, -22);
+      ctx.closePath();
+    };
+
+    // Top-left liquid chrome Y2K 4-point starburst cluster
+    withSvgBox(ctx, width * 0.008, height * 0.02, width * 0.3, height * 0.16, 80, 76, () => {
+      ctx.save();
+      ctx.translate(28, 30);
+      traceY2kStar();
+      ctx.fillStyle = '#F6F9FF';
+      ctx.fill();
+      ctx.shadowColor = 'transparent';
+      ctx.strokeStyle = '#2A5BE0';
+      ctx.lineWidth = 1.5;
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(42, 91, 224, 0.34)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, -14);
+      ctx.lineTo(0, 14);
+      ctx.moveTo(-12, 0);
+      ctx.lineTo(12, 0);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(56, 20);
+      ctx.scale(0.5, 0.5);
+      traceY2kStar();
+      ctx.fillStyle = '#2A5BE0';
+      ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(18, 56);
+      ctx.scale(0.42, 0.42);
+      traceY2kStar();
+      ctx.fillStyle = '#DCE5F5';
+      ctx.fill();
+      ctx.shadowColor = 'transparent';
+      ctx.strokeStyle = '#18284C';
+      ctx.lineWidth = 2.4;
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    // Mid-left orbital chrome ring & pearl
+    withSvgBox(ctx, width * 0.004, height * 0.44, width * 0.24, height * 0.12, 68, 52, () => {
+      ctx.save();
+      ctx.shadowColor = 'rgba(24, 40, 76, 0.22)';
+      ctx.translate(32, 26);
+      ctx.rotate((-22 * Math.PI) / 180);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 21, 7.5, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = '#2A5BE0';
+      ctx.lineWidth = 1.7;
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(46, 19, 4.2, 0, Math.PI * 2);
+      ctx.fillStyle = '#F6F9FF';
+      ctx.fill();
+      ctx.shadowColor = 'transparent';
+      ctx.strokeStyle = '#18284C';
+      ctx.lineWidth = 1.3;
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(16, 14);
+      ctx.scale(0.28, 0.28);
+      traceY2kStar();
+      ctx.fillStyle = '#2A5BE0';
+      ctx.fill();
+      ctx.restore();
+    });
+
+    // Lower-right mini iridescent CD-R disc & cobalt glint
+    withSvgBox(
+      ctx,
+      width * (1 - 0.28 - 0.008),
+      height * (1 - 0.095 - 0.16),
+      width * 0.28,
+      height * 0.16,
+      76,
+      76,
+      () => {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(40, 38, 23, 0, Math.PI * 2);
+        ctx.fillStyle = '#E6EEF9';
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+        ctx.strokeStyle = '#18284C';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Holographic pastel reflection wedges
+        const drawWedge = (
+          ax: number,
+          ay: number,
+          bx: number,
+          by: number,
+          fill: string,
+        ) => {
+          ctx.beginPath();
+          ctx.moveTo(40, 38);
+          ctx.arc(
+            40,
+            38,
+            22.5,
+            Math.atan2(ay - 38, ax - 40),
+            Math.atan2(by - 38, bx - 40),
+            false,
+          );
+          ctx.closePath();
+          ctx.fillStyle = fill;
+          ctx.fill();
+        };
+        drawWedge(54, 20, 62, 35, 'rgba(116, 186, 255, 0.48)');
+        drawWedge(26, 56, 18, 41, 'rgba(174, 148, 255, 0.4)');
+        drawWedge(24, 22, 36, 16, 'rgba(255, 255, 255, 0.68)');
+
+        ctx.beginPath();
+        ctx.arc(40, 38, 8.2, 0, Math.PI * 2);
+        ctx.fillStyle = '#CBD6E8';
+        ctx.fill();
+        ctx.strokeStyle = '#18284C';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(40, 38, 3.8, 0, Math.PI * 2);
+        ctx.fillStyle = '#E5EAF1';
+        ctx.fill();
+        ctx.strokeStyle = '#18284C';
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+
+        ctx.translate(57, 20);
+        ctx.scale(0.36, 0.36);
+        traceY2kStar();
+        ctx.fillStyle = '#2A5BE0';
+        ctx.fill();
+        ctx.restore();
+      },
+    );
+  } else if (motif === 'press') {
+    ctx.shadowColor = 'rgba(26, 25, 23, 0.22)';
+
+    // Top-left printmaker's corner crop & CMYK calibration swatches
+    withSvgBox(ctx, width * 0.006, height * 0.022, width * 0.22, height * 0.12, 60, 60, () => {
+      ctx.save();
+      ctx.strokeStyle = '#1A1917';
+      ctx.lineWidth = 2.4;
+      ctx.lineCap = 'square';
+      ctx.beginPath();
+      ctx.moveTo(10, 32);
+      ctx.lineTo(10, 10);
+      ctx.lineTo(32, 10);
+      ctx.stroke();
+
+      ctx.shadowColor = 'transparent';
+      ctx.fillStyle = '#1A1917';
+      ctx.fillRect(14, 14, 6.5, 6.5);
+      ctx.fillStyle = '#C8321E';
+      ctx.fillRect(22.5, 14, 6.5, 6.5);
+      ctx.fillStyle = '#D4A13B';
+      ctx.fillRect(14, 22.5, 6.5, 6.5);
+      ctx.fillStyle = '#ECE7DC';
+      ctx.fillRect(22.5, 22.5, 6.5, 6.5);
+      ctx.strokeStyle = '#1A1917';
+      ctx.lineWidth = 1.1;
+      ctx.strokeRect(22.5, 22.5, 6.5, 6.5);
+      ctx.restore();
+    });
+
+    // Lower-left halftone ink dots & editorial press bar
+    withSvgBox(
+      ctx,
+      width * 0.006,
+      height * (1 - 0.13 - 0.12),
+      width * 0.24,
+      height * 0.12,
+      68,
+      56,
+      () => {
+        ctx.save();
+        ctx.shadowColor = 'rgba(26, 25, 23, 0.2)';
+        const dots: [number, number, number, string][] = [
+          [14, 40, 3.4, '#1A1917'],
+          [24, 40, 2.8, '#1A1917'],
+          [34, 40, 2.1, '#C8321E'],
+          [14, 30, 2.8, '#1A1917'],
+          [24, 30, 2.1, '#C8321E'],
+          [14, 20, 2.0, '#1A1917'],
+        ];
+        for (const [dx, dy, r, color] of dots) {
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.arc(dx, dy, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = '#1A1917';
+        ctx.fillRect(10, 47, 32, 2.4);
+        ctx.restore();
+      },
+    );
+
+    // Lower-right tilted vermilion rubber press stamp
+    withSvgBox(
+      ctx,
+      width * (1 - 0.32 - 0.008),
+      height * (1 - 0.095 - 0.15),
+      width * 0.32,
+      height * 0.15,
+      94,
+      56,
+      () => {
+        ctx.save();
+        ctx.shadowColor = 'rgba(26, 25, 23, 0.24)';
+        ctx.translate(47, 28);
+        ctx.rotate((-9 * Math.PI) / 180);
+        ctx.translate(-47, -28);
+
+        drawRoundedRectPath(ctx, 10, 11, 74, 34, 3);
+        ctx.fillStyle = 'rgba(236, 231, 220, 0.9)';
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+        ctx.strokeStyle = '#C8321E';
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+
+        drawRoundedRectPath(ctx, 14, 15, 66, 26, 1.5);
+        ctx.strokeStyle = '#C8321E';
+        ctx.lineWidth = 0.9;
+        ctx.stroke();
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#C8321E';
+        ctx.font = '700 12.5px "IBM Plex Mono", monospace';
+        const extraLetters = ['E', 'X', 'T', 'R', 'A'];
+        const extraStep = 9.4;
+        const extraStart = 47 - ((extraLetters.length - 1) * extraStep) / 2;
+        extraLetters.forEach((ch, idx) => {
+          ctx.fillText(ch, extraStart + idx * extraStep, 26);
+        });
+
+        ctx.fillStyle = '#1A1917';
+        ctx.font = '600 5.2px "IBM Plex Mono", monospace';
+        ctx.fillText('PRESS EDITION', 47, 36.2);
+        ctx.restore();
+      },
+    );
   }
 
   ctx.restore();

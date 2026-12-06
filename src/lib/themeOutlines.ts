@@ -600,6 +600,196 @@ export function drawThemeOutlineOnCanvas(
       ctx.arc(dx, dy, dotR, 0, Math.PI * 2);
       ctx.fill();
     }
+  } else if (motif === 'cafe') {
+    // Thermal café receipt: serrated top/bottom tear edge + olive outer frame + masthead + dashed tear rules
+    const toothW = Math.max(12, Math.round(m.baseMargin * 0.36));
+    const toothH = Math.max(5, Math.round(m.baseMargin * 0.16));
+    ctx.fillStyle = 'rgba(37, 53, 40, 0.12)';
+    // Top serrated edge shadow notches
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    for (let x = 0; x <= width + toothW; x += toothW) {
+      ctx.lineTo(x + toothW * 0.5, toothH);
+      ctx.lineTo(x + toothW, 0);
+    }
+    ctx.closePath();
+    ctx.fill();
+
+    // Bottom serrated edge shadow notches
+    ctx.beginPath();
+    ctx.moveTo(0, height);
+    for (let x = 0; x <= width + toothW; x += toothW) {
+      ctx.lineTo(x + toothW * 0.5, height - toothH);
+      ctx.lineTo(x + toothW, height);
+    }
+    ctx.closePath();
+    ctx.fill();
+
+    // Clean olive outer hairline + dashed horizontal receipt tear lines
+    ctx.strokeStyle = 'rgba(92, 127, 84, 0.44)';
+    ctx.lineWidth = m.thinStrokeW;
+    ctx.strokeRect(ox, ox, ow, oh);
+
+    const tearTopY = Math.round(m.baseMargin * 0.86);
+    ctx.save();
+    ctx.strokeStyle = 'rgba(37, 53, 40, 0.36)';
+    ctx.lineWidth = m.thinStrokeW;
+    const dash = Math.max(4, Math.round(m.baseMargin * 0.15));
+    ctx.setLineDash([dash, dash * 0.85]);
+    ctx.beginPath();
+    ctx.moveTo(ix, tearTopY);
+    ctx.lineTo(width - ix, tearTopY);
+    ctx.moveTo(ix, height - ix);
+    ctx.lineTo(width - ix, height - ix);
+    ctx.stroke();
+    ctx.restore();
+
+    // Tiny café receipt header code tucked cleanly between outer rule and dashed tear line
+    const topY = Math.round(ox + (tearTopY - ox) * 0.52);
+    const fontSize = Math.max(8.5, Math.round(m.baseMargin * 0.22));
+    ctx.fillStyle = 'rgba(37, 53, 40, 0.78)';
+    ctx.font = `600 ${fontSize}px "IBM Plex Mono", monospace`;
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'left';
+    ctx.fillText('ORDER #04', ix, topY);
+    ctx.textAlign = 'right';
+    ctx.fillText('KOMA CAFÉ', width - ix, topY);
+  } else if (motif === 'valentine') {
+    // Classic Par Avion alternating crimson & slate-navy air-mail diagonal stripe border
+    const bandThickness = Math.max(4, Math.round(m.baseMargin * 0.14));
+    const stripePitch = Math.max(18, Math.round(m.baseMargin * 0.55));
+    const stripeLen = Math.round(stripePitch * 0.52);
+    const skew = Math.round(bandThickness * 0.75);
+
+    const drawHStripeBand = (yTop: number) => {
+      let idx = 0;
+      const maxRight = width - ox - skew;
+      for (let x = ox; x < maxRight - stripeLen * 0.35; x += stripePitch) {
+        const w = Math.min(stripeLen, maxRight - x);
+        ctx.fillStyle = idx % 2 === 0 ? 'rgba(184, 41, 61, 0.8)' : 'rgba(44, 68, 107, 0.7)';
+        ctx.beginPath();
+        ctx.moveTo(x + skew, yTop);
+        ctx.lineTo(x + w + skew, yTop);
+        ctx.lineTo(x + w, yTop + bandThickness);
+        ctx.lineTo(x, yTop + bandThickness);
+        ctx.closePath();
+        ctx.fill();
+        idx++;
+      }
+    };
+
+    const drawVStripeBand = (xLeft: number) => {
+      let idx = 0;
+      const startY = ox + bandThickness + 6;
+      const maxBottom = height - ox - bandThickness - 6 - skew;
+      for (let y = startY; y < maxBottom - stripeLen * 0.35; y += stripePitch) {
+        const h = Math.min(stripeLen, maxBottom - y);
+        ctx.fillStyle = idx % 2 === 0 ? 'rgba(44, 68, 107, 0.7)' : 'rgba(184, 41, 61, 0.8)';
+        ctx.beginPath();
+        ctx.moveTo(xLeft, y + skew);
+        ctx.lineTo(xLeft + bandThickness, y);
+        ctx.lineTo(xLeft + bandThickness, y + h);
+        ctx.lineTo(xLeft, y + h + skew);
+        ctx.closePath();
+        ctx.fill();
+        idx++;
+      }
+    };
+
+    drawHStripeBand(ox);
+    drawHStripeBand(height - ox - bandThickness);
+    drawVStripeBand(ox);
+    drawVStripeBand(width - ox - bandThickness);
+
+    // Delicate rose inner stationery hairline
+    ctx.strokeStyle = 'rgba(122, 30, 46, 0.24)';
+    ctx.lineWidth = m.thinStrokeW;
+    ctx.strokeRect(ix + 2, ix + 2, iw - 4, ih - 4);
+  } else if (motif === 'y2k') {
+    // Silver Y2K brushed chrome digicam viewfinder frame + precision focus brackets + telemetry header
+    ctx.strokeStyle = 'rgba(24, 40, 76, 0.22)';
+    ctx.lineWidth = m.thinStrokeW;
+    traceChamferedCanvas(ctx, ox, ox, ow, oh, Math.round(m.cornerSize * 0.75));
+    ctx.stroke();
+
+    const arm = Math.round(m.baseMargin * 0.44);
+    ctx.strokeStyle = 'rgba(42, 91, 224, 0.78)';
+    ctx.lineWidth = m.strokeW;
+    ctx.lineCap = 'square';
+    ctx.beginPath();
+    ctx.moveTo(ox, ox + arm);
+    ctx.lineTo(ox, ox);
+    ctx.lineTo(ox + arm, ox);
+    ctx.moveTo(ox + ow - arm, ox);
+    ctx.lineTo(ox + ow, ox);
+    ctx.lineTo(ox + ow, ox + arm);
+    ctx.moveTo(ox, ox + oh - arm);
+    ctx.lineTo(ox, ox + oh);
+    ctx.lineTo(ox + arm, ox + oh);
+    ctx.moveTo(ox + ow - arm, ox + oh);
+    ctx.lineTo(ox + ow, ox + oh);
+    ctx.lineTo(ox + ow, ox + oh - arm);
+    ctx.stroke();
+
+    // Digicam telemetry header centered cleanly between outer rule and photo slot top
+    const topY = Math.round(ox + (m.baseMargin - ox) * 0.48);
+    const padX = ox + arm + Math.round(m.baseMargin * 0.22);
+    const fontSize = Math.max(8.5, Math.round(m.baseMargin * 0.23));
+    ctx.font = `600 ${fontSize}px "IBM Plex Mono", monospace`;
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'rgba(24, 40, 76, 0.8)';
+    ctx.textAlign = 'left';
+    ctx.fillText('DSC 2004', padX, topY);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(42, 91, 224, 0.88)';
+    ctx.fillText('● HQ FINE', width / 2, topY);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = 'rgba(24, 40, 76, 0.8)';
+    ctx.fillText('3.2MP', width - padX, topY);
+  } else if (motif === 'press') {
+    // Broadsheet Daily Press: bold outer ink rule + masthead strip + inner column rule + side registration crosshairs
+    ctx.strokeStyle = 'rgba(26, 25, 23, 0.8)';
+    ctx.lineWidth = Number((m.strokeW * 1.25).toFixed(2));
+    ctx.strokeRect(ox, ox, ow, oh);
+
+    const innerTopY = Math.round(m.baseMargin * 0.86);
+    ctx.strokeStyle = 'rgba(26, 25, 23, 0.34)';
+    ctx.lineWidth = m.thinStrokeW;
+    ctx.strokeRect(ix, innerTopY, iw, height - ix - innerTopY);
+
+    // Printer's registration crosshairs at left & right midpoints
+    const cr = Math.max(3.2, m.baseMargin * 0.095);
+    const drawCrosshair = (cx: number, cy: number) => {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(200, 50, 30, 0.82)';
+      ctx.lineWidth = Math.max(1, m.thinStrokeW * 0.95);
+      ctx.beginPath();
+      ctx.arc(cx, cy, cr * 0.62, 0, Math.PI * 2);
+      ctx.moveTo(cx - cr, cy);
+      ctx.lineTo(cx + cr, cy);
+      ctx.moveTo(cx, cy - cr);
+      ctx.lineTo(cx, cy + cr);
+      ctx.stroke();
+      ctx.restore();
+    };
+    const midInset = (ox + ix) * 0.5;
+    drawCrosshair(midInset, height / 2);
+    drawCrosshair(width - midInset, height / 2);
+
+    // Compact broadsheet masthead tucked cleanly between outer ink rule and inner column rule
+    const topY = Math.round(ox + (innerTopY - ox) * 0.52);
+    const padX = ix + Math.round(m.baseMargin * 0.14);
+    const fontSize = Math.max(8.5, Math.round(m.baseMargin * 0.22));
+    ctx.font = `600 ${fontSize}px "IBM Plex Mono", monospace`;
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'rgba(26, 25, 23, 0.82)';
+    ctx.textAlign = 'left';
+    ctx.fillText('VOL. IV', padX, topY);
+    ctx.textAlign = 'center';
+    ctx.fillText('THE KOMA DAILY', width / 2, topY);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = 'rgba(200, 50, 30, 0.9)';
+    ctx.fillText('EXTRA', width - padX, topY);
   }
 
   ctx.restore();

@@ -209,8 +209,8 @@ export const FILM_PAIRING_RECIPES: FilmPairingRecipe[] = [
   {
     title: 'Y2K Digicam Flash',
     filterId: 'y2k-digicam',
-    finishId: 'powder-blue',
-    note: 'Punchy early-2000s flash contrast on soft sky cardstock.',
+    finishId: 'edition-y2k',
+    note: 'Punchy early-2000s flash contrast framed inside brushed chrome viewfinder brackets.',
   },
   {
     title: 'Blossom Keepsake',
@@ -236,7 +236,7 @@ export const HOW_TO_STEPS: GuideStepItem[] = [
     summary:
       'Start by picking the physical mood and format of your strip before stepping into the darkroom.',
     bullets: [
-      'Choose from 6 Studio Classics (Seoul White, Obsidian, Cream, Powder Blue, Cherry Red, Contact 35mm) or 6 Collector & Seasonal Editions (Cinema Ticket, Midnight Film, Christmas, Autumn, Spring, Summer).',
+      'Choose from 9 Studio Classics (Seoul White, Obsidian, Cream, Powder Blue, Cherry Red, Contact 35mm, Matcha Sage, Blush Rose, Espresso Walnut) or 10 Collector & Seasonal Editions (Cinema Ticket, Midnight Film, Café Memo, Love Letter, Silver Y2K, Daily Press, Christmas, Autumn, Spring, Summer).',
       'Select your layout cut: 4-Cut (1×4), 3-Cut (1×3), 6-Cut (2×3), 2×2 Studio Grid, or Single Polaroid.',
       'Toggle Live Preview to test your chosen card with your camera before shooting.',
     ],

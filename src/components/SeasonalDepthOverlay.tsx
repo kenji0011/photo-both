@@ -931,6 +931,847 @@ export function SeasonalDepthOverlay({
     );
   }
 
+  if (motif === 'cafe') {
+    const toothW = Math.max(12, Math.round(m.baseMargin * 0.36));
+    const toothH = Math.max(5, Math.round(m.baseMargin * 0.16));
+    const topTeeth: string[] = ['M 0 0'];
+    const botTeeth: string[] = [`M 0 ${canvasHeight}`];
+    for (let x = 0; x <= canvasWidth + toothW; x += toothW) {
+      topTeeth.push(`L ${(x + toothW * 0.5).toFixed(1)} ${toothH} L ${x + toothW} 0`);
+      botTeeth.push(
+        `L ${(x + toothW * 0.5).toFixed(1)} ${canvasHeight - toothH} L ${x + toothW} ${canvasHeight}`,
+      );
+    }
+    topTeeth.push('Z');
+    botTeeth.push('Z');
+
+    const tearTopY = Math.round(m.baseMargin * 0.86);
+    const dash = Math.max(4, Math.round(m.baseMargin * 0.15));
+    const topY = Math.round(ox + (tearTopY - ox) * 0.52);
+    const fontSize = Math.max(8.5, Math.round(m.baseMargin * 0.22));
+
+    return (
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-20 overflow-hidden"
+      >
+        <svg
+          viewBox={`0 0 ${canvasWidth} ${canvasHeight}`}
+          className="absolute inset-0 h-full w-full"
+        >
+          <path d={topTeeth.join(' ')} fill="rgba(37,53,40,0.12)" />
+          <path d={botTeeth.join(' ')} fill="rgba(37,53,40,0.12)" />
+          <rect
+            x={ox}
+            y={ox}
+            width={ow}
+            height={oh}
+            fill="none"
+            stroke="rgba(92,127,84,0.44)"
+            strokeWidth={m.thinStrokeW}
+          />
+          <g
+            stroke="rgba(37,53,40,0.36)"
+            strokeWidth={m.thinStrokeW}
+            strokeDasharray={`${dash} ${(dash * 0.85).toFixed(1)}`}
+          >
+            <line x1={ix} y1={tearTopY} x2={canvasWidth - ix} y2={tearTopY} />
+            <line
+              x1={ix}
+              y1={canvasHeight - ix}
+              x2={canvasWidth - ix}
+              y2={canvasHeight - ix}
+            />
+          </g>
+          <g
+            fill="rgba(37,53,40,0.78)"
+            fontFamily="ui-monospace, 'IBM Plex Mono', monospace"
+            fontSize={fontSize}
+            fontWeight="600"
+            dominantBaseline="middle"
+          >
+            <text x={ix} y={topY} textAnchor="start">
+              ORDER #04
+            </text>
+            <text x={canvasWidth - ix} y={topY} textAnchor="end">
+              KOMA CAFÉ
+            </text>
+          </g>
+        </svg>
+
+        {/* Top-left roasted coffee bean & warm rising steam wisps */}
+        <svg
+          viewBox="0 0 64 64"
+          className="absolute top-[2.2%] left-[0.8%] h-[13%] w-[24%]"
+          style={{ filter: 'drop-shadow(0 3px 4px rgba(37, 53, 40, 0.24))' }}
+        >
+          <path
+            d="M22 18 Q18 11 23 5 M33 17 Q30 10 35 4"
+            fill="none"
+            stroke="#5C7F54"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            opacity="0.78"
+          />
+          <g transform="translate(28, 37) rotate(-28)">
+            <ellipse
+              cx="0"
+              cy="0"
+              rx="11"
+              ry="15"
+              fill="#5B3824"
+              stroke="#331D10"
+              strokeWidth="1.4"
+            />
+            <path
+              d="M0 -13 C3.5 -5, -3.5 5, 0 13"
+              fill="none"
+              stroke="#F7F3E7"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+            />
+            <path
+              d="M-5 -7 Q-7 0 -5 7"
+              fill="none"
+              stroke="rgba(247,243,231,0.3)"
+              strokeWidth="1.1"
+              strokeLinecap="round"
+            />
+          </g>
+        </svg>
+
+        {/* Mid-left circular botanical rubber café stamp */}
+        <svg
+          viewBox="0 0 72 72"
+          className="absolute top-[44%] left-[0.4%] h-[14%] w-[26%]"
+          style={{ filter: 'drop-shadow(0 2px 3px rgba(37, 53, 40, 0.16))' }}
+        >
+          <g transform="translate(32, 36) rotate(-14)">
+            <circle
+              cx="0"
+              cy="0"
+              r="23"
+              fill="rgba(247,243,231,0.72)"
+              stroke="rgba(92,127,84,0.68)"
+              strokeWidth="1.6"
+            />
+            <circle
+              cx="0"
+              cy="0"
+              r="18.5"
+              fill="none"
+              stroke="rgba(92,127,84,0.46)"
+              strokeWidth="0.9"
+              strokeDasharray="3 2.5"
+            />
+            <line
+              x1="-17"
+              y1="-6"
+              x2="17"
+              y2="-6"
+              stroke="rgba(37,53,40,0.42)"
+              strokeWidth="0.9"
+            />
+            <line
+              x1="-17"
+              y1="6"
+              x2="17"
+              y2="6"
+              stroke="rgba(37,53,40,0.42)"
+              strokeWidth="0.9"
+            />
+            <circle cx="0" cy="-11.5" r="2.2" fill="#5C7F54" />
+            <text
+              x="0"
+              y="0.5"
+              textAnchor="middle"
+              dominantBaseline="middle"
+              fill="rgba(37,53,40,0.82)"
+              fontFamily="ui-monospace, 'IBM Plex Mono', monospace"
+              fontSize="6.6"
+              fontWeight="700"
+              letterSpacing="0.8"
+            >
+              BREWED
+            </text>
+            <text
+              x="0"
+              y="12"
+              textAnchor="middle"
+              dominantBaseline="middle"
+              fill="rgba(92,127,84,0.88)"
+              fontFamily="ui-monospace, 'IBM Plex Mono', monospace"
+              fontSize="5.2"
+              fontWeight="600"
+            >
+              NO. 04
+            </text>
+          </g>
+        </svg>
+
+        {/* Lower-right iced matcha takeaway cup */}
+        <svg
+          viewBox="0 0 74 84"
+          className="absolute bottom-[10%] right-[0.8%] h-[16%] w-[28%]"
+          style={{ filter: 'drop-shadow(0 4px 5px rgba(37, 53, 40, 0.28))' }}
+        >
+          <g transform="translate(38, 44) rotate(7) translate(-38, -44)">
+            <line
+              x1="44"
+              y1="6"
+              x2="38"
+              y2="30"
+              stroke="#C96A22"
+              strokeWidth="3"
+              strokeLinecap="round"
+            />
+            <path
+              d="M20 26 L56 26 L50 72 Q49 75 45 75 L31 75 Q27 75 26 72 Z"
+              fill="#F7F3E7"
+              stroke="#253528"
+              strokeWidth="1.7"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M22.5 40 L53.5 40 L49.4 71.5 Q48.8 73.5 45.2 73.5 L30.8 73.5 Q27.2 73.5 26.6 71.5 Z"
+              fill="#7FA36E"
+            />
+            <path
+              d="M21.5 34 L54.5 34 L53.6 41 Q44 44 38 40 Q30 37 22.4 41 Z"
+              fill="#EAE0C8"
+            />
+            <rect
+              x="27"
+              y="43"
+              width="9"
+              height="8"
+              rx="1.5"
+              transform="rotate(-8 31.5 47)"
+              fill="rgba(255,255,255,0.45)"
+              stroke="rgba(255,255,255,0.75)"
+              strokeWidth="0.9"
+            />
+            <rect
+              x="40"
+              y="45"
+              width="8"
+              height="8"
+              rx="1.5"
+              transform="rotate(11 44 49)"
+              fill="rgba(255,255,255,0.45)"
+              stroke="rgba(255,255,255,0.75)"
+              strokeWidth="0.9"
+            />
+            <path
+              d="M21 22 A17 11 0 0 1 55 22"
+              fill="rgba(247,243,231,0.68)"
+              stroke="#253528"
+              strokeWidth="1.5"
+            />
+            <rect
+              x="17"
+              y="22"
+              width="42"
+              height="5.5"
+              rx="2.5"
+              fill="#F7F3E7"
+              stroke="#253528"
+              strokeWidth="1.6"
+            />
+            <path
+              d="M23.2 51 L52.8 51 L51.2 63 L24.8 63 Z"
+              fill="#D6B88D"
+              stroke="#253528"
+              strokeWidth="1.2"
+              strokeLinejoin="round"
+            />
+            <circle cx="38" cy="57" r="2.6" fill="#253528" />
+          </g>
+        </svg>
+      </div>
+    );
+  }
+
+  if (motif === 'valentine') {
+    const bandThickness = Math.max(4, Math.round(m.baseMargin * 0.14));
+    const stripePitch = Math.max(18, Math.round(m.baseMargin * 0.55));
+    const stripeLen = Math.round(stripePitch * 0.52);
+    const skew = Math.round(bandThickness * 0.75);
+
+    const hStripes = (yTop: number) => {
+      const items: { points: string; fill: string; key: string }[] = [];
+      let idx = 0;
+      const maxRight = canvasWidth - ox - skew;
+      for (let x = ox; x < maxRight - stripeLen * 0.35; x += stripePitch) {
+        const w = Math.min(stripeLen, maxRight - x);
+        items.push({
+          key: `h-${yTop}-${idx}`,
+          fill: idx % 2 === 0 ? 'rgba(184,41,61,0.8)' : 'rgba(44,68,107,0.7)',
+          points: `${x + skew},${yTop} ${x + w + skew},${yTop} ${x + w},${
+            yTop + bandThickness
+          } ${x},${yTop + bandThickness}`,
+        });
+        idx++;
+      }
+      return items;
+    };
+
+    const vStripes = (xLeft: number) => {
+      const items: { points: string; fill: string; key: string }[] = [];
+      let idx = 0;
+      const startY = ox + bandThickness + 6;
+      const maxBottom = canvasHeight - ox - bandThickness - 6 - skew;
+      for (let y = startY; y < maxBottom - stripeLen * 0.35; y += stripePitch) {
+        const h = Math.min(stripeLen, maxBottom - y);
+        items.push({
+          key: `v-${xLeft}-${idx}`,
+          fill: idx % 2 === 0 ? 'rgba(44,68,107,0.7)' : 'rgba(184,41,61,0.8)',
+          points: `${xLeft},${y + skew} ${xLeft + bandThickness},${y} ${
+            xLeft + bandThickness
+          },${y + h} ${xLeft},${y + h + skew}`,
+        });
+        idx++;
+      }
+      return items;
+    };
+
+    const allStripes = [
+      ...hStripes(ox),
+      ...hStripes(canvasHeight - ox - bandThickness),
+      ...vStripes(ox),
+      ...vStripes(canvasWidth - ox - bandThickness),
+    ];
+
+    return (
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-20 overflow-hidden"
+      >
+        <svg
+          viewBox={`0 0 ${canvasWidth} ${canvasHeight}`}
+          className="absolute inset-0 h-full w-full"
+        >
+          {allStripes.map((s) => (
+            <polygon key={s.key} points={s.points} fill={s.fill} />
+          ))}
+          <rect
+            x={ix + 2}
+            y={ix + 2}
+            width={iw - 4}
+            height={ih - 4}
+            fill="none"
+            stroke="rgba(122,30,46,0.24)"
+            strokeWidth={m.thinStrokeW}
+          />
+        </svg>
+
+        {/* Top-left crimson silk ribbon bow */}
+        <svg
+          viewBox="0 0 78 60"
+          className="absolute top-[1.6%] left-[0.8%] h-[14%] w-[28%]"
+          style={{ filter: 'drop-shadow(0 3px 4px rgba(122, 30, 46, 0.28))' }}
+        >
+          <g transform="translate(36, 28) rotate(-12) translate(-36, -28)">
+            <path
+              d="M34 30 C26 38, 22 46, 16 54 M38 30 C46 39, 52 46, 56 54"
+              fill="none"
+              stroke="#B8293D"
+              strokeWidth="3.4"
+              strokeLinecap="round"
+            />
+            <path
+              d="M34 28 C22 14, 10 20, 14 31 C17 38, 27 34, 34 29 Z"
+              fill="#C83448"
+              stroke="#7A1E2E"
+              strokeWidth="1.4"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M38 28 C50 14, 62 20, 58 31 C55 38, 45 34, 38 29 Z"
+              fill="#C83448"
+              stroke="#7A1E2E"
+              strokeWidth="1.4"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M28 26 C22 21, 17 24, 19 29 M44 26 C50 21, 55 24, 53 29"
+              fill="none"
+              stroke="rgba(250,240,241,0.48)"
+              strokeWidth="1.1"
+              strokeLinecap="round"
+            />
+            <ellipse
+              cx="36"
+              cy="29"
+              rx="4.2"
+              ry="3.6"
+              fill="#9C1F31"
+              stroke="#7A1E2E"
+              strokeWidth="1.2"
+            />
+          </g>
+        </svg>
+
+        {/* Top-right vintage postmark & wavy air-mail cancellation lines */}
+        <svg
+          viewBox="0 0 92 58"
+          className="absolute top-[1.8%] right-[0.6%] h-[14%] w-[32%]"
+          style={{ filter: 'drop-shadow(0 2px 3px rgba(122, 30, 46, 0.16))' }}
+        >
+          <g transform="translate(48, 28) rotate(6) translate(-48, -28)">
+            <g
+              fill="none"
+              stroke="rgba(122,30,46,0.44)"
+              strokeWidth="1.2"
+              strokeLinecap="round"
+            >
+              <path d="M6 20 Q16 16 26 20 T46 20" />
+              <path d="M6 27 Q16 23 26 27 T46 27" />
+              <path d="M6 34 Q16 30 26 34 T46 34" />
+            </g>
+            <circle
+              cx="64"
+              cy="28"
+              r="17"
+              fill="rgba(250,240,241,0.62)"
+              stroke="rgba(122,30,46,0.58)"
+              strokeWidth="1.3"
+            />
+            <circle
+              cx="64"
+              cy="28"
+              r="12.5"
+              fill="none"
+              stroke="rgba(122,30,46,0.4)"
+              strokeWidth="0.9"
+            />
+            <path
+              d="M64 33 C64 33, 58 29.2, 58 25.8 C58 23.8, 59.8 22.6, 61.7 23.3 C62.8 23.7, 63.5 24.5, 64 25.4 C64.5 24.5, 65.2 23.7, 66.3 23.3 C68.2 22.6, 70 23.8, 70 25.8 C70 29.2, 64 33, 64 33 Z"
+              fill="rgba(184,41,61,0.72)"
+            />
+          </g>
+        </svg>
+
+        {/* Lower-right embossed crimson wax seal with ivory heart */}
+        <svg
+          viewBox="0 0 76 76"
+          className="absolute bottom-[9.5%] right-[0.8%] h-[16%] w-[28%]"
+          style={{ filter: 'drop-shadow(0 4px 5px rgba(90, 16, 28, 0.34))' }}
+        >
+          <path
+            d="M40 12 C48 11, 56 15, 61 22 C66 28, 67 37, 64 45 C61 54, 54 61, 45 63 C36 65, 26 62, 20 55 C14 48, 13 38, 16 29 C19 20, 29 13, 40 12 Z"
+            fill="#A62033"
+            stroke="#7A1E2E"
+            strokeWidth="1.4"
+          />
+          <circle
+            cx="40"
+            cy="38"
+            r="19.5"
+            fill="#B8293D"
+            stroke="#8C1B2B"
+            strokeWidth="1.3"
+          />
+          <path
+            d="M25 27 A18 18 0 0 1 46 21"
+            fill="none"
+            stroke="rgba(255,224,228,0.45)"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+          />
+          <path
+            d="M40 46.5 C40 46.5, 30 40.5, 30 34.5 C30 31, 33 29, 36.2 30.2 C38 30.9, 39.2 32.3, 40 33.8 C40.8 32.3, 42 30.9, 43.8 30.2 C47 29, 50 31, 50 34.5 C50 40.5, 40 46.5, 40 46.5 Z"
+            fill="#FAF0F1"
+            stroke="#8C1B2B"
+            strokeWidth="0.9"
+          />
+        </svg>
+      </div>
+    );
+  }
+
+  if (motif === 'y2k') {
+    const arm = Math.round(m.baseMargin * 0.44);
+    const topY = Math.round(ox + (m.baseMargin - ox) * 0.48);
+    const padX = ox + arm + Math.round(m.baseMargin * 0.22);
+    const fontSize = Math.max(8.5, Math.round(m.baseMargin * 0.23));
+    const y2kStarPath =
+      'M0 -22 Q2.6 -3.6 19 0 Q2.6 3.6 0 22 Q-2.6 3.6 -19 0 Q-2.6 -3.6 0 -22 Z';
+
+    return (
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-20 overflow-hidden"
+      >
+        <svg
+          viewBox={`0 0 ${canvasWidth} ${canvasHeight}`}
+          className="absolute inset-0 h-full w-full"
+        >
+          <path
+            d={buildChamferedSvgPath(
+              ox,
+              ox,
+              ow,
+              oh,
+              Math.round(m.cornerSize * 0.75),
+            )}
+            fill="none"
+            stroke="rgba(24,40,76,0.22)"
+            strokeWidth={m.thinStrokeW}
+          />
+          <path
+            d={`M ${ox} ${ox + arm} V ${ox} H ${ox + arm} M ${
+              ox + ow - arm
+            } ${ox} H ${ox + ow} V ${ox + arm} M ${ox} ${ox + oh - arm} V ${
+              ox + oh
+            } H ${ox + arm} M ${ox + ow - arm} ${ox + oh} H ${ox + ow} V ${
+              ox + oh - arm
+            }`}
+            fill="none"
+            stroke="rgba(42,91,224,0.78)"
+            strokeWidth={m.strokeW}
+            strokeLinecap="square"
+          />
+          <g
+            fontFamily="ui-monospace, 'IBM Plex Mono', monospace"
+            fontSize={fontSize}
+            fontWeight="600"
+            dominantBaseline="middle"
+          >
+            <text x={padX} y={topY} textAnchor="start" fill="rgba(24,40,76,0.8)">
+              DSC 2004
+            </text>
+            <text
+              x={canvasWidth / 2}
+              y={topY}
+              textAnchor="middle"
+              fill="rgba(42,91,224,0.88)"
+            >
+              ● HQ FINE
+            </text>
+            <text
+              x={canvasWidth - padX}
+              y={topY}
+              textAnchor="end"
+              fill="rgba(24,40,76,0.8)"
+            >
+              3.2MP
+            </text>
+          </g>
+        </svg>
+
+        {/* Top-left liquid chrome Y2K 4-point starburst cluster */}
+        <svg
+          viewBox="0 0 80 76"
+          className="absolute top-[2%] left-[0.8%] h-[16%] w-[30%]"
+          style={{ filter: 'drop-shadow(0 3px 5px rgba(24, 40, 76, 0.28))' }}
+        >
+          <g transform="translate(28, 30)">
+            <path
+              d={y2kStarPath}
+              fill="#F6F9FF"
+              stroke="#2A5BE0"
+              strokeWidth="1.5"
+              strokeLinejoin="round"
+            />
+            <line
+              x1="0"
+              y1="-14"
+              x2="0"
+              y2="14"
+              stroke="rgba(42,91,224,0.34)"
+              strokeWidth="1"
+            />
+            <line
+              x1="-12"
+              y1="0"
+              x2="12"
+              y2="0"
+              stroke="rgba(42,91,224,0.34)"
+              strokeWidth="1"
+            />
+          </g>
+          <g transform="translate(56, 20) scale(0.5)">
+            <path d={y2kStarPath} fill="#2A5BE0" />
+          </g>
+          <g transform="translate(18, 56) scale(0.42)">
+            <path
+              d={y2kStarPath}
+              fill="#DCE5F5"
+              stroke="#18284C"
+              strokeWidth="2.4"
+              strokeLinejoin="round"
+            />
+          </g>
+        </svg>
+
+        {/* Mid-left orbital chrome ring & pearl */}
+        <svg
+          viewBox="0 0 68 52"
+          className="absolute top-[44%] left-[0.4%] h-[12%] w-[24%]"
+          style={{ filter: 'drop-shadow(0 3px 4px rgba(24, 40, 76, 0.22))' }}
+        >
+          <ellipse
+            cx="32"
+            cy="26"
+            rx="21"
+            ry="7.5"
+            transform="rotate(-22 32 26)"
+            fill="none"
+            stroke="#2A5BE0"
+            strokeWidth="1.7"
+          />
+          <circle
+            cx="46"
+            cy="19"
+            r="4.2"
+            fill="#F6F9FF"
+            stroke="#18284C"
+            strokeWidth="1.3"
+          />
+          <g transform="translate(16, 14) scale(0.28)">
+            <path d={y2kStarPath} fill="#2A5BE0" />
+          </g>
+        </svg>
+
+        {/* Lower-right mini iridescent CD-R disc & cobalt glint */}
+        <svg
+          viewBox="0 0 76 76"
+          className="absolute bottom-[9.5%] right-[0.8%] h-[16%] w-[28%]"
+          style={{ filter: 'drop-shadow(0 4px 5px rgba(24, 40, 76, 0.28))' }}
+        >
+          <circle
+            cx="40"
+            cy="38"
+            r="23"
+            fill="#E6EEF9"
+            stroke="#18284C"
+            strokeWidth="1.5"
+          />
+          <path
+            d="M40 38 L54 20 A22.5 22.5 0 0 1 62 35 Z"
+            fill="rgba(116,186,255,0.48)"
+          />
+          <path
+            d="M40 38 L26 56 A22.5 22.5 0 0 1 18 41 Z"
+            fill="rgba(174,148,255,0.4)"
+          />
+          <path
+            d="M40 38 L24 22 A22.5 22.5 0 0 1 36 16 Z"
+            fill="rgba(255,255,255,0.68)"
+          />
+          <circle
+            cx="40"
+            cy="38"
+            r="8.2"
+            fill="#CBD6E8"
+            stroke="#18284C"
+            strokeWidth="1.2"
+          />
+          <circle
+            cx="40"
+            cy="38"
+            r="3.8"
+            fill="#E5EAF1"
+            stroke="#18284C"
+            strokeWidth="1.1"
+          />
+          <g transform="translate(57, 20) scale(0.36)">
+            <path d={y2kStarPath} fill="#2A5BE0" />
+          </g>
+        </svg>
+      </div>
+    );
+  }
+
+  if (motif === 'press') {
+    const innerTopY = Math.round(m.baseMargin * 0.86);
+    const cr = Math.max(3.2, m.baseMargin * 0.095);
+    const midInset = (ox + ix) * 0.5;
+    const topY = Math.round(ox + (innerTopY - ox) * 0.52);
+    const padX = ix + Math.round(m.baseMargin * 0.14);
+    const fontSize = Math.max(8.5, Math.round(m.baseMargin * 0.22));
+    const crossStroke = Math.max(1, m.thinStrokeW * 0.95);
+
+    return (
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-20 overflow-hidden"
+      >
+        <svg
+          viewBox={`0 0 ${canvasWidth} ${canvasHeight}`}
+          className="absolute inset-0 h-full w-full"
+        >
+          <rect
+            x={ox}
+            y={ox}
+            width={ow}
+            height={oh}
+            fill="none"
+            stroke="rgba(26,25,23,0.8)"
+            strokeWidth={Number((m.strokeW * 1.25).toFixed(2))}
+          />
+          <rect
+            x={ix}
+            y={innerTopY}
+            width={iw}
+            height={canvasHeight - ix - innerTopY}
+            fill="none"
+            stroke="rgba(26,25,23,0.34)"
+            strokeWidth={m.thinStrokeW}
+          />
+          <g
+            fill="none"
+            stroke="rgba(200,50,30,0.82)"
+            strokeWidth={crossStroke}
+          >
+            {[midInset, canvasWidth - midInset].map((cx) => (
+              <g key={cx}>
+                <circle cx={cx} cy={canvasHeight / 2} r={cr * 0.62} />
+                <line
+                  x1={cx - cr}
+                  y1={canvasHeight / 2}
+                  x2={cx + cr}
+                  y2={canvasHeight / 2}
+                />
+                <line
+                  x1={cx}
+                  y1={canvasHeight / 2 - cr}
+                  x2={cx}
+                  y2={canvasHeight / 2 + cr}
+                />
+              </g>
+            ))}
+          </g>
+          <g
+            fontFamily="ui-monospace, 'IBM Plex Mono', monospace"
+            fontSize={fontSize}
+            fontWeight="600"
+            dominantBaseline="middle"
+          >
+            <text x={padX} y={topY} textAnchor="start" fill="rgba(26,25,23,0.82)">
+              VOL. IV
+            </text>
+            <text
+              x={canvasWidth / 2}
+              y={topY}
+              textAnchor="middle"
+              fill="rgba(26,25,23,0.82)"
+            >
+              THE KOMA DAILY
+            </text>
+            <text
+              x={canvasWidth - padX}
+              y={topY}
+              textAnchor="end"
+              fill="rgba(200,50,30,0.9)"
+            >
+              EXTRA
+            </text>
+          </g>
+        </svg>
+
+        {/* Top-left printmaker's corner crop & CMYK calibration swatches */}
+        <svg
+          viewBox="0 0 60 60"
+          className="absolute top-[2.2%] left-[0.6%] h-[12%] w-[22%]"
+          style={{ filter: 'drop-shadow(0 2px 3px rgba(26, 25, 23, 0.22))' }}
+        >
+          <path
+            d="M10 32 V10 H32"
+            fill="none"
+            stroke="#1A1917"
+            strokeWidth="2.4"
+            strokeLinecap="square"
+          />
+          <rect x="14" y="14" width="6.5" height="6.5" fill="#1A1917" />
+          <rect x="22.5" y="14" width="6.5" height="6.5" fill="#C8321E" />
+          <rect x="14" y="22.5" width="6.5" height="6.5" fill="#D4A13B" />
+          <rect
+            x="22.5"
+            y="22.5"
+            width="6.5"
+            height="6.5"
+            fill="#ECE7DC"
+            stroke="#1A1917"
+            strokeWidth="1.1"
+          />
+        </svg>
+
+        {/* Lower-left halftone ink dots & editorial press bar */}
+        <svg
+          viewBox="0 0 68 56"
+          className="absolute bottom-[13%] left-[0.6%] h-[12%] w-[24%]"
+          style={{ filter: 'drop-shadow(0 2px 3px rgba(26, 25, 23, 0.2))' }}
+        >
+          <circle cx="14" cy="40" r="3.4" fill="#1A1917" />
+          <circle cx="24" cy="40" r="2.8" fill="#1A1917" />
+          <circle cx="34" cy="40" r="2.1" fill="#C8321E" />
+          <circle cx="14" cy="30" r="2.8" fill="#1A1917" />
+          <circle cx="24" cy="30" r="2.1" fill="#C8321E" />
+          <circle cx="14" cy="20" r="2" fill="#1A1917" />
+          <rect x="10" y="47" width="32" height="2.4" fill="#1A1917" />
+        </svg>
+
+        {/* Lower-right tilted vermilion rubber press stamp */}
+        <svg
+          viewBox="0 0 94 56"
+          className="absolute bottom-[9.5%] right-[0.8%] h-[15%] w-[32%]"
+          style={{ filter: 'drop-shadow(0 3px 4px rgba(26, 25, 23, 0.24))' }}
+        >
+          <g transform="translate(47, 28) rotate(-9) translate(-47, -28)">
+            <rect
+              x="10"
+              y="11"
+              width="74"
+              height="34"
+              rx="3"
+              fill="rgba(236,231,220,0.9)"
+              stroke="#C8321E"
+              strokeWidth="2.2"
+            />
+            <rect
+              x="14"
+              y="15"
+              width="66"
+              height="26"
+              rx="1.5"
+              fill="none"
+              stroke="#C8321E"
+              strokeWidth="0.9"
+            />
+            <text
+              x="47"
+              y="26"
+              textAnchor="middle"
+              dominantBaseline="middle"
+              fill="#C8321E"
+              fontFamily="ui-monospace, 'IBM Plex Mono', monospace"
+              fontSize="12.5"
+              fontWeight="700"
+              letterSpacing="2"
+            >
+              EXTRA
+            </text>
+            <text
+              x="47"
+              y="36.2"
+              textAnchor="middle"
+              dominantBaseline="middle"
+              fill="#1A1917"
+              fontFamily="ui-monospace, 'IBM Plex Mono', monospace"
+              fontSize="5.2"
+              fontWeight="600"
+              letterSpacing="0.8"
+            >
+              PRESS EDITION
+            </text>
+          </g>
+        </svg>
+      </div>
+    );
+  }
+
   // Summer Coast — sunlit sea-glass Riviera postcard with rounded frame & dashed air-mail inner rule
   const rad = Math.round(m.baseMargin * 0.34);
   const dash = Math.max(4, Math.round(m.baseMargin * 0.16));
