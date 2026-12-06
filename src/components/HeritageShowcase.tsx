@@ -1,6 +1,5 @@
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useSlidingIndicator } from '../hooks/useSlidingIndicator';
 import {
   DEFAULT_CYLINDER_CONFIG,
   computeViewportScale,
@@ -8,7 +7,6 @@ import {
   hitTestCylinderPanel,
   modIndex,
   nearestVirtualSlot,
-  shortestEraStep,
 } from '../lib/cylinderMath';
 import {
   createCylinderRenderer,
@@ -16,8 +14,6 @@ import {
   type CylinderCardSpec,
   type CylinderRendererBackend,
 } from '../lib/cylinderRenderer';
-import { playToggleClick } from '../lib/sound';
-import { SlidingPill } from './SlidingIndicator';
 
 interface HeritageEra extends CylinderCardSpec {
   headline: string;
@@ -131,8 +127,6 @@ export function HeritageShowcase() {
   const [cursorStyle, setCursorStyle] = useState<'grab' | 'grabbing' | 'pointer'>('grab');
 
   const current = HERITAGE_ERAS[activeIdx];
-  const eraTrackRef = useRef<HTMLDivElement | null>(null);
-  const eraPillRect = useSlidingIndicator(eraTrackRef, current.id);
 
   const stageRef = useRef<HTMLDivElement | null>(null);
   const canvasHostRef = useRef<HTMLDivElement | null>(null);
@@ -180,10 +174,9 @@ export function HeritageShowcase() {
   const wheelSnapTimerRef = useRef<number | null>(null);
   const wakeLoopRef = useRef<() => void>(() => {});
 
-  // Rotate cylinder smoothly by an integer slot delta
+  // Rotate cylinder smoothly by an integer slot delta (silent switching)
   const stepBy = useCallback((deltaSlots: number) => {
     if (deltaSlots === 0) return;
-    playToggleClick(false);
     const anim = animRef.current;
     const baseSlot = nearestVirtualSlot(
       anim.targetRotation,
@@ -199,19 +192,6 @@ export function HeritageShowcase() {
     setActiveIdx(nextEraIdx);
     wakeLoopRef.current();
   }, []);
-
-  const handleSelectEraIndex = useCallback(
-    (targetEraIdx: number) => {
-      const anim = animRef.current;
-      const baseSlot = nearestVirtualSlot(
-        anim.targetRotation,
-        DEFAULT_CYLINDER_CONFIG.slotCount,
-      );
-      const diff = shortestEraStep(baseSlot, targetEraIdx, ERA_COUNT);
-      stepBy(diff);
-    },
-    [stepBy],
-  );
 
   // Initialize renderer, textures, ResizeObserver, IntersectionObserver, and on-demand rAF loop
   useEffect(() => {
@@ -661,7 +641,6 @@ export function HeritageShowcase() {
       anim.targetRotation = snappedSlot * SLOT_STEP;
       const nextEraIdx = modIndex(snappedSlot, ERA_COUNT);
       if (nextEraIdx !== anim.lastReportedEraIdx) {
-        playToggleClick(false);
         anim.lastReportedEraIdx = nextEraIdx;
         setActiveIdx(nextEraIdx);
       }
@@ -779,47 +758,19 @@ export function HeritageShowcase() {
         </span>
       </div>
 
-      {/* Focused Editorial Era Card with Unified Sliding Pill Switcher & Prev/Next Controls */}
+      {/* Focused Editorial Era Card with Prev/Next Controls */}
       <div className="mx-auto mt-3 w-full max-w-5xl px-6 sm:mt-4 lg:px-8">
         <div className="rounded-2xl border border-[#D6D0C4] bg-[#F4F1EA] p-4 shadow-[0_2px_0_rgba(24,23,21,0.06)] sm:p-6">
-          {/* Top Row: Era Sliding Pill Switcher + Location Pill */}
-          <div className="flex items-center justify-between gap-2 border-b border-[#D6D0C4]/80 pb-3.5 sm:gap-3 sm:pb-4">
-            <div
-              ref={eraTrackRef}
-              className="relative inline-flex flex-shrink-0 items-center rounded-full border border-[#D6D0C4] bg-[#EAE5DA] p-0.5 sm:p-1"
-            >
-              <SlidingPill rect={eraPillRect} className="bg-[#181715]" />
-              {HERITAGE_ERAS.map((era, idx) => {
-                const active = idx === activeIdx;
-                return (
-                  <button
-                    key={era.id}
-                    type="button"
-                    data-pill-key={era.id}
-                    onClick={() => handleSelectEraIndex(idx)}
-                    className={`relative z-10 min-h-[28px] whitespace-nowrap rounded-full px-2 text-[11px] font-medium transition-colors duration-200 cursor-pointer sm:min-h-[30px] sm:px-3.5 sm:text-xs ${
-                      active
-                        ? 'text-[#F4F1EA]'
-                        : 'text-[#57534C] hover:text-[#181715]'
-                    }`}
-                  >
-                    {era.year}
-                  </button>
-                );
-              })}
-            </div>
-
-            <span
-              key={`place-${current.id}`}
-              className="animate-panel-swap inline-flex flex-shrink-0 items-center whitespace-nowrap rounded-full border border-[#D6D0C4] bg-[#EAE5DA]/80 px-2.5 py-1 text-[11px] font-medium text-[#181715] sm:px-3 sm:text-xs"
-            >
-              {current.city}
-            </span>
-          </div>
-
-          {/* Bottom Editorial Copy + Prev/Next Round Pills */}
-          <div className="mt-4 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div key={current.id} className="animate-panel-swap max-w-xl">
+              <div className="mb-2 flex items-center gap-2">
+                <span className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#57534C]">
+                  {current.year}
+                </span>
+                <span className="inline-flex items-center whitespace-nowrap rounded-full border border-[#D6D0C4] bg-[#EAE5DA]/80 px-2.5 py-0.5 text-[11px] font-medium text-[#181715] sm:px-3 sm:text-xs">
+                  {current.city}
+                </span>
+              </div>
               <h3 className="font-editorial text-[30px] leading-tight text-[#181715] sm:text-[34px]">
                 {current.headline}
               </h3>
