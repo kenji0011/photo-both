@@ -1,30 +1,154 @@
 import type { LayoutId } from '../types/booth';
 
+interface AcousticEngine {
+  ctx: AudioContext;
+  out: GainNode;
+  whiteNoise: AudioBuffer;
+  pinkNoise: AudioBuffer;
+  brownNoise: AudioBuffer;
+}
+
 let audioCtx: AudioContext | null = null;
-let masterBus: GainNode | null = null;
+let engine: AcousticEngine | null = null;
+let activeDispenserBus: GainNode | null = null;
 let unlockRegistered = false;
 
-function ensureMasterBus(ctx: AudioContext): GainNode {
-  if (masterBus && masterBus.context === ctx) {
-    return masterBus;
+/** Subtle organic variation so consecutive mechanical clicks never sound robotic */
+function jitter(base: number, spread = 0.04): number {
+  return base * (1 + (Math.random() * 2 - 1) * spread);
+}
+
+/**
+ * Generates pre-cached 2-second seamless organic noise buffers:
+ * - white: crisp high-frequency metallic/curtain transients
+ * - pink (Paul Kellet 7-pole filter): natural paper, cloth, wood, and camera mechanics
+ * - brown: warm velvet cardstock friction & damped studio chassis body
+ */
+function buildNoiseBuffers(ctx: AudioContext): {
+  whiteNoise: AudioBuffer;
+  pinkNoise: AudioBuffer;
+  brownNoise: AudioBuffer;
+} {
+  const length = Math.max(4096, Math.floor(ctx.sampleRate * 2));
+  const whiteNoise = ctx.createBuffer(1, length, ctx.sampleRate);
+  const pinkNoise = ctx.createBuffer(1, length, ctx.sampleRate);
+  const brownNoise = ctx.createBuffer(1, length, ctx.sampleRate);
+
+  const wData = whiteNoise.getChannelData(0);
+  const pData = pinkNoise.getChannelData(0);
+  const bData = brownNoise.getChannelData(0);
+
+  let b0 = 0;
+  let b1 = 0;
+  let b2 = 0;
+  let b3 = 0;
+  let b4 = 0;
+  let b5 = 0;
+  let b6 = 0;
+  let lastBrown = 0;
+
+  for (let i = 0; i < length; i++) {
+    const white = Math.random() * 2 - 1;
+    wData[i] = white;
+
+    // Paul Kellet precision pink noise filter
+    b0 = 0.99886 * b0 + white * 0.0555179;
+    b1 = 0.99332 * b1 + white * 0.0750759;
+    b2 = 0.96900 * b2 + white * 0.1538520;
+    b3 = 0.86650 * b3 + white * 0.3104856;
+    b4 = 0.55000 * b4 + white * 0.5329522;
+    b5 = -0.7616 * b5 - white * 0.0168980;
+    const pink = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.11;
+    b6 = white * 0.115926;
+    pData[i] = Math.max(-1, Math.min(1, pink));
+
+    // Leaky integrated brown noise (velvet paper / rubber-roller body)
+    lastBrown = (lastBrown + 0.028 * white) / 1.028;
+    bData[i] = Math.max(-1, Math.min(1, lastBrown * 3.1));
   }
 
-  // Soft studio dynamics compressor prevents any clipping while keeping
-  // short mechanical transients punchy and clearly audible on phone speakers.
-  const bus = ctx.createGain();
-  bus.gain.setValueAtTime(1.15, ctx.currentTime);
+  return { whiteNoise, pinkNoise, brownNoise };
+}
+
+/**
+ * Generates a natural 68ms small wooden-studio early-reflection impulse response.
+ * Mixing ~14% of this dry-warm micro-room turns sterile synthesis into tangible
+ * physical objects sitting on a real desk.
+ */
+function buildStudioRoomImpulse(ctx: AudioContext): AudioBuffer {
+  const duration = 0.068;
+  const length = Math.max(512, Math.floor(ctx.sampleRate * duration));
+  const impulse = ctx.createBuffer(2, length, ctx.sampleRate);
+
+  for (let ch = 0; ch < 2; ch++) {
+    const data = impulse.getChannelData(ch);
+    let lp = 0;
+    for (let i = 0; i < length; i++) {
+      const t = i / length;
+      // Fast natural early-reflection decay with damped high frequencies
+      const env = Math.pow(1 - t, 3.4);
+      const raw = (Math.random() * 2 - 1) * env;
+      // One-pole low-pass warmth (~3.8kHz wooden room absorption)
+      lp = lp * 0.58 + raw * 0.42;
+      // Slight pre-delay (~4ms) so direct transient stays razor-clear
+      data[i] = t < 0.06 ? 0 : lp * 0.42;
+    }
+  }
+
+  return impulse;
+}
+
+function ensureAcousticEngine(ctx: AudioContext): AcousticEngine {
+  if (engine && engine.ctx === ctx) {
+    return engine;
+  }
+
+  const out = ctx.createGain();
+  out.gain.setValueAtTime(0.76, ctx.currentTime);
+
+  // Subtle acoustic warmth: remove sub-55Hz rumble & tame harsh digital highs
+  const rumbleCut = ctx.createBiquadFilter();
+  rumbleCut.type = 'highpass';
+  rumbleCut.frequency.setValueAtTime(55, ctx.currentTime);
+  rumbleCut.Q.setValueAtTime(0.7, ctx.currentTime);
+
+  const silkShelf = ctx.createBiquadFilter();
+  silkShelf.type = 'highshelf';
+  silkShelf.frequency.setValueAtTime(5800, ctx.currentTime);
+  silkShelf.gain.setValueAtTime(-3.5, ctx.currentTime);
 
   const compressor = ctx.createDynamicsCompressor();
-  compressor.threshold.setValueAtTime(-8, ctx.currentTime);
-  compressor.knee.setValueAtTime(12, ctx.currentTime);
-  compressor.ratio.setValueAtTime(6, ctx.currentTime);
-  compressor.attack.setValueAtTime(0.002, ctx.currentTime);
-  compressor.release.setValueAtTime(0.08, ctx.currentTime);
+  compressor.threshold.setValueAtTime(-12, ctx.currentTime);
+  compressor.knee.setValueAtTime(14, ctx.currentTime);
+  compressor.ratio.setValueAtTime(3.5, ctx.currentTime);
+  compressor.attack.setValueAtTime(0.003, ctx.currentTime);
+  compressor.release.setValueAtTime(0.09, ctx.currentTime);
 
-  bus.connect(compressor);
+  // Dry direct acoustic path
+  out.connect(rumbleCut);
+  rumbleCut.connect(silkShelf);
+  silkShelf.connect(compressor);
+
+  // Parallel warm studio tabletop early-reflection send (~15% wet)
+  try {
+    if (typeof ctx.createConvolver === 'function') {
+      const convolver = ctx.createConvolver();
+      convolver.buffer = buildStudioRoomImpulse(ctx);
+      const wetGain = ctx.createGain();
+      wetGain.gain.setValueAtTime(0.16, ctx.currentTime);
+      silkShelf.connect(convolver);
+      convolver.connect(wetGain);
+      wetGain.connect(compressor);
+    }
+  } catch {
+    // Gracefully stay dry if environment restricts ConvolverNode
+  }
+
   compressor.connect(ctx.destination);
-  masterBus = bus;
-  return bus;
+
+  const { whiteNoise, pinkNoise, brownNoise } = buildNoiseBuffers(ctx);
+  engine = { ctx, out, whiteNoise, pinkNoise, brownNoise };
+  return engine;
 }
 
 function registerMobileAudioUnlock(): void {
@@ -67,337 +191,734 @@ function getAudioContext(): AudioContext | null {
   return audioCtx;
 }
 
-function getOutput(): { ctx: AudioContext; out: AudioNode } | null {
+function getEngine(): AcousticEngine | null {
   const ctx = getAudioContext();
   if (!ctx) return null;
-  return { ctx, out: ensureMasterBus(ctx) };
+  return ensureAcousticEngine(ctx);
 }
 
-/** Crisp tactile camera-dial click for buttons, options, and switches */
-export function playToggleClick(muted: boolean, accent = false): void {
-  if (muted) return;
-  const audio = getOutput();
-  if (!audio) return;
-  const { ctx, out } = audio;
-
-  const now = ctx.currentTime;
-
-  // Warm mechanical body detent
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-  osc.type = 'triangle';
-  osc.frequency.setValueAtTime(accent ? 1120 : 860, now);
-  osc.frequency.exponentialRampToValueAtTime(accent ? 420 : 320, now + 0.032);
-
-  gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.linearRampToValueAtTime(accent ? 0.36 : 0.28, now + 0.002);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.038);
-
-  osc.connect(gain);
-  gain.connect(out);
-  osc.start(now);
-  osc.stop(now + 0.042);
-
-  // Subtle high-mid click transient so tiny phone speakers project the tactile snap
-  const snapOsc = ctx.createOscillator();
-  const snapGain = ctx.createGain();
-  snapOsc.type = 'sine';
-  snapOsc.frequency.setValueAtTime(accent ? 2400 : 1950, now);
-  snapOsc.frequency.exponentialRampToValueAtTime(900, now + 0.012);
-
-  snapGain.gain.setValueAtTime(0.0001, now);
-  snapGain.gain.linearRampToValueAtTime(accent ? 0.18 : 0.14, now + 0.0015);
-  snapGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.016);
-
-  snapOsc.connect(snapGain);
-  snapGain.connect(out);
-  snapOsc.start(now);
-  snapOsc.stop(now + 0.02);
-}
-
-/** Tactile matte-paper pop when placing or dropping a sticker */
-export function playStickerPop(muted: boolean): void {
-  if (muted) return;
-  const audio = getOutput();
-  if (!audio) return;
-  const { ctx, out } = audio;
-
-  const now = ctx.currentTime;
-
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-  osc.type = 'triangle';
-  osc.frequency.setValueAtTime(380, now);
-  osc.frequency.exponentialRampToValueAtTime(840, now + 0.05);
-
-  gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.linearRampToValueAtTime(0.45, now + 0.006);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.075);
-
-  osc.connect(gain);
-  gain.connect(out);
-  osc.start(now);
-  osc.stop(now + 0.082);
-}
-
-/** Clear analog studio timer tick during countdown */
-export function playCountdownTick(muted: boolean, isUrgent = false): void {
-  if (muted) return;
-  const audio = getOutput();
-  if (!audio) return;
-  const { ctx, out } = audio;
-
-  const now = ctx.currentTime;
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-
-  osc.type = 'triangle';
-  osc.frequency.setValueAtTime(isUrgent ? 1320 : 940, now);
-  osc.frequency.exponentialRampToValueAtTime(isUrgent ? 720 : 520, now + 0.055);
-
-  gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.linearRampToValueAtTime(isUrgent ? 0.58 : 0.48, now + 0.004);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.075);
-
-  osc.connect(gain);
-  gain.connect(out);
-  osc.start(now);
-  osc.stop(now + 0.082);
-}
-
-/** Crisp tactile 35mm mechanical SLR shutter click */
-export function playShutterClick(muted: boolean): void {
-  if (muted) return;
-  const audio = getOutput();
-  if (!audio) return;
-  const { ctx, out } = audio;
-
-  const now = ctx.currentTime;
-
-  // 1. Shutter curtain noise transient
-  const duration = 0.085;
-  const bufferSize = Math.floor(ctx.sampleRate * duration);
-  const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < bufferSize; i++) {
-    const env = Math.exp(-i / (bufferSize * 0.2));
-    data[i] = (Math.random() * 2 - 1) * env;
-  }
-
-  const noise = ctx.createBufferSource();
-  noise.buffer = buffer;
-
-  const bandpass = ctx.createBiquadFilter();
-  bandpass.type = 'bandpass';
-  bandpass.frequency.setValueAtTime(2100, now);
-  bandpass.Q.setValueAtTime(0.85, now);
-
-  const noiseGain = ctx.createGain();
-  noiseGain.gain.setValueAtTime(0.88, now);
-  noiseGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
-  noise.connect(bandpass);
-  bandpass.connect(noiseGain);
-  noiseGain.connect(out);
-  noise.start(now);
-
-  // 2. Mechanical mirror thud (mid-bass harmonics tuned for both phones & desktop)
-  const thudOsc = ctx.createOscillator();
-  const thudGain = ctx.createGain();
-  thudOsc.type = 'triangle';
-  thudOsc.frequency.setValueAtTime(260, now);
-  thudOsc.frequency.exponentialRampToValueAtTime(92, now + 0.068);
-
-  thudGain.gain.setValueAtTime(0.62, now);
-  thudGain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
-
-  thudOsc.connect(thudGain);
-  thudGain.connect(out);
-  thudOsc.start(now);
-  thudOsc.stop(now + 0.082);
-
-  // 3. Return-curtain second-stage mechanical click ("ka-chik")
-  const clickOsc = ctx.createOscillator();
-  const clickGain = ctx.createGain();
-  clickOsc.type = 'triangle';
-  clickOsc.frequency.setValueAtTime(1900, now + 0.042);
-  clickOsc.frequency.exponentialRampToValueAtTime(760, now + 0.068);
-
-  clickGain.gain.setValueAtTime(0.0001, now + 0.04);
-  clickGain.gain.linearRampToValueAtTime(0.28, now + 0.043);
-  clickGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.072);
-
-  clickOsc.connect(clickGain);
-  clickGain.connect(out);
-  clickOsc.start(now + 0.04);
-  clickOsc.stop(now + 0.078);
-}
-
-function scheduleStepperPulse(
+/** Plays a shaped filtered noise micro-burst from a cached organic buffer */
+function triggerNoiseBurst(
   ctx: AudioContext,
-  out: AudioNode,
-  start: number,
-  dur: number,
-  freq: number,
-  noiseCenterHz: number,
-  noiseGainPeak: number,
-  motorGainPeak: number,
+  dest: AudioNode,
+  buffer: AudioBuffer,
+  opts: {
+    start: number;
+    dur: number;
+    attack?: number;
+    peak: number;
+    filterType: BiquadFilterType;
+    freqStart: number;
+    freqEnd?: number;
+    q?: number;
+  },
 ): void {
-  const bufLen = Math.floor(ctx.sampleRate * dur);
-  const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
-  const ch = buf.getChannelData(0);
-  for (let i = 0; i < bufLen; i++) {
-    const t = i / bufLen;
-    ch[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * t);
-  }
-
-  const noise = ctx.createBufferSource();
-  noise.buffer = buf;
+  const src = ctx.createBufferSource();
+  src.buffer = buffer;
+  src.loop = true;
 
   const filter = ctx.createBiquadFilter();
-  filter.type = 'bandpass';
-  filter.frequency.setValueAtTime(noiseCenterHz, start);
-  filter.Q.setValueAtTime(0.85, start);
+  filter.type = opts.filterType;
+  filter.frequency.setValueAtTime(opts.freqStart, opts.start);
+  if (opts.freqEnd && opts.freqEnd !== opts.freqStart) {
+    filter.frequency.exponentialRampToValueAtTime(
+      Math.max(40, opts.freqEnd),
+      opts.start + opts.dur,
+    );
+  }
+  if (opts.q !== undefined) {
+    filter.Q.setValueAtTime(opts.q, opts.start);
+  }
 
-  const nGain = ctx.createGain();
-  nGain.gain.setValueAtTime(noiseGainPeak, start);
+  const gain = ctx.createGain();
+  const attack = Math.min(opts.attack ?? 0.002, opts.dur * 0.4);
+  gain.gain.setValueAtTime(0.0001, opts.start);
+  gain.gain.linearRampToValueAtTime(Math.max(0.0002, opts.peak), opts.start + attack);
+  gain.gain.exponentialRampToValueAtTime(0.0001, opts.start + opts.dur);
 
-  noise.connect(filter);
-  filter.connect(nGain);
-  nGain.connect(out);
-  noise.start(start);
+  src.connect(filter);
+  filter.connect(gain);
+  gain.connect(dest);
 
-  const hum = ctx.createOscillator();
-  const humGain = ctx.createGain();
-  hum.type = 'sawtooth';
-  hum.frequency.setValueAtTime(freq, start);
-  hum.frequency.linearRampToValueAtTime(freq - 14, start + dur);
-
-  const lowpass = ctx.createBiquadFilter();
-  lowpass.type = 'lowpass';
-  lowpass.frequency.setValueAtTime(Math.max(480, freq * 3.4), start);
-
-  humGain.gain.setValueAtTime(0.0001, start);
-  humGain.gain.linearRampToValueAtTime(motorGainPeak, start + Math.min(0.04, dur * 0.2));
-  humGain.gain.setValueAtTime(motorGainPeak * 0.88, start + Math.max(0.05, dur - 0.05));
-  humGain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
-
-  hum.connect(lowpass);
-  lowpass.connect(humGain);
-  humGain.connect(out);
-  hum.start(start);
-  hum.stop(start + dur + 0.02);
+  const randomOffset = Math.random() * Math.max(0.1, buffer.duration - 0.15);
+  src.start(opts.start, randomOffset);
+  src.stop(opts.start + opts.dur + 0.02);
 }
 
-function scheduleCutterRelease(
+/** Plays a brief, naturally damped resonant body knock (pure sine, zero harsh buzz) */
+function triggerBodyKnock(
   ctx: AudioContext,
-  out: AudioNode,
-  cutTime: number,
-  sharp = true,
+  dest: AudioNode,
+  opts: {
+    start: number;
+    dur: number;
+    freqStart: number;
+    freqEnd: number;
+    peak: number;
+    attack?: number;
+  },
 ): void {
-  const cutDur = sharp ? 0.065 : 0.05;
-  const cutBuf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * cutDur), ctx.sampleRate);
-  const cutData = cutBuf.getChannelData(0);
-  for (let i = 0; i < cutData.length; i++) {
-    cutData[i] = (Math.random() * 2 - 1) * Math.exp(-i / (cutData.length * 0.25));
-  }
-  const cutNoise = ctx.createBufferSource();
-  cutNoise.buffer = cutBuf;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(opts.freqStart, opts.start);
+  osc.frequency.exponentialRampToValueAtTime(
+    Math.max(35, opts.freqEnd),
+    opts.start + opts.dur * 0.85,
+  );
 
-  const hp = ctx.createBiquadFilter();
-  hp.type = 'highpass';
-  hp.frequency.setValueAtTime(sharp ? 1500 : 1000, cutTime);
+  const attack = Math.min(opts.attack ?? 0.0015, opts.dur * 0.35);
+  gain.gain.setValueAtTime(0.0001, opts.start);
+  gain.gain.linearRampToValueAtTime(Math.max(0.0002, opts.peak), opts.start + attack);
+  gain.gain.exponentialRampToValueAtTime(0.0001, opts.start + opts.dur);
 
-  const cutGain = ctx.createGain();
-  cutGain.gain.setValueAtTime(sharp ? 0.6 : 0.36, cutTime);
-  cutGain.gain.exponentialRampToValueAtTime(0.001, cutTime + cutDur);
-
-  cutNoise.connect(hp);
-  hp.connect(cutGain);
-  cutGain.connect(out);
-  cutNoise.start(cutTime);
-
-  const latchOsc = ctx.createOscillator();
-  const latchGain = ctx.createGain();
-  latchOsc.type = 'triangle';
-  latchOsc.frequency.setValueAtTime(sharp ? 1450 : 960, cutTime);
-  latchOsc.frequency.exponentialRampToValueAtTime(sharp ? 520 : 380, cutTime + 0.032);
-
-  latchGain.gain.setValueAtTime(0.0001, cutTime);
-  latchGain.gain.linearRampToValueAtTime(sharp ? 0.28 : 0.22, cutTime + 0.002);
-  latchGain.gain.exponentialRampToValueAtTime(0.0001, cutTime + 0.04);
-
-  latchOsc.connect(latchGain);
-  latchGain.connect(out);
-  latchOsc.start(cutTime);
-  latchOsc.stop(cutTime + 0.045);
+  osc.connect(gain);
+  gain.connect(dest);
+  osc.start(opts.start);
+  osc.stop(opts.start + opts.dur + 0.015);
 }
 
 /**
- * Layout-specific analog dispenser sound profiles synced to each format's
- * mechanical ejection choreography:
- * - strip-4: 4 rhythmic thermal-stepper feeds + crisp guillotine cut
- * - strip-3: 3 brisk arcade chute pulls + crisp metal cut
- * - grid-2x3: 2 deep heavy studio lab roller pulls + soft sheet release
- * - grid-2x2: 2 smooth dye-sub pass glides + soft tabletop click
- * - polaroid: iconic continuous high-whirr instant-camera film ejection + roller snap
+ * Tactile machined aperture-ring detent (replaces piercing UI beeps).
+ * Regular: crisp micro-damped stainless ball-detent click ("tk").
+ * Accent (cards/themes/modes): detent + soft cotton-rag cardstock slide brush.
+ */
+export function playToggleClick(muted: boolean, accent = false): void {
+  if (muted) return;
+  const eng = getEngine();
+  if (!eng) return;
+  const { ctx, out, pinkNoise, whiteNoise } = eng;
+  const now = ctx.currentTime;
+
+  // 1. Crisp dry machined detent transient (5–7ms, zero melodic beep)
+  triggerNoiseBurst(ctx, out, pinkNoise, {
+    start: now,
+    dur: accent ? 0.011 : 0.008,
+    attack: 0.0008,
+    peak: accent ? 0.24 : 0.17,
+    filterType: 'bandpass',
+    freqStart: jitter(accent ? 3100 : 2650, 0.05),
+    freqEnd: jitter(accent ? 1900 : 1650, 0.05),
+    q: 2.8,
+  });
+
+  // 2. Subtle damped anodized-body knock for physical fingertip weight
+  triggerBodyKnock(ctx, out, {
+    start: now,
+    dur: accent ? 0.018 : 0.013,
+    freqStart: jitter(accent ? 380 : 310, 0.04),
+    freqEnd: jitter(accent ? 170 : 145, 0.04),
+    peak: accent ? 0.13 : 0.09,
+    attack: 0.001,
+  });
+
+  // 3. For card/finish switches, add a whisper-soft matte cardstock slide brush
+  if (accent) {
+    triggerNoiseBurst(ctx, out, whiteNoise, {
+      start: now + 0.006,
+      dur: 0.028,
+      attack: 0.005,
+      peak: 0.065,
+      filterType: 'bandpass',
+      freqStart: jitter(1750, 0.06),
+      freqEnd: jitter(1250, 0.06),
+      q: 1.2,
+    });
+  }
+}
+
+/**
+ * Soft matte-vinyl sticker placement sound: subtle adhesive kiss + warm fingertip
+ * tap on thick archival cardstock (zero cartoonish upward synth bloop).
+ */
+export function playStickerPop(muted: boolean): void {
+  if (muted) return;
+  const eng = getEngine();
+  if (!eng) return;
+  const { ctx, out, pinkNoise } = eng;
+  const now = ctx.currentTime;
+
+  // 1. Matte vinyl adhesive micro-crispness
+  triggerNoiseBurst(ctx, out, pinkNoise, {
+    start: now,
+    dur: 0.018,
+    attack: 0.0015,
+    peak: 0.15,
+    filterType: 'bandpass',
+    freqStart: jitter(3400, 0.06),
+    freqEnd: jitter(2100, 0.06),
+    q: 1.6,
+  });
+
+  // 2. Soft fingertip cardstock pat (warm, physical, muted)
+  triggerBodyKnock(ctx, out, {
+    start: now + 0.003,
+    dur: 0.036,
+    freqStart: jitter(210, 0.05),
+    freqEnd: jitter(105, 0.05),
+    peak: 0.19,
+    attack: 0.0025,
+  });
+
+  // 3. Tiny gentle adhesive settle lift (whisper-quiet confirmation)
+  triggerBodyKnock(ctx, out, {
+    start: now + 0.012,
+    dur: 0.024,
+    freqStart: jitter(480, 0.04),
+    freqEnd: jitter(610, 0.04),
+    peak: 0.055,
+    attack: 0.004,
+  });
+}
+
+/**
+ * Vintage mechanical self-timer escapement / warm wooden studio metronome tick.
+ * Calm, natural, and clearly audible across a room without shrill microwave beeps.
+ * On the final second (`isUrgent`), adds a subtle brass shutter-ready catch click.
+ */
+export function playCountdownTick(muted: boolean, isUrgent = false): void {
+  if (muted) return;
+  const eng = getEngine();
+  if (!eng) return;
+  const { ctx, out, pinkNoise } = eng;
+  const now = ctx.currentTime;
+
+  // 1. Dry mechanical pin-click attack
+  triggerNoiseBurst(ctx, out, pinkNoise, {
+    start: now,
+    dur: 0.009,
+    attack: 0.0008,
+    peak: isUrgent ? 0.28 : 0.22,
+    filterType: 'bandpass',
+    freqStart: jitter(isUrgent ? 3500 : 3000, 0.03),
+    q: 2.6,
+  });
+
+  // 2. Warm wooden/brass modal resonance (2 tightly damped partials, zero beep tail)
+  const fundamental = jitter(isUrgent ? 1120 : 880, 0.018);
+  triggerBodyKnock(ctx, out, {
+    start: now,
+    dur: 0.032,
+    freqStart: fundamental,
+    freqEnd: fundamental * 0.94,
+    peak: isUrgent ? 0.22 : 0.17,
+    attack: 0.001,
+  });
+  triggerBodyKnock(ctx, out, {
+    start: now,
+    dur: 0.014,
+    freqStart: fundamental * 2.42,
+    freqEnd: fundamental * 2.28,
+    peak: isUrgent ? 0.08 : 0.055,
+    attack: 0.0008,
+  });
+
+  // 3. Low damped wooden body thump
+  triggerBodyKnock(ctx, out, {
+    start: now,
+    dur: 0.022,
+    freqStart: isUrgent ? 290 : 240,
+    freqEnd: 135,
+    peak: isUrgent ? 0.16 : 0.12,
+    attack: 0.0012,
+  });
+
+  // 4. Final-second mechanical pre-release double-tick ("tock-tick" shutter cock)
+  if (isUrgent) {
+    const catchAt = now + 0.068;
+    triggerNoiseBurst(ctx, out, pinkNoise, {
+      start: catchAt,
+      dur: 0.008,
+      attack: 0.0008,
+      peak: 0.18,
+      filterType: 'bandpass',
+      freqStart: jitter(4100, 0.04),
+      q: 3.1,
+    });
+    triggerBodyKnock(ctx, out, {
+      start: catchAt,
+      dur: 0.016,
+      freqStart: jitter(1480, 0.02),
+      freqEnd: 1320,
+      peak: 0.09,
+      attack: 0.001,
+    });
+  }
+}
+
+/**
+ * Multi-stage physical 35mm mechanical SLR shutter ("ka-chik" + damped mirror box
+ * + subtle film-advance micro-ratchet). Rich, tactile, authentic analog presence.
+ */
+export function playShutterClick(muted: boolean): void {
+  if (muted) return;
+  const eng = getEngine();
+  if (!eng) return;
+  const { ctx, out, whiteNoise, pinkNoise, brownNoise } = eng;
+  const now = ctx.currentTime;
+
+  // Stage 1 (0ms): Brass release pin + damped mirror-lift chassis thump
+  triggerNoiseBurst(ctx, out, whiteNoise, {
+    start: now,
+    dur: 0.007,
+    attack: 0.0006,
+    peak: 0.34,
+    filterType: 'bandpass',
+    freqStart: jitter(3400, 0.04),
+    q: 2.2,
+  });
+  triggerBodyKnock(ctx, out, {
+    start: now + 0.002,
+    dur: 0.042,
+    freqStart: jitter(185, 0.04),
+    freqEnd: 68,
+    peak: 0.36,
+    attack: 0.0018,
+  });
+  triggerNoiseBurst(ctx, out, brownNoise, {
+    start: now + 0.001,
+    dur: 0.036,
+    attack: 0.002,
+    peak: 0.42,
+    filterType: 'lowpass',
+    freqStart: 420,
+    freqEnd: 180,
+    q: 0.9,
+  });
+
+  // Stage 2 (10ms): First focal-plane silk/titanium curtain sweep across film gate
+  triggerNoiseBurst(ctx, out, pinkNoise, {
+    start: now + 0.01,
+    dur: 0.032,
+    attack: 0.0025,
+    peak: 0.46,
+    filterType: 'bandpass',
+    freqStart: jitter(2850, 0.05),
+    freqEnd: jitter(1650, 0.05),
+    q: 1.05,
+  });
+
+  // Stage 3 (50ms): Second curtain closing snap + cushioned mirror return ("-chik")
+  const snapAt = now + 0.05;
+  triggerNoiseBurst(ctx, out, whiteNoise, {
+    start: snapAt,
+    dur: 0.022,
+    attack: 0.001,
+    peak: 0.36,
+    filterType: 'bandpass',
+    freqStart: jitter(2650, 0.05),
+    freqEnd: jitter(1400, 0.05),
+    q: 1.4,
+  });
+  triggerBodyKnock(ctx, out, {
+    start: snapAt,
+    dur: 0.016,
+    freqStart: jitter(1420, 0.04),
+    freqEnd: 980,
+    peak: 0.11,
+    attack: 0.001,
+  });
+  triggerBodyKnock(ctx, out, {
+    start: snapAt + 0.003,
+    dur: 0.034,
+    freqStart: jitter(145, 0.04),
+    freqEnd: 74,
+    peak: 0.24,
+    attack: 0.002,
+  });
+
+  // Stage 4 (132ms): Whisper-soft mechanical film-advance gear settle
+  const windAt = now + 0.132;
+  triggerNoiseBurst(ctx, out, pinkNoise, {
+    start: windAt,
+    dur: 0.068,
+    attack: 0.014,
+    peak: 0.075,
+    filterType: 'bandpass',
+    freqStart: 1350,
+    freqEnd: 1850,
+    q: 1.8,
+  });
+  triggerNoiseBurst(ctx, out, pinkNoise, {
+    start: windAt + 0.018,
+    dur: 0.007,
+    attack: 0.0008,
+    peak: 0.08,
+    filterType: 'bandpass',
+    freqStart: 2900,
+    q: 3.0,
+  });
+  triggerNoiseBurst(ctx, out, pinkNoise, {
+    start: windAt + 0.048,
+    dur: 0.007,
+    attack: 0.0008,
+    peak: 0.07,
+    filterType: 'bandpass',
+    freqStart: 3150,
+    q: 3.0,
+  });
+}
+
+/**
+ * Schedules a realistic rubber-roller paper feed pulse:
+ * textured archival cardstock gliding through velvet rollers + hushed brushless
+ * stepper hum (warm low-passed sine harmonics with gentle roller flutter — ZERO
+ * harsh buzzing sawtooth oscillators!).
+ */
+function schedulePaperFeedPulse(
+  eng: AcousticEngine,
+  dest: AudioNode,
+  opts: {
+    start: number;
+    dur: number;
+    motorHz: number;
+    paperCenterHz: number;
+    paperPeak: number;
+    motorPeak: number;
+    flutterHz: number;
+  },
+): void {
+  const { ctx, pinkNoise, brownNoise } = eng;
+  const { start, dur, motorHz, paperCenterHz, paperPeak, motorPeak, flutterHz } = opts;
+
+  // 1. Textured cardstock sliding through steel print slot (pink noise + soft LFO roller cadence)
+  const paperSrc = ctx.createBufferSource();
+  paperSrc.buffer = pinkNoise;
+  paperSrc.loop = true;
+
+  const paperFilter = ctx.createBiquadFilter();
+  paperFilter.type = 'bandpass';
+  paperFilter.frequency.setValueAtTime(jitter(paperCenterHz, 0.04), start);
+  paperFilter.frequency.linearRampToValueAtTime(
+    jitter(paperCenterHz * 0.92, 0.04),
+    start + dur,
+  );
+  paperFilter.Q.setValueAtTime(1.15, start);
+
+  // Separate roller-modulation stage BEFORE envelope gain so fade-out hits true zero
+  const modGain = ctx.createGain();
+  modGain.gain.setValueAtTime(1, start);
+
+  const flutterOsc = ctx.createOscillator();
+  const flutterDepth = ctx.createGain();
+  flutterOsc.type = 'sine';
+  flutterOsc.frequency.setValueAtTime(flutterHz, start);
+  flutterDepth.gain.setValueAtTime(0.16, start);
+  flutterOsc.connect(flutterDepth);
+  flutterDepth.connect(modGain.gain);
+
+  const paperGain = ctx.createGain();
+  const fadeIn = Math.min(0.038, dur * 0.22);
+  const fadeOut = Math.min(0.055, dur * 0.28);
+  paperGain.gain.setValueAtTime(0.0001, start);
+  paperGain.gain.linearRampToValueAtTime(paperPeak, start + fadeIn);
+  paperGain.gain.setValueAtTime(paperPeak * 0.9, start + Math.max(fadeIn, dur - fadeOut));
+  paperGain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+
+  paperSrc.connect(paperFilter);
+  paperFilter.connect(modGain);
+  modGain.connect(paperGain);
+  paperGain.connect(dest);
+
+  paperSrc.start(start, Math.random() * 1.2);
+  paperSrc.stop(start + dur + 0.02);
+  flutterOsc.start(start);
+  flutterOsc.stop(start + dur + 0.02);
+
+  // 2. Warm velvet low-end roller rumble (brown noise through tight lowpass)
+  const rumbleSrc = ctx.createBufferSource();
+  rumbleSrc.buffer = brownNoise;
+  rumbleSrc.loop = true;
+
+  const rumbleLp = ctx.createBiquadFilter();
+  rumbleLp.type = 'lowpass';
+  rumbleLp.frequency.setValueAtTime(280, start);
+
+  const rumbleGain = ctx.createGain();
+  rumbleGain.gain.setValueAtTime(0.0001, start);
+  rumbleGain.gain.linearRampToValueAtTime(paperPeak * 0.65, start + fadeIn);
+  rumbleGain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+
+  rumbleSrc.connect(rumbleLp);
+  rumbleLp.connect(rumbleGain);
+  rumbleGain.connect(dest);
+  rumbleSrc.start(start, Math.random() * 1.2);
+  rumbleSrc.stop(start + dur + 0.02);
+
+  // 3. Hushed sealed brushless stepper resonance (two soft filtered sines, never sawtooth)
+  const fundOsc = ctx.createOscillator();
+  const harmOsc = ctx.createOscillator();
+  fundOsc.type = 'sine';
+  harmOsc.type = 'triangle';
+
+  fundOsc.frequency.setValueAtTime(motorHz * 0.94, start);
+  fundOsc.frequency.linearRampToValueAtTime(motorHz, start + Math.min(0.06, dur * 0.25));
+  fundOsc.frequency.linearRampToValueAtTime(motorHz * 0.95, start + dur);
+
+  harmOsc.frequency.setValueAtTime(motorHz * 2.01, start);
+  harmOsc.frequency.linearRampToValueAtTime(motorHz * 1.94, start + dur);
+
+  const motorLp = ctx.createBiquadFilter();
+  motorLp.type = 'lowpass';
+  motorLp.frequency.setValueAtTime(Math.max(380, motorHz * 2.4), start);
+  motorLp.Q.setValueAtTime(0.8, start);
+
+  const harmGain = ctx.createGain();
+  harmGain.gain.setValueAtTime(0.28, start);
+
+  const motorGain = ctx.createGain();
+  motorGain.gain.setValueAtTime(0.0001, start);
+  motorGain.gain.linearRampToValueAtTime(motorPeak, start + fadeIn);
+  motorGain.gain.setValueAtTime(motorPeak * 0.85, start + Math.max(fadeIn, dur - fadeOut));
+  motorGain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+
+  fundOsc.connect(motorLp);
+  harmOsc.connect(harmGain);
+  harmGain.connect(motorLp);
+  motorLp.connect(motorGain);
+  motorGain.connect(dest);
+
+  fundOsc.start(start);
+  harmOsc.start(start);
+  fundOsc.stop(start + dur + 0.02);
+  harmOsc.stop(start + dur + 0.02);
+
+  // 4. Tiny mechanical roller engagement & stop ticks at pulse boundaries
+  triggerNoiseBurst(ctx, dest, pinkNoise, {
+    start,
+    dur: 0.009,
+    attack: 0.001,
+    peak: 0.085,
+    filterType: 'bandpass',
+    freqStart: 2200,
+    q: 2.2,
+  });
+}
+
+/**
+ * Physical guillotine blade shear + cardstock settle into the steel pickup tray
+ * (or soft roller sheet-release flap for studio sheets & Polaroid film).
+ */
+function schedulePaperRelease(
+  eng: AcousticEngine,
+  dest: AudioNode,
+  cutTime: number,
+  style: 'guillotine' | 'polaroid-flap' | 'sheet-glide',
+): void {
+  const { ctx, whiteNoise, pinkNoise } = eng;
+
+  if (style === 'guillotine') {
+    // Crisp steel blade slicing heavy matte stock ("shhk-tk")
+    triggerNoiseBurst(ctx, dest, whiteNoise, {
+      start: cutTime,
+      dur: 0.048,
+      attack: 0.003,
+      peak: 0.3,
+      filterType: 'bandpass',
+      freqStart: 3600,
+      freqEnd: 1700,
+      q: 1.2,
+    });
+    // Damped blade-stop body thud
+    triggerBodyKnock(ctx, dest, {
+      start: cutTime + 0.024,
+      dur: 0.032,
+      freqStart: 215,
+      freqEnd: 88,
+      peak: 0.22,
+      attack: 0.0015,
+    });
+    // Subtle cardstock flutter landing in tray
+    triggerNoiseBurst(ctx, dest, pinkNoise, {
+      start: cutTime + 0.068,
+      dur: 0.042,
+      attack: 0.008,
+      peak: 0.11,
+      filterType: 'bandpass',
+      freqStart: 1350,
+      freqEnd: 880,
+      q: 1.1,
+    });
+    return;
+  }
+
+  if (style === 'polaroid-flap') {
+    // Iconic instant-camera spring roller release & glossy film-shield flick
+    triggerNoiseBurst(ctx, dest, pinkNoise, {
+      start: cutTime,
+      dur: 0.026,
+      attack: 0.0015,
+      peak: 0.26,
+      filterType: 'bandpass',
+      freqStart: 2950,
+      freqEnd: 1450,
+      q: 1.8,
+    });
+    triggerBodyKnock(ctx, dest, {
+      start: cutTime + 0.004,
+      dur: 0.028,
+      freqStart: 310,
+      freqEnd: 120,
+      peak: 0.18,
+      attack: 0.0015,
+    });
+    return;
+  }
+
+  // Soft studio contact-sheet / dye-sub roller release settle
+  triggerNoiseBurst(ctx, dest, pinkNoise, {
+    start: cutTime,
+    dur: 0.055,
+    attack: 0.008,
+    peak: 0.15,
+    filterType: 'bandpass',
+    freqStart: 1550,
+    freqEnd: 920,
+    q: 1.0,
+  });
+  triggerBodyKnock(ctx, dest, {
+    start: cutTime + 0.012,
+    dur: 0.026,
+    freqStart: 175,
+    freqEnd: 90,
+    peak: 0.13,
+    attack: 0.002,
+  });
+}
+
+/**
+ * Layout-specific immersive analog dispenser foley synced to each format's
+ * physical dispensing animation:
+ * - strip-4: 4 calm thermal cardstock feeds + steel guillotine shear & tray drop
+ * - strip-3: 3 brisk kiosk chute feeds + steel guillotine shear
+ * - grid-2x3: 2 velvety heavy studio-lab twin-roller pulls + soft sheet settle
+ * - grid-2x2: 2 smooth tabletop dye-sub passes + gentle tray release
+ * - polaroid: iconic continuous SX-70 / 600 miniature roller ejection + film flap snap
  */
 export function playDispenserFeed(
   muted: boolean,
   layoutId: LayoutId = 'strip-4',
 ): void {
   if (muted) return;
-  const audio = getOutput();
-  if (!audio) return;
-  const { ctx, out } = audio;
-
+  const eng = getEngine();
+  if (!eng) return;
+  const { ctx, out } = eng;
   const baseNow = ctx.currentTime;
 
+  // Smoothly silence any previously playing dispenser sequence on rapid replays
+  if (activeDispenserBus && activeDispenserBus.context === ctx) {
+    try {
+      activeDispenserBus.gain.cancelScheduledValues(baseNow);
+      activeDispenserBus.gain.setValueAtTime(activeDispenserBus.gain.value, baseNow);
+      activeDispenserBus.gain.linearRampToValueAtTime(0.0001, baseNow + 0.035);
+    } catch {
+      // Ignore already-disconnected bus
+    }
+  }
+
+  const bus = ctx.createGain();
+  bus.gain.setValueAtTime(1, baseNow);
+  bus.connect(out);
+  activeDispenserBus = bus;
+
   if (layoutId === 'polaroid') {
-    // Classic swift continuous SX-70 / Instant 600 motorized film ejection whirr
-    scheduleStepperPulse(ctx, out, baseNow + 0.03, 0.84, 315, 1650, 0.3, 0.2);
-    scheduleCutterRelease(ctx, out, baseNow + 0.88, true);
+    schedulePaperFeedPulse(eng, bus, {
+      start: baseNow + 0.03,
+      dur: 0.84,
+      motorHz: 265,
+      paperCenterHz: 1850,
+      paperPeak: 0.24,
+      motorPeak: 0.085,
+      flutterHz: 29,
+    });
+    schedulePaperRelease(eng, bus, baseNow + 0.88, 'polaroid-flap');
     return;
   }
 
   if (layoutId === 'strip-3') {
     const pulses = [
-      { offset: 0.04, dur: 0.36, freq: 215 },
-      { offset: 0.52, dur: 0.38, freq: 222 },
-      { offset: 1.02, dur: 0.38, freq: 210 },
+      { offset: 0.04, dur: 0.36, motorHz: 192 },
+      { offset: 0.52, dur: 0.38, motorHz: 198 },
+      { offset: 1.02, dur: 0.38, motorHz: 188 },
     ];
     for (const p of pulses) {
-      scheduleStepperPulse(ctx, out, baseNow + p.offset, p.dur, p.freq, 1250, 0.32, 0.16);
+      schedulePaperFeedPulse(eng, bus, {
+        start: baseNow + p.offset,
+        dur: p.dur,
+        motorHz: p.motorHz,
+        paperCenterHz: 1450,
+        paperPeak: 0.25,
+        motorPeak: 0.072,
+        flutterHz: 22,
+      });
     }
-    scheduleCutterRelease(ctx, out, baseNow + 1.44, true);
+    schedulePaperRelease(eng, bus, baseNow + 1.44, 'guillotine');
     return;
   }
 
   if (layoutId === 'grid-2x3') {
-    // Heavy pro-lab contact-sheet twin rollers
-    scheduleStepperPulse(ctx, out, baseNow + 0.05, 0.72, 152, 920, 0.34, 0.19);
-    scheduleStepperPulse(ctx, out, baseNow + 0.92, 0.78, 146, 880, 0.34, 0.19);
-    scheduleCutterRelease(ctx, out, baseNow + 1.74, false);
+    schedulePaperFeedPulse(eng, bus, {
+      start: baseNow + 0.05,
+      dur: 0.72,
+      motorHz: 142,
+      paperCenterHz: 1120,
+      paperPeak: 0.26,
+      motorPeak: 0.082,
+      flutterHz: 16,
+    });
+    schedulePaperFeedPulse(eng, bus, {
+      start: baseNow + 0.92,
+      dur: 0.78,
+      motorHz: 138,
+      paperCenterHz: 1080,
+      paperPeak: 0.26,
+      motorPeak: 0.082,
+      flutterHz: 16,
+    });
+    schedulePaperRelease(eng, bus, baseNow + 1.74, 'sheet-glide');
     return;
   }
 
   if (layoutId === 'grid-2x2') {
-    // Smooth tabletop dye-sub 2-pass glide
-    scheduleStepperPulse(ctx, out, baseNow + 0.05, 0.52, 236, 1320, 0.26, 0.14);
-    scheduleStepperPulse(ctx, out, baseNow + 0.76, 0.74, 248, 1380, 0.28, 0.15);
-    scheduleCutterRelease(ctx, out, baseNow + 1.54, false);
+    schedulePaperFeedPulse(eng, bus, {
+      start: baseNow + 0.05,
+      dur: 0.52,
+      motorHz: 210,
+      paperCenterHz: 1520,
+      paperPeak: 0.22,
+      motorPeak: 0.064,
+      flutterHz: 24,
+    });
+    schedulePaperFeedPulse(eng, bus, {
+      start: baseNow + 0.76,
+      dur: 0.74,
+      motorHz: 218,
+      paperCenterHz: 1580,
+      paperPeak: 0.24,
+      motorPeak: 0.068,
+      flutterHz: 24,
+    });
+    schedulePaperRelease(eng, bus, baseNow + 1.54, 'sheet-glide');
     return;
   }
 
-  // Default: Classic 4-Cut Kiosk Thermal Strip (4 distinct frame steps + guillotine cut)
+  // Default: Classic 4-Cut Kiosk Thermal Strip (4 smooth cardstock stepper feeds + steel guillotine cut)
   const pulses = [
-    { offset: 0.04, dur: 0.34, freq: 196 },
-    { offset: 0.48, dur: 0.34, freq: 202 },
-    { offset: 0.94, dur: 0.36, freq: 194 },
-    { offset: 1.42, dur: 0.36, freq: 198 },
+    { offset: 0.04, dur: 0.34, motorHz: 178 },
+    { offset: 0.48, dur: 0.34, motorHz: 184 },
+    { offset: 0.94, dur: 0.36, motorHz: 176 },
+    { offset: 1.42, dur: 0.36, motorHz: 181 },
   ];
   for (const p of pulses) {
-    scheduleStepperPulse(ctx, out, baseNow + p.offset, p.dur, p.freq, 1150, 0.32, 0.16);
+    schedulePaperFeedPulse(eng, bus, {
+      start: baseNow + p.offset,
+      dur: p.dur,
+      motorHz: p.motorHz,
+      paperCenterHz: 1380,
+      paperPeak: 0.25,
+      motorPeak: 0.072,
+      flutterHz: 20,
+    });
   }
-  scheduleCutterRelease(ctx, out, baseNow + 1.84, true);
+  schedulePaperRelease(eng, bus, baseNow + 1.84, 'guillotine');
 }
