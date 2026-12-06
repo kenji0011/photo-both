@@ -10,8 +10,9 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { DuoSessionController } from '../hooks/useDuoSession';
+import { useSlidingIndicator } from '../hooks/useSlidingIndicator';
 import {
   buildInviteUrl,
   formatRoomCode,
@@ -20,6 +21,7 @@ import {
 } from '../lib/duoProtocol';
 import { playToggleClick } from '../lib/sound';
 import type { AppState } from '../types/booth';
+import { SlidingPill } from './SlidingIndicator';
 
 interface DuoBoothModalProps {
   open: boolean;
@@ -54,6 +56,13 @@ export function DuoBoothModal({
     initialJoinCode ? formatRoomCode(initialJoinCode) : '',
   );
   const [copiedKind, setCopiedKind] = useState<'link' | 'code' | null>(null);
+
+  const tabTrackRef = useRef<HTMLDivElement | null>(null);
+  const tabPillRect = useSlidingIndicator(
+    tabTrackRef,
+    tab,
+    open && !duo.isConnected ? 1 : 0,
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -99,7 +108,6 @@ export function DuoBoothModal({
       setCopiedKind(kind);
       window.setTimeout(() => setCopiedKind(null), 1800);
     } catch {
-      // Fallback copy via temporary input
       const input = document.createElement('input');
       input.value = text;
       document.body.appendChild(input);
@@ -150,10 +158,10 @@ export function DuoBoothModal({
         }
       }}
     >
-      <div className="animate-panel-swap w-full max-w-[440px] overflow-hidden rounded-[22px] border border-[#181715] bg-[#F4F1EA] text-[#181715] shadow-[0_4px_12px_rgba(22,21,19,0.16),0_28px_60px_-16px_rgba(22,21,19,0.42)]">
+      <div className="animate-panel-swap w-full max-w-[440px] overflow-hidden rounded-[24px] border border-[#181715]/14 bg-[#F4F1EA] text-[#181715] shadow-[0_4px_12px_rgba(22,21,19,0.16),0_28px_60px_-16px_rgba(22,21,19,0.42)]">
         {/* Modal Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-[#D6D0C4] px-5 pt-5 pb-4">
-          <div>
+        <div className="flex items-start justify-between gap-3 border-b border-[#181715]/10 px-5 pt-5 pb-4">
+          <div className="min-w-0">
             {gateMode && onGateBack && (
               <button
                 type="button"
@@ -161,9 +169,9 @@ export function DuoBoothModal({
                   playToggleClick(muted);
                   onGateBack();
                 }}
-                className="mb-1.5 inline-flex items-center gap-1 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-[#57534C] transition-colors hover:text-[#181715] cursor-pointer"
+                className="mb-2 inline-flex items-center gap-1.5 text-xs font-medium text-[#57534C] transition-[transform,colors] duration-150 hover:text-[#181715] active:scale-[0.97] cursor-pointer"
               >
-                <ArrowLeft className="h-3 w-3" />
+                <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} />
                 <span>Solo or Duo</span>
               </button>
             )}
@@ -174,7 +182,7 @@ export function DuoBoothModal({
               Duo Booth
             </h2>
             {gateMode && (
-              <p className="mt-1.5 text-xs text-[#57534C]">
+              <p className="mt-1.5 text-xs leading-relaxed text-[#57534C]">
                 Generate a room or join a friend first — then step into the booth together.
               </p>
             )}
@@ -187,54 +195,58 @@ export function DuoBoothModal({
               onClose();
             }}
             aria-label="Close Duo Booth modal"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#D6D0C4] bg-[#EAE5DA] text-[#181715] transition-colors hover:border-[#181715] cursor-pointer"
+            className="relative inline-flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full border border-[#181715]/12 bg-[#EAE5DA] text-[#181715] transition-[transform,colors] duration-150 after:absolute after:-inset-2 after:content-[''] hover:border-[#181715]/45 active:scale-[0.97] cursor-pointer"
           >
-            <X className="h-4 w-4" />
+            <X className="h-4 w-4" strokeWidth={1.75} />
           </button>
         </div>
 
         {/* Body */}
-        <div className="space-y-4 px-5 py-5">
+        <div className="space-y-4 p-5">
           {/* Active Connected State */}
           {duo.isConnected && duo.roomCode ? (
             <div className="space-y-4">
-              <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#D6D0C4] bg-[#FAF9F6] px-4 py-3.5">
-                <div>
-                  <div className="flex items-center gap-1.5">
+              <div className="space-y-1.5">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="text-xs font-medium text-[#57534C]">
+                    Room code
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#181715]">
                     <span className="h-2 w-2 rounded-full bg-[#3E6E3B]" />
-                    <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-[#57534C]">
-                      Connected — Room code
-                    </span>
-                  </div>
-                  <div className="mt-1 font-mono text-2xl font-semibold tracking-[0.16em] text-[#181715] tabular-nums">
-                    {formatRoomCode(duo.roomCode)}
-                  </div>
+                    <span>Connected</span>
+                  </span>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => void handleCopy('link')}
-                  className="tactile-btn inline-flex min-h-[36px] flex-shrink-0 items-center justify-center rounded-full border border-[#D6D0C4] bg-[#EAE5DA] px-4 text-xs font-medium text-[#181715] hover:border-[#181715] cursor-pointer"
-                >
-                  <span className="grid grid-cols-1 grid-rows-1 place-items-center">
-                    <span
-                      className={`icon-swap-layer col-start-1 row-start-1 inline-flex items-center gap-1.5 ${
-                        copiedKind === 'link' ? 'is-active' : 'is-inactive'
-                      }`}
-                    >
-                      <Check className="h-3.5 w-3.5 text-[#3E6E3B]" />
-                      <span>Copied</span>
-                    </span>
-                    <span
-                      className={`icon-swap-layer col-start-1 row-start-1 inline-flex items-center gap-1.5 ${
-                        copiedKind !== 'link' ? 'is-active' : 'is-inactive'
-                      }`}
-                    >
-                      <Link2 className="h-3.5 w-3.5" />
-                      <span>Copy link</span>
-                    </span>
+                <div className="flex items-center justify-between gap-3 rounded-[14px] border border-[#181715]/12 bg-[#FAF9F6] px-4 py-3">
+                  <span className="font-mono text-[26px] font-semibold tracking-[0.16em] text-[#181715] tabular-nums">
+                    {formatRoomCode(duo.roomCode)}
                   </span>
-                </button>
+
+                  <button
+                    type="button"
+                    onClick={() => void handleCopy('link')}
+                    className="tactile-btn inline-flex min-h-[34px] flex-shrink-0 items-center justify-center rounded-full border border-[#181715]/12 bg-[#EAE5DA] px-3.5 text-xs font-medium text-[#181715] hover:border-[#181715]/45 cursor-pointer"
+                  >
+                    <span className="grid grid-cols-1 grid-rows-1 place-items-center">
+                      <span
+                        className={`icon-swap-layer col-start-1 row-start-1 inline-flex items-center gap-1.5 ${
+                          copiedKind === 'link' ? 'is-active' : 'is-inactive'
+                        }`}
+                      >
+                        <Check className="h-3.5 w-3.5 text-[#3E6E3B]" strokeWidth={1.75} />
+                        <span>Copied</span>
+                      </span>
+                      <span
+                        className={`icon-swap-layer col-start-1 row-start-1 inline-flex items-center gap-1.5 ${
+                          copiedKind !== 'link' ? 'is-active' : 'is-inactive'
+                        }`}
+                      >
+                        <Link2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+                        <span>Copy link</span>
+                      </span>
+                    </span>
+                  </button>
+                </div>
               </div>
 
               <div className="space-y-3">
@@ -248,20 +260,20 @@ export function DuoBoothModal({
                     }}
                     className="tactile-btn inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-[#181715] bg-[#181715] px-5 text-sm font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer"
                   >
-                    <Camera className="h-4 w-4" />
+                    <Camera className="h-4 w-4" strokeWidth={1.75} />
                     <span>Start shooting</span>
                   </button>
                 )}
-                <div className="border-t border-[#D6D0C4]/80 pt-3">
+                <div className="border-t border-[#181715]/10 pt-3">
                   <button
                     type="button"
                     onClick={() => {
                       playToggleClick(muted);
                       duo.leaveRoom();
                     }}
-                    className="tactile-btn inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-full border border-[#D9381E]/35 bg-[#FAF9F6] px-4 text-xs font-medium text-[#B52D18] hover:border-[#D9381E] hover:bg-[#D9381E] hover:text-[#FAF9F6] cursor-pointer"
+                    className="tactile-btn inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-full border border-[#D9381E]/30 bg-[#FAF9F6] px-4 text-xs font-medium text-[#B52D18] hover:border-[#D9381E] hover:bg-[#D9381E] hover:text-[#FAF9F6] cursor-pointer"
                   >
-                    <LogOut className="h-3.5 w-3.5" />
+                    <LogOut className="h-3.5 w-3.5" strokeWidth={1.75} />
                     <span>Leave room</span>
                   </button>
                 </div>
@@ -269,17 +281,26 @@ export function DuoBoothModal({
             </div>
           ) : (
             <>
-              {/* Create / Join Mode Switcher */}
-              <div className="grid grid-cols-2 rounded-full border border-[#D6D0C4] bg-[#EAE5DA] p-1">
+              {/* Create / Join Mode Switcher (Smooth Sliding Pill) */}
+              <div
+                ref={tabTrackRef}
+                role="tablist"
+                aria-label="Duo room mode"
+                className="relative grid grid-cols-2 rounded-full border border-[#181715]/10 bg-[#EAE5DA] p-1"
+              >
+                <SlidingPill rect={tabPillRect} className="bg-[#181715]" />
                 <button
                   type="button"
+                  role="tab"
+                  aria-selected={tab === 'create'}
+                  data-pill-key="create"
                   onClick={() => {
                     playToggleClick(muted);
                     setTab('create');
                   }}
-                  className={`min-h-[34px] rounded-full text-xs font-medium transition-colors cursor-pointer ${
+                  className={`relative z-10 min-h-[36px] rounded-full text-xs font-medium transition-[transform,colors] duration-150 active:scale-[0.97] cursor-pointer ${
                     tab === 'create'
-                      ? 'bg-[#181715] text-[#F4F1EA]'
+                      ? 'text-[#F4F1EA]'
                       : 'text-[#57534C] hover:text-[#181715]'
                   }`}
                 >
@@ -287,13 +308,16 @@ export function DuoBoothModal({
                 </button>
                 <button
                   type="button"
+                  role="tab"
+                  aria-selected={tab === 'join'}
+                  data-pill-key="join"
                   onClick={() => {
                     playToggleClick(muted);
                     setTab('join');
                   }}
-                  className={`min-h-[34px] rounded-full text-xs font-medium transition-colors cursor-pointer ${
+                  className={`relative z-10 min-h-[36px] rounded-full text-xs font-medium transition-[transform,colors] duration-150 active:scale-[0.97] cursor-pointer ${
                     tab === 'join'
-                      ? 'bg-[#181715] text-[#F4F1EA]'
+                      ? 'text-[#F4F1EA]'
                       : 'text-[#57534C] hover:text-[#181715]'
                   }`}
                 >
@@ -302,77 +326,86 @@ export function DuoBoothModal({
               </div>
 
               {tab === 'create' ? (
-                <div className="space-y-3.5">
+                <div className="space-y-4">
                   {duo.role === 'host' && duo.roomCode ? (
-                    <div className="space-y-3 rounded-2xl border border-[#D6D0C4] bg-[#EAE5DA]/75 p-4">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-[#57534C]">
-                          Your Invite Code
-                        </span>
-                        <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#181715]">
-                          {duo.status === 'creating' ? (
-                            <>
-                              <Loader2 className="h-3 w-3 animate-spin" />
-                              <span>Opening room…</span>
-                            </>
-                          ) : duo.status === 'waiting' ? (
-                            <>
-                              <span className="h-2 w-2 animate-pulse rounded-full bg-amber-500" />
-                              <span>Waiting for friend…</span>
-                            </>
-                          ) : (
-                            <span>Disconnected</span>
-                          )}
-                        </span>
-                      </div>
-
-                      <div className="flex items-center justify-between gap-3 rounded-xl border border-[#D6D0C4] bg-[#FAF9F6] px-4 py-3">
-                        <span className="font-mono text-[26px] font-semibold tracking-[0.16em] text-[#181715] tabular-nums">
-                          {formatRoomCode(duo.roomCode)}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => void handleCopy('code')}
-                          className="tactile-btn inline-flex min-h-[32px] items-center justify-center rounded-full border border-[#D6D0C4] bg-[#EAE5DA] px-3 text-[11px] font-medium text-[#181715] hover:border-[#181715] cursor-pointer"
-                        >
-                          <span className="grid grid-cols-1 grid-rows-1 place-items-center">
-                            <span
-                              className={`icon-swap-layer col-start-1 row-start-1 inline-flex items-center gap-1 ${
-                                copiedKind === 'code' ? 'is-active' : 'is-inactive'
-                              }`}
-                            >
-                              <Check className="h-3.5 w-3.5 text-[#3E6E3B]" />
-                              <span>Copied</span>
-                            </span>
-                            <span
-                              className={`icon-swap-layer col-start-1 row-start-1 inline-flex items-center gap-1 ${
-                                copiedKind !== 'code' ? 'is-active' : 'is-inactive'
-                              }`}
-                            >
-                              <Copy className="h-3.5 w-3.5" />
-                              <span>Copy code</span>
-                            </span>
+                    <div className="space-y-3.5">
+                      <div className="space-y-1.5">
+                        <div className="flex items-baseline justify-between gap-2">
+                          <span className="text-xs font-medium text-[#57534C]">
+                            Your invite code
                           </span>
-                        </button>
+                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#181715]">
+                            {duo.status === 'creating' ? (
+                              <>
+                                <Loader2 className="h-3.5 w-3.5 animate-spin text-[#57534C]" strokeWidth={1.75} />
+                                <span>Opening room…</span>
+                              </>
+                            ) : duo.status === 'waiting' ? (
+                              <>
+                                <span className="h-2 w-2 rounded-full bg-[#C96A22]" />
+                                <span>Waiting for friend…</span>
+                              </>
+                            ) : (
+                              <span className="text-[#57534C]">Disconnected</span>
+                            )}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-3 rounded-[14px] border border-[#181715]/12 bg-[#FAF9F6] px-4 py-3.5">
+                          <span className="font-mono text-[26px] font-semibold tracking-[0.16em] text-[#181715] tabular-nums">
+                            {formatRoomCode(duo.roomCode)}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => void handleCopy('code')}
+                            className="tactile-btn inline-flex min-h-[34px] flex-shrink-0 items-center justify-center rounded-full border border-[#181715]/12 bg-[#EAE5DA] px-3.5 text-xs font-medium text-[#181715] hover:border-[#181715]/45 cursor-pointer"
+                          >
+                            <span className="grid grid-cols-1 grid-rows-1 place-items-center">
+                              <span
+                                className={`icon-swap-layer col-start-1 row-start-1 inline-flex items-center gap-1.5 ${
+                                  copiedKind === 'code' ? 'is-active' : 'is-inactive'
+                                }`}
+                              >
+                                <Check className="h-3.5 w-3.5 text-[#3E6E3B]" strokeWidth={1.75} />
+                                <span>Copied</span>
+                              </span>
+                              <span
+                                className={`icon-swap-layer col-start-1 row-start-1 inline-flex items-center gap-1.5 ${
+                                  copiedKind !== 'code' ? 'is-active' : 'is-inactive'
+                                }`}
+                              >
+                                <Copy className="h-3.5 w-3.5" strokeWidth={1.75} />
+                                <span>Copy code</span>
+                              </span>
+                            </span>
+                          </button>
+                        </div>
                       </div>
 
                       <div className="flex items-center gap-2">
                         <button
                           type="button"
                           onClick={() => void handleCopy('link')}
-                          className="tactile-btn inline-flex min-h-[40px] flex-1 items-center justify-center gap-2 rounded-full border border-[#181715] bg-[#181715] px-4 text-xs font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer"
+                          className="tactile-btn inline-flex min-h-[44px] flex-1 items-center justify-center rounded-full border border-[#181715] bg-[#181715] px-5 text-[13px] font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer"
                         >
-                          {copiedKind === 'link' ? (
-                            <>
-                              <Check className="h-3.5 w-3.5" />
-                              <span>Invite Link Copied!</span>
-                            </>
-                          ) : (
-                            <>
-                              <Link2 className="h-3.5 w-3.5" />
-                              <span>Copy Invite Link</span>
-                            </>
-                          )}
+                          <span className="grid grid-cols-1 grid-rows-1 place-items-center">
+                            <span
+                              className={`icon-swap-layer col-start-1 row-start-1 inline-flex items-center gap-2 ${
+                                copiedKind === 'link' ? 'is-active' : 'is-inactive'
+                              }`}
+                            >
+                              <Check className="h-4 w-4 text-[#6FA46B]" strokeWidth={1.75} />
+                              <span>Invite link copied</span>
+                            </span>
+                            <span
+                              className={`icon-swap-layer col-start-1 row-start-1 inline-flex items-center gap-2 ${
+                                copiedKind !== 'link' ? 'is-active' : 'is-inactive'
+                              }`}
+                            >
+                              <Link2 className="h-4 w-4" strokeWidth={1.75} />
+                              <span>Copy invite link</span>
+                            </span>
+                          </span>
                         </button>
 
                         {canShareLink && (
@@ -380,14 +413,14 @@ export function DuoBoothModal({
                             type="button"
                             onClick={() => void handleNativeShare()}
                             aria-label="Share invite link"
-                            className="tactile-btn inline-flex h-[40px] w-[40px] flex-shrink-0 items-center justify-center rounded-full border border-[#D6D0C4] bg-[#FAF9F6] text-[#181715] hover:border-[#181715] cursor-pointer"
+                            className="tactile-btn inline-flex h-[44px] w-[44px] flex-shrink-0 items-center justify-center rounded-full border border-[#181715]/12 bg-[#FAF9F6] text-[#181715] hover:border-[#181715]/45 cursor-pointer"
                           >
-                            <Share2 className="h-4 w-4" />
+                            <Share2 className="h-4 w-4" strokeWidth={1.75} />
                           </button>
                         )}
                       </div>
 
-                      <div className="flex items-center justify-between pt-1">
+                      <div className="flex items-center justify-between gap-3 border-t border-[#181715]/10 pt-3">
                         <button
                           type="button"
                           onClick={() => {
@@ -399,7 +432,7 @@ export function DuoBoothModal({
                             onEnterCapture();
                             onClose();
                           }}
-                          className="text-xs font-medium text-[#181715] underline underline-offset-4 hover:opacity-70 cursor-pointer"
+                          className="py-1 text-xs font-medium text-[#181715] underline decoration-[#181715]/40 decoration-[1px] underline-offset-[0.22em] transition-[transform,opacity] duration-150 hover:decoration-[#181715] hover:opacity-75 active:scale-[0.97] cursor-pointer"
                         >
                           {gateMode
                             ? 'Enter booth while waiting'
@@ -411,7 +444,7 @@ export function DuoBoothModal({
                             playToggleClick(muted);
                             duo.leaveRoom();
                           }}
-                          className="text-xs font-medium text-[#57534C] hover:text-[#D9381E] cursor-pointer"
+                          className="py-1 text-xs font-medium text-[#57534C] transition-[transform,colors] duration-150 hover:text-[#D9381E] active:scale-[0.97] cursor-pointer"
                         >
                           Cancel room
                         </button>
@@ -433,8 +466,17 @@ export function DuoBoothModal({
                         }}
                         className="tactile-btn inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-[#181715] bg-[#181715] px-5 text-sm font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer disabled:opacity-50"
                       >
-                        <Users className="h-4 w-4" />
-                        <span>Generate room code &amp; link</span>
+                        {isBusy ? (
+                          <>
+                            <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} />
+                            <span>Opening room…</span>
+                          </>
+                        ) : (
+                          <>
+                            <Users className="h-4 w-4" strokeWidth={1.75} />
+                            <span>Generate room code &amp; link</span>
+                          </>
+                        )}
                       </button>
                     </div>
                   )}
@@ -444,7 +486,7 @@ export function DuoBoothModal({
                   <div>
                     <label
                       htmlFor="duo-room-code-input"
-                      className="mb-1.5 block font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-[#57534C]"
+                      className="mb-1.5 block text-xs font-medium text-[#57534C]"
                     >
                       Enter 6-character room code
                     </label>
@@ -460,7 +502,7 @@ export function DuoBoothModal({
                       autoCapitalize="characters"
                       spellCheck={false}
                       maxLength={7}
-                      className="w-full rounded-xl border border-[#D6D0C4] bg-[#FAF9F6] px-4 py-3 text-center font-mono text-2xl font-semibold tracking-[0.18em] text-[#181715] uppercase placeholder:text-[#57534C]/35 focus:border-[#181715] focus:outline-none"
+                      className="w-full rounded-[14px] border border-[#181715]/14 bg-[#FAF9F6] px-4 py-3 text-center font-mono text-2xl font-semibold tracking-[0.18em] text-[#181715] uppercase tabular-nums placeholder:text-[#57534C]/35 focus:border-[#181715] focus:outline-none"
                     />
                   </div>
 
@@ -471,12 +513,12 @@ export function DuoBoothModal({
                   >
                     {duo.status === 'connecting' ? (
                       <>
-                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} />
                         <span>Connecting to booth…</span>
                       </>
                     ) : (
                       <>
-                        <Camera className="h-4 w-4" />
+                        <Camera className="h-4 w-4" strokeWidth={1.75} />
                         <span>Join Duo Booth</span>
                       </>
                     )}
@@ -488,7 +530,7 @@ export function DuoBoothModal({
 
           {/* Error Banner */}
           {duo.errorMessage && (
-            <div className="rounded-xl border border-[#D9381E]/35 bg-[#D9381E]/8 px-3.5 py-2.5 text-xs leading-relaxed text-[#B52D18]">
+            <div className="rounded-[14px] border border-[#D9381E]/30 bg-[#D9381E]/8 px-3.5 py-2.5 text-xs leading-relaxed text-[#B52D18]">
               {duo.errorMessage}
             </div>
           )}
