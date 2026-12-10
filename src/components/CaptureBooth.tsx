@@ -17,6 +17,7 @@ import type { DuoSessionController } from '../hooks/useDuoSession';
 import { useFaceFilterTracker } from '../hooks/useFaceFilterTracker';
 import { computeFittedSize, useMeasuredSize } from '../hooks/useMeasuredSize';
 import { useSlidingIndicator } from '../hooks/useSlidingIndicator';
+import type { StudioHintsController } from '../hooks/useStudioHints';
 import {
   BURST_FRAME_COUNT,
   BURST_INTERVAL_MS,
@@ -63,6 +64,7 @@ import { HoverTip } from './HoverTip';
 import { LivePhotoIcon } from './LivePhotoIcon';
 import { ShutterButton } from './ShutterButton';
 import { SlidingPill } from './SlidingIndicator';
+import { StudioHintPill } from './StudioHintPill';
 
 interface CaptureBoothProps {
   layoutId: LayoutId;
@@ -88,6 +90,7 @@ interface CaptureBoothProps {
   onLiveBurstSync?: (enabled: boolean) => void;
   duoPlacement?: DuoPlacementId;
   onDuoPlacementChange?: (placement: DuoPlacementId) => void;
+  hints?: StudioHintsController;
 }
 
 const TIMER_OPTIONS: { value: TimerMode; label: string; tip: string }[] = [
@@ -129,6 +132,7 @@ export function CaptureBooth({
   onLiveBurstSync,
   duoPlacement = 'alternate',
   onDuoPlacementChange,
+  hints,
 }: CaptureBoothProps) {
   const layout = LAYOUTS[layoutId];
   const finish = PAPER_FINISHES[finishId];
@@ -978,6 +982,7 @@ export function CaptureBooth({
 
   const handleSelectRetakeSlot = (index: number) => {
     if (isCapturing || isCapturingRef.current) return;
+    hints?.markSeen('shoot-retake-reorder');
     setSwapSourceIdx(null);
     burstBufferRef.current.clear();
     if (targetedRetakeIdx === index) {
@@ -998,6 +1003,7 @@ export function CaptureBooth({
 
   const handleTapSlotForSwap = (index: number) => {
     if (isCapturing || !onSwapSlots) return;
+    hints?.markSeen('shoot-retake-reorder');
     setTargetedRetakeIdx(null);
     if (swapSourceIdx === null) {
       if (!shots[index]) return;
@@ -1017,6 +1023,7 @@ export function CaptureBooth({
 
   const handleFilesSelected = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
+    hints?.markSeen('shoot-tools');
     stopCaptureSequence();
     setIsUploading(true);
     setUploadError(null);
@@ -1129,6 +1136,35 @@ export function CaptureBooth({
 
   // WYSIWYG split ordering: Host and Guest both see the exact same Left/Right (or Top/Bottom) placement as the printed card
   const localPanelFirst = isDuoGuest ? duoSwapSides : !duoSwapSides;
+
+  const prevFilledCountRef = useRef(filledCount);
+  useEffect(() => {
+    if (prevFilledCountRef.current === 0 && filledCount > 0) {
+      hints?.markSeen('shoot-film-live');
+      hints?.clearStageRest('capture');
+    }
+    prevFilledCountRef.current = filledCount;
+  }, [filledCount, hints]);
+
+  const activeCaptureHint =
+    !isCapturing &&
+    effectiveCountdown === null &&
+    cameraStatus === 'ready' &&
+    !faceTrayOpen &&
+    !turnAlertBanner &&
+    !isWaitingForFriendTurn &&
+    !viewfinderStatus &&
+    hints
+      ? hints.getActiveHint(
+          'capture',
+          filledCount === 0
+            ? [
+                'shoot-film-live',
+                ...(!isDuoGuest ? (['shoot-tools'] as const) : []),
+              ]
+            : ['shoot-retake-reorder'],
+        )
+      : null;
 
   return (
     <>
@@ -1315,6 +1351,21 @@ export function CaptureBooth({
                 {cameraStatus === 'ready' && viewfinderStatus && (
                   <div className="pointer-events-none absolute top-3.5 left-3.5 z-10 inline-flex items-center rounded-full bg-[#161513]/80 px-3 py-1 text-xs font-medium text-[#F4F1EA] tabular-nums sm:top-5 sm:left-5">
                     <span>{viewfinderStatus}</span>
+                  </div>
+                )}
+
+                {/* Contextual First-Timer Whisper Hint (hidden automatically during capture/countdown/HUD) */}
+                {activeCaptureHint && hints && (
+                  <div className="pointer-events-none absolute inset-x-3 top-3 z-20 flex justify-center sm:inset-x-5 sm:top-4">
+                    <StudioHintPill
+                      hint={activeCaptureHint}
+                      isTouchDevice={hints.isTouchDevice}
+                      tone="darkroom"
+                      showHideAll={hints.hasSeenAny}
+                      muted={muted}
+                      onDismiss={hints.dismiss}
+                      onDismissAll={hints.dismissAll}
+                    />
                   </div>
                 )}
 
@@ -1529,6 +1580,7 @@ export function CaptureBooth({
                       type="button"
                       onClick={() => {
                         playToggleClick(muted);
+                        hints?.markSeen('shoot-tools');
                         setFaceTrayOpen((open) => !open);
                       }}
                       disabled={isCapturing}
@@ -1793,6 +1845,7 @@ export function CaptureBooth({
                           data-pill-key={id}
                           onClick={(e) => {
                             playToggleClick(muted);
+                            hints?.markSeen('shoot-film-live');
                             onFilterChange(id);
                             e.currentTarget.scrollIntoView({
                               behavior: 'smooth',
@@ -1853,6 +1906,7 @@ export function CaptureBooth({
                   type="button"
                   onClick={() => {
                     playToggleClick(muted);
+                    hints?.markSeen('shoot-film-live');
                     setLiveBurstEnabled((v) => !v);
                   }}
                   disabled={isCapturing}
@@ -2020,6 +2074,7 @@ export function CaptureBooth({
                           data-pill-key={id}
                           onClick={(e) => {
                             playToggleClick(muted);
+                            hints?.markSeen('shoot-film-live');
                             onFilterChange(id);
                             e.currentTarget.scrollIntoView({
                               behavior: 'smooth',
@@ -2081,6 +2136,7 @@ export function CaptureBooth({
                     type="button"
                     onClick={() => {
                       playToggleClick(muted);
+                      hints?.markSeen('shoot-film-live');
                       setLiveBurstEnabled((v) => !v);
                     }}
                     disabled={isCapturing}
@@ -2244,6 +2300,7 @@ export function CaptureBooth({
                         setDragOverSlotIdx(null);
                         if (from !== null && from !== slot.index && onSwapSlots) {
                           playToggleClick(muted);
+                          hints?.markSeen('shoot-retake-reorder');
                           onSwapSlots(from, slot.index);
                         }
                       }}

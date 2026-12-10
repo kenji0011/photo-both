@@ -22,6 +22,7 @@ const PrintDispenser = lazy(() =>
   import('./components/PrintDispenser').then((m) => ({ default: m.PrintDispenser })),
 );
 import { useDuoSession } from './hooks/useDuoSession';
+import { useStudioHints } from './hooks/useStudioHints';
 import { parseRoomCodeFromUrl } from './lib/duoProtocol';
 import { normalizeDuoPlacement } from './lib/duoPlacement';
 import { getInfoPageHash, parseInfoPageHash } from './lib/infoPages';
@@ -110,6 +111,9 @@ export function App() {
     totalSlots: number;
   } | null>(null);
   const [remoteFlashTick, setRemoteFlashTick] = useState(0);
+  const activeHintStage =
+    appState === 'entrance' ? undefined : appState;
+  const studioHints = useStudioHints(activeHintStage);
 
   const shotsRef = useRef(shots);
   shotsRef.current = shots;
@@ -461,6 +465,7 @@ export function App() {
                 onSelectPage={handleOpenInfoPage}
                 onGoHome={handleCloseInfoPage}
                 onEnterBooth={handleEnterBooth}
+                onReplayHints={studioHints.resetAll}
               />
             </Suspense>
           </div>
@@ -481,7 +486,11 @@ export function App() {
             disabled={studioBusy}
             muted={muted}
             duoStatus={duo.status}
-            onOpenDuo={() => setDuoModalOpen(true)}
+            onOpenDuo={() => {
+              studioHints.markSeen('shoot-tools');
+              setDuoModalOpen(true);
+            }}
+            onReplayHints={studioHints.resetAll}
             onToggleMute={() => setMuted((m) => !m)}
             onGoHome={
               appState === 'dispenser'
@@ -516,6 +525,7 @@ export function App() {
                   onFinishChange={handleFinishChange}
                   filterId={options.filter}
                   muted={muted}
+                  hints={studioHints}
                   onStartShooting={() => setAppState('capture')}
                 />
               )}
@@ -551,11 +561,15 @@ export function App() {
                   duo={duo}
                   remoteCountdown={remoteCountdown}
                   remoteFlashTick={remoteFlashTick}
-                  onOpenDuoModal={() => setDuoModalOpen(true)}
+                  onOpenDuoModal={() => {
+                    studioHints.markSeen('shoot-tools');
+                    setDuoModalOpen(true);
+                  }}
                   onTimerModeSync={setDuoTimerMode}
                   onLiveBurstSync={setDuoLiveBurst}
                   duoPlacement={duoPlacement}
                   onDuoPlacementChange={setDuoPlacementRaw}
+                  hints={studioHints}
                 />
               )}
 
@@ -574,6 +588,7 @@ export function App() {
                   muted={muted}
                   onBusyChange={setStudioBusy}
                   onStartNewSession={handleStartNewSession}
+                  hints={studioHints}
                 />
               )}
             </Suspense>

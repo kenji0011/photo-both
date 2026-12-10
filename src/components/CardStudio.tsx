@@ -8,6 +8,7 @@ import { useRef, useState } from 'react';
 import { useCamera } from '../hooks/useCamera';
 import { computeFittedSize, useMeasuredSize } from '../hooks/useMeasuredSize';
 import { useSlidingIndicator } from '../hooks/useSlidingIndicator';
+import type { StudioHintsController } from '../hooks/useStudioHints';
 import { FILM_FILTERS } from '../lib/filters';
 import {
   PAPER_FINISHES,
@@ -25,6 +26,7 @@ import type {
 import { HoverTip } from './HoverTip';
 import { SeasonalDepthOverlay } from './SeasonalDepthOverlay';
 import { SlidingTabUnderline } from './SlidingIndicator';
+import { StudioHintPill } from './StudioHintPill';
 import { ThemePreviewThumb } from './ThemePreviewThumb';
 
 interface CardStudioProps {
@@ -34,6 +36,7 @@ interface CardStudioProps {
   onFinishChange: (finishId: PaperFinishId) => void;
   filterId: FilterId;
   muted: boolean;
+  hints?: StudioHintsController;
   onStartShooting: () => void;
 }
 
@@ -104,6 +107,7 @@ export function CardStudio({
   onFinishChange,
   filterId,
   muted,
+  hints,
   onStartShooting,
 }: CardStudioProps) {
   const layout = LAYOUTS[layoutId];
@@ -140,6 +144,7 @@ export function CardStudio({
 
   const handleToggleFacing = () => {
     playToggleClick(muted);
+    hints?.markSeen('card-cam-preview');
     const next: FacingMode = facingMode === 'user' ? 'environment' : 'user';
     setFacingMode(next);
     setIsMirrored(next === 'user');
@@ -147,13 +152,23 @@ export function CardStudio({
 
   const handlePickFinish = (id: PaperFinishId) => {
     playToggleClick(muted, true);
+    hints?.markSeen('card-select');
     onFinishChange(id);
   };
 
   const handlePickLayout = (id: LayoutId) => {
     playToggleClick(muted, true);
+    hints?.markSeen('card-select');
     onLayoutChange(id);
   };
+
+  const activeHint =
+    hints?.getActiveHint('select-card', [
+      'card-select',
+      ...(camPreviewOn && cameraStatus === 'ready'
+        ? (['card-cam-preview'] as const)
+        : []),
+    ]) ?? null;
 
   const [quartzDate] = useState(() => {
     const now = new Date();
@@ -281,6 +296,19 @@ export function CardStudio({
     <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
       {/* LIVE PHOTOCARD PREVIEW STAGE (Generous gallery showcase on desktop) */}
       <section className="relative flex min-h-[250px] flex-1 flex-col items-center justify-center bg-[#EAE5DA]/80 px-4 py-3 lg:p-8">
+        {activeHint && hints && (
+          <div className="pointer-events-none absolute inset-x-3 top-2.5 z-30 flex justify-center sm:top-4">
+            <StudioHintPill
+              hint={activeHint}
+              isTouchDevice={hints.isTouchDevice}
+              tone="paper"
+              showHideAll={hints.hasSeenAny}
+              muted={muted}
+              onDismiss={hints.dismiss}
+              onDismissAll={hints.dismissAll}
+            />
+          </div>
+        )}
         <div
           ref={stageRef}
           className="flex h-full w-full flex-1 items-center justify-center"
@@ -530,6 +558,7 @@ export function CardStudio({
                     type="button"
                     onClick={() => {
                       playToggleClick(muted);
+                      hints?.markSeen('card-cam-preview');
                       setIsMirrored((m) => !m);
                     }}
                     aria-label="Mirror camera preview"
@@ -566,6 +595,7 @@ export function CardStudio({
                 type="button"
                 onClick={() => {
                   playToggleClick(muted);
+                  hints?.markSeen('card-cam-preview');
                   setCamPreviewOn((v) => !v);
                 }}
                 aria-label={camPreviewOn ? 'Hide live camera preview' : 'Show live camera preview'}

@@ -746,6 +746,22 @@
   animation: era-fade-in 340ms cubic-bezier(0.22, 1, 0.36, 1) 55ms both;
 }
 
+/* First-timer studio whisper hint reveal (GPU-only, crisp, non-bouncy) */
+@keyframes hint-enter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -4px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-hint-enter {
+  animation: hint-enter 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-dispense-strip-4,
   .animate-dispense-strip-3,
@@ -767,7 +783,8 @@
   .animate-printer-led,
   .animate-printer-hum,
   .animate-era-fade-out,
-  .animate-era-fade-in {
+  .animate-era-fade-in,
+  .animate-hint-enter {
     animation-duration: 1ms !important;
     animation-delay: 0ms !important;
   }

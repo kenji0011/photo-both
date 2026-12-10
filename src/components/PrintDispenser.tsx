@@ -25,6 +25,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { computeFittedSize, useMeasuredSize } from '../hooks/useMeasuredSize';
 import { useSlidingIndicator } from '../hooks/useSlidingIndicator';
+import type { StudioHintsController } from '../hooks/useStudioHints';
 import {
   canNativeShareFiles,
   exportAnimatedGif,
@@ -79,6 +80,7 @@ import {
 } from './PhotoDispenserHousing';
 import { SlidingPill, SlidingTabUnderline } from './SlidingIndicator';
 import { StickerSvg } from './StickerSvg';
+import { StudioHintPill } from './StudioHintPill';
 import { ThemePreviewThumb } from './ThemePreviewThumb';
 
 interface PrintDispenserProps {
@@ -90,6 +92,7 @@ interface PrintDispenserProps {
   muted: boolean;
   onBusyChange: (busy: boolean) => void;
   onStartNewSession: () => void;
+  hints?: StudioHintsController;
 }
 
 type MobileDeskTab = 'stickers' | 'detail' | 'swap' | 'save';
@@ -279,6 +282,7 @@ export function PrintDispenser({
   muted,
   onBusyChange,
   onStartNewSession,
+  hints,
 }: PrintDispenserProps) {
   const layout = LAYOUTS[layoutId];
   const geom = getEffectiveLayout(layoutId, options.finish);
@@ -630,10 +634,11 @@ export function PrintDispenser({
         stickers: [...optionsRef.current.stickers, nextSticker],
       });
       setSelectedStickerId(id);
+      hints?.markSeen('print-stickers');
       playStickerPop(mutedRef.current);
       void preloadStickers([stickerId]);
     },
-    [onChangeOptions],
+    [hints, onChangeOptions],
   );
 
   const updateSticker = useCallback(
@@ -1222,6 +1227,7 @@ export function PrintDispenser({
 
   const handleDownloadPng = async () => {
     if (activeExport) return;
+    hints?.markSeen('print-export');
     playToggleClick(muted, true);
     setActiveExport('png');
     setExportError(null);
@@ -1244,6 +1250,7 @@ export function PrintDispenser({
 
   const handleSharePng = async () => {
     if (activeExport) return;
+    hints?.markSeen('print-export');
     playToggleClick(muted, true);
     setActiveExport('png');
     setExportError(null);
@@ -1274,6 +1281,7 @@ export function PrintDispenser({
 
   const handlePrintCard = async () => {
     if (activeExport) return;
+    hints?.markSeen('print-export');
     playToggleClick(muted, true);
     setActiveExport('print');
     setExportError(null);
@@ -1388,6 +1396,7 @@ export function PrintDispenser({
 
   const handleDownloadGif = async () => {
     if (activeExport || !liveAvailable) return;
+    hints?.markSeen('print-export');
     playToggleClick(muted, true);
     setActiveExport('gif');
     setExportError(null);
@@ -1415,6 +1424,7 @@ export function PrintDispenser({
 
   const handleDownloadStoryVideo = async () => {
     if (activeExport || !liveAvailable || !videoCodec) return;
+    hints?.markSeen('print-export');
     playToggleClick(muted, true);
     setActiveExport('video');
     setExportError(null);
@@ -1853,6 +1863,7 @@ export function PrintDispenser({
             type="button"
             onClick={() => {
               playToggleClick(muted);
+              hints?.markSeen('print-mixed-film');
               onChangeOptions({ applyFilterToAll: false });
             }}
             className={`min-h-[36px] rounded-full border px-3.5 py-1.5 text-xs font-medium transition-[transform,colors] duration-150 active:scale-[0.97] cursor-pointer ${
@@ -1876,6 +1887,7 @@ export function PrintDispenser({
               type="button"
               onClick={() => {
                 playToggleClick(muted);
+                hints?.markSeen('print-mixed-film');
                 onChangeOptions({ filter: id, applyFilterToAll: true });
               }}
               className={`min-h-[36px] rounded-full border px-3.5 py-1.5 text-xs font-medium transition-[transform,colors] duration-150 active:scale-[0.97] cursor-pointer ${
@@ -2366,6 +2378,38 @@ export function PrintDispenser({
     </div>
   );
 
+  const activeMobilePrintHint =
+    !isDispensing && !libraryDrag && hints
+      ? hints.getActiveHint(
+          'dispenser',
+          mobileTab === 'save'
+            ? ['print-export']
+            : mobileTab === 'swap'
+              ? [
+                  ...(hasMixedShotFilters
+                    ? (['print-mixed-film'] as const)
+                    : []),
+                  'print-stickers',
+                ]
+              : [
+                  ...(hasMixedShotFilters
+                    ? (['print-mixed-film'] as const)
+                    : []),
+                  'print-stickers',
+                  'print-export',
+                ],
+        )
+      : null;
+
+  const activeDesktopPrintHint =
+    !isDispensing && !libraryDrag && hints
+      ? hints.getActiveHint('dispenser', [
+          ...(hasMixedShotFilters ? (['print-mixed-film'] as const) : []),
+          'print-stickers',
+          'print-export',
+        ])
+      : null;
+
   return (
     <>
       {/* Main Split: Generous Photocard Showcase Stage + Ergonomic Finishing Desk */}
@@ -2633,6 +2677,20 @@ export function PrintDispenser({
 
         {/* MOBILE: Compact Readable 4-Tab Print Desk with Sliding Underline (< lg) */}
         <section className="flex flex-shrink-0 flex-col border-t border-[#D6D0C4] bg-[#F4F1EA] lg:hidden">
+          {activeMobilePrintHint && hints && (
+            <div className="border-b border-[#181715]/10 bg-[#EAE5DA]/70 px-3 py-2">
+              <StudioHintPill
+                hint={activeMobilePrintHint}
+                isTouchDevice={hints.isTouchDevice}
+                tone="paper"
+                showHideAll={hints.hasSeenAny}
+                muted={muted}
+                onDismiss={hints.dismiss}
+                onDismissAll={hints.dismissAll}
+                className="max-w-none shadow-none"
+              />
+            </div>
+          )}
           <div
             ref={mobileTabBarRef}
             className="relative grid grid-cols-4 border-b border-[#D6D0C4]"
@@ -2655,6 +2713,7 @@ export function PrintDispenser({
                   onClick={() => {
                     playToggleClick(muted);
                     setMobileTab(tab.id);
+                    hints?.clearStageRest('dispenser');
                   }}
                   className={`min-h-[44px] text-xs font-medium transition-colors duration-200 cursor-pointer ${
                     active ? 'text-[#181715]' : 'text-[#57534C]'
@@ -2734,6 +2793,18 @@ export function PrintDispenser({
                 'linear-gradient(180deg, black 0%, black 95%, transparent 100%)',
             }}
           >
+            {activeDesktopPrintHint && hints && (
+              <StudioHintPill
+                hint={activeDesktopPrintHint}
+                isTouchDevice={hints.isTouchDevice}
+                tone="paper"
+                showHideAll={hints.hasSeenAny}
+                muted={muted}
+                onDismiss={hints.dismiss}
+                onDismissAll={hints.dismissAll}
+                className="max-w-none shadow-none"
+              />
+            )}
             {/* Compact 1-Click Collapsible Swap Bar */}
             <div>
               <div className="flex flex-wrap items-center gap-2">

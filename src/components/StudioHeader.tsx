@@ -1,4 +1,4 @@
-import { Users, Volume2, VolumeX } from 'lucide-react';
+import { CircleHelp, Users, Volume2, VolumeX } from 'lucide-react';
 import { useRef } from 'react';
 import { useSlidingIndicator } from '../hooks/useSlidingIndicator';
 import { playToggleClick } from '../lib/sound';
@@ -15,6 +15,7 @@ interface StudioHeaderProps {
   muted: boolean;
   duoStatus?: DuoConnectionStatus;
   onOpenDuo?: () => void;
+  onReplayHints?: () => void;
   onToggleMute: () => void;
   onGoHome: () => void;
   onSelectStep: (step: StudioStep) => void;
@@ -48,6 +49,7 @@ export function StudioHeader({
   muted,
   duoStatus = 'idle',
   onOpenDuo,
+  onReplayHints,
   onToggleMute,
   onGoHome,
   onSelectStep,
@@ -160,6 +162,23 @@ export function StudioHeader({
               <span className="hidden tabular-nums sm:inline">
                 {isDuoConnected ? 'Duo 2/2' : isDuoWaiting ? 'Waiting' : 'Duo'}
               </span>
+            </button>
+          </HoverTip>
+        )}
+
+        {onReplayHints && (
+          <HoverTip text="Show first-timer studio tips again">
+            <button
+              type="button"
+              onClick={() => {
+                playToggleClick(muted);
+                onReplayHints();
+              }}
+              disabled={disabled}
+              aria-label="Replay first-timer studio tips"
+              className="hidden h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-[#181715]/12 bg-[#EAE5DA] text-[#57534C] transition-[transform,colors] duration-150 hover:border-[#181715]/45 hover:text-[#181715] active:scale-[0.97] cursor-pointer disabled:opacity-45 sm:inline-flex"
+            >
+              <CircleHelp className="h-4 w-4" strokeWidth={1.75} />
             </button>
           </HoverTip>
         )}

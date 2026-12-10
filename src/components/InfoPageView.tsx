@@ -5,6 +5,7 @@ import {
   Copy,
   Loader2,
   Mail,
+  RotateCcw,
   Send,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -36,6 +37,7 @@ interface InfoPageViewProps {
   onSelectPage: (page: InfoPageId) => void;
   onGoHome: () => void;
   onEnterBooth: () => void;
+  onReplayHints?: () => void;
 }
 
 /**
@@ -47,6 +49,7 @@ export function InfoPageView({
   onSelectPage,
   onGoHome,
   onEnterBooth,
+  onReplayHints,
 }: InfoPageViewProps) {
   const meta = INFO_PAGES[pageId];
   const tabsTrackRef = useRef<HTMLDivElement | null>(null);
@@ -67,6 +70,7 @@ export function InfoPageView({
   >('idle');
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [emailCopied, setEmailCopied] = useState(false);
+  const [hintsResetNotice, setHintsResetNotice] = useState(false);
 
   // Scroll cleanly to top and close mobile drawer whenever switching pages
   useEffect(() => {
@@ -529,6 +533,57 @@ export function InfoPageView({
                 ))}
               </div>
             </section>
+
+            {/* First-Timer Studio Tips Replay Bar */}
+            {onReplayHints && (
+              <div className="flex flex-col items-start justify-between gap-4 border-t border-[#181715]/10 pt-7 sm:flex-row sm:items-center">
+                <div>
+                  <h3 className="font-editorial text-2xl text-[#181715]">
+                    First-timer studio tips
+                  </h3>
+                  <p className="mt-1 text-sm text-[#57534C]">
+                    {hintsResetNotice
+                      ? 'Studio tips are ready — step inside the booth to see them again.'
+                      : 'Want a quick refresher on per-shot film, retake, or drag-and-drop stickers?'}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playToggleClick(false);
+                      onReplayHints();
+                      setHintsResetNotice(true);
+                    }}
+                    className="tactile-btn inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-[#181715]/16 bg-[#EAE5DA] px-4 text-xs font-medium text-[#181715] hover:border-[#181715]/50 cursor-pointer"
+                  >
+                    {hintsResetNotice ? (
+                      <Check className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    ) : (
+                      <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    )}
+                    <span>
+                      {hintsResetNotice
+                        ? 'Tips re-enabled'
+                        : 'Replay studio tips'}
+                    </span>
+                  </button>
+                  {hintsResetNotice && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playToggleClick(false);
+                        onEnterBooth();
+                      }}
+                      className="tactile-btn inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-[#181715] bg-[#181715] px-5 text-xs font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer"
+                    >
+                      <Camera className="h-3.5 w-3.5" strokeWidth={1.75} />
+                      <span>Open booth</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         )}
 
