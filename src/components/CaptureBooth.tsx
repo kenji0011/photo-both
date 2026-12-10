@@ -1189,7 +1189,7 @@ export function CaptureBooth({
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         {/* LEFT COLUMN: Darkroom Viewfinder + Streamlined Shutter Controls */}
         <section className="flex min-h-0 flex-1 flex-col lg:w-[68%]">
-          {/* Matte Darkroom Viewfinder Bay (Unobstructed preview + darkroom utility bar below) */}
+          {/* Matte Darkroom Viewfinder Bay (Dedicated optional top tip slot + unobstructed lens + utility bar) */}
           <div
             className="flex min-h-[210px] flex-1 flex-col bg-[#161513]"
             onDragOver={(e) => e.preventDefault()}
@@ -1198,6 +1198,22 @@ export function CaptureBooth({
               void handleFilesSelected(e.dataTransfer.files);
             }}
           >
+            {/* Dedicated First-Timer Tip Slot Above the 4:3 Camera Lens (Zero Lens Overlap) */}
+            {activeCaptureHint && hints && (
+              <div className="flex flex-shrink-0 justify-center px-3 pt-2.5 sm:px-4 sm:pt-3 lg:px-6">
+                <StudioHintPill
+                  hint={activeCaptureHint}
+                  isTouchDevice={hints.isTouchDevice}
+                  tone="darkroom"
+                  variant="card"
+                  showHideAll={hints.hasSeenAny}
+                  muted={muted}
+                  onDismiss={hints.dismiss}
+                  onDismissAll={hints.dismissAll}
+                />
+              </div>
+            )}
+
             {/* Unobstructed Camera Frame Stage (ResizeObserver-fitted, zero overlap) */}
             <div
               ref={viewfinderBayRef}
@@ -1351,21 +1367,6 @@ export function CaptureBooth({
                 {cameraStatus === 'ready' && viewfinderStatus && (
                   <div className="pointer-events-none absolute top-3.5 left-3.5 z-10 inline-flex items-center rounded-full bg-[#161513]/80 px-3 py-1 text-xs font-medium text-[#F4F1EA] tabular-nums sm:top-5 sm:left-5">
                     <span>{viewfinderStatus}</span>
-                  </div>
-                )}
-
-                {/* Contextual First-Timer Whisper Hint (hidden automatically during capture/countdown/HUD) */}
-                {activeCaptureHint && hints && (
-                  <div className="pointer-events-none absolute inset-x-3 top-3 z-20 flex justify-center sm:inset-x-5 sm:top-4">
-                    <StudioHintPill
-                      hint={activeCaptureHint}
-                      isTouchDevice={hints.isTouchDevice}
-                      tone="darkroom"
-                      showHideAll={hints.hasSeenAny}
-                      muted={muted}
-                      onDismiss={hints.dismiss}
-                      onDismissAll={hints.dismissAll}
-                    />
                   </div>
                 )}
 

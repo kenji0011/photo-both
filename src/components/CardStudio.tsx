@@ -295,13 +295,15 @@ export function CardStudio({
   return (
     <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
       {/* LIVE PHOTOCARD PREVIEW STAGE (Generous gallery showcase on desktop) */}
-      <section className="relative flex min-h-[250px] flex-1 flex-col items-center justify-center bg-[#EAE5DA]/80 px-4 py-3 lg:p-8">
+      <section className="relative flex min-h-[250px] flex-1 flex-col items-center bg-[#EAE5DA]/80 px-4 py-3 lg:p-8">
+        {/* Dedicated First-Timer Tip Slot Above Stage (ResizeObserver fits photocard cleanly beneath) */}
         {activeHint && hints && (
-          <div className="pointer-events-none absolute inset-x-3 top-2.5 z-30 flex justify-center sm:top-4">
+          <div className="mb-2 flex w-full flex-shrink-0 justify-center lg:mb-4">
             <StudioHintPill
               hint={activeHint}
               isTouchDevice={hints.isTouchDevice}
               tone="paper"
+              variant="card"
               showHideAll={hints.hasSeenAny}
               muted={muted}
               onDismiss={hints.dismiss}
@@ -311,7 +313,7 @@ export function CardStudio({
         )}
         <div
           ref={stageRef}
-          className="flex h-full w-full flex-1 items-center justify-center"
+          className="flex min-h-0 w-full flex-1 items-center justify-center"
         >
           {/* Mathematically Fitted Interactive Photocard Preview */}
           <div

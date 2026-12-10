@@ -2676,20 +2676,18 @@ export function PrintDispenser({
         </section>
 
         {/* MOBILE: Compact Readable 4-Tab Print Desk with Sliding Underline (< lg) */}
-        <section className="flex flex-shrink-0 flex-col border-t border-[#D6D0C4] bg-[#F4F1EA] lg:hidden">
+        <section className="flex flex-shrink-0 flex-col border-t border-[#181715]/10 bg-[#F4F1EA] lg:hidden">
           {activeMobilePrintHint && hints && (
-            <div className="border-b border-[#181715]/10 bg-[#EAE5DA]/70 px-3 py-2">
-              <StudioHintPill
-                hint={activeMobilePrintHint}
-                isTouchDevice={hints.isTouchDevice}
-                tone="paper"
-                showHideAll={hints.hasSeenAny}
-                muted={muted}
-                onDismiss={hints.dismiss}
-                onDismissAll={hints.dismissAll}
-                className="max-w-none shadow-none"
-              />
-            </div>
+            <StudioHintPill
+              hint={activeMobilePrintHint}
+              isTouchDevice={hints.isTouchDevice}
+              tone="paper"
+              variant="bar"
+              showHideAll={hints.hasSeenAny}
+              muted={muted}
+              onDismiss={hints.dismiss}
+              onDismissAll={hints.dismissAll}
+            />
           )}
           <div
             ref={mobileTabBarRef}
@@ -2784,6 +2782,18 @@ export function PrintDispenser({
 
         {/* DESKTOP: Ergonomic Finishing Desk with Smooth Collapsible Card & Film Swappers (lg+) */}
         <aside className="hidden w-[440px] flex-shrink-0 flex-col border-l border-[#181715]/12 bg-[#F4F1EA] lg:flex lg:min-h-0 xl:w-[480px]">
+          {activeDesktopPrintHint && hints && (
+            <StudioHintPill
+              hint={activeDesktopPrintHint}
+              isTouchDevice={hints.isTouchDevice}
+              tone="paper"
+              variant="bar"
+              showHideAll={hints.hasSeenAny}
+              muted={muted}
+              onDismiss={hints.dismiss}
+              onDismissAll={hints.dismissAll}
+            />
+          )}
           <div
             className="flex-1 space-y-5 overflow-y-auto px-6 pt-5 pb-7 koma-scroll"
             style={{
@@ -2793,18 +2803,6 @@ export function PrintDispenser({
                 'linear-gradient(180deg, black 0%, black 95%, transparent 100%)',
             }}
           >
-            {activeDesktopPrintHint && hints && (
-              <StudioHintPill
-                hint={activeDesktopPrintHint}
-                isTouchDevice={hints.isTouchDevice}
-                tone="paper"
-                showHideAll={hints.hasSeenAny}
-                muted={muted}
-                onDismiss={hints.dismiss}
-                onDismissAll={hints.dismissAll}
-                className="max-w-none shadow-none"
-              />
-            )}
             {/* Compact 1-Click Collapsible Swap Bar */}
             <div>
               <div className="flex flex-wrap items-center gap-2">

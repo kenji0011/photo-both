@@ -30,58 +30,56 @@ export const STUDIO_HINTS: Record<StudioHintId, StudioHintDefinition> = {
   'card-select': {
     id: 'card-select',
     stage: 'select-card',
-    title: 'Pick your photocard',
-    body: 'Browse Collector Themes, Studio Classics, and 5 layout cuts with live preview.',
+    title: 'Choose your photocard',
+    body: 'Browse Themes, Studio Classics, and 5 layout cuts with live preview.',
   },
   'card-cam-preview': {
     id: 'card-cam-preview',
     stage: 'select-card',
-    title: 'Live card preview',
-    body: 'Use the corner buttons to mirror, flip, or pause your camera inside the frame.',
+    title: 'Live preview controls',
+    body: 'Use the corner buttons to mirror, flip, or pause your camera preview.',
   },
   'shoot-film-live': {
     id: 'shoot-film-live',
     stage: 'capture',
     title: 'Per-shot film & Live',
-    body: 'Each snap keeps its own film stock. Keep Live on for animated GIF & 9:16 Story exports.',
+    body: 'Each snap keeps its own film stock. Keep Live on for GIF & 9:16 Story exports.',
   },
   'shoot-tools': {
     id: 'shoot-tools',
     stage: 'capture',
     title: 'More ways to shoot',
-    body: 'Try live Face Filters, Upload gallery photos, or click Duo to shoot live with a friend.',
-    touchBody:
-      'Try live Face Filters, Upload gallery photos, or tap Duo to shoot live with a friend.',
+    body: 'Try live Face Filters, Upload gallery photos, or open Duo to shoot with a friend.',
   },
   'shoot-retake-reorder': {
     id: 'shoot-retake-reorder',
     stage: 'capture',
     title: 'Retake or reorder',
-    body: 'Hover any frame to Retake just that shot, or drag frames to swap their order.',
+    body: 'Select any frame to Retake that shot, or drag frames to swap their order.',
     touchBody:
-      'Tap any captured frame to Retake just that shot, or tap Move to swap frame order.',
+      'Tap any captured frame to Retake that shot, or tap Move to reorder frames.',
   },
   'print-stickers': {
     id: 'print-stickers',
     stage: 'dispenser',
     title: 'Stickers & stamps',
-    body: 'Drag or click any sticker onto your strip, then drag corners to resize or rotate.',
+    body: 'Drag or click stickers onto your strip, then use corner handles to resize or rotate.',
     touchBody:
-      'Hold & drag (or tap) any sticker onto your strip, then drag handles to resize or rotate.',
+      'Hold & drag (or tap) stickers onto your strip, then drag handles to resize or rotate.',
   },
   'print-mixed-film': {
     id: 'print-mixed-film',
     stage: 'dispenser',
     title: 'Per-shot film kept',
-    body: 'Your strip kept each shot’s film stock. Pick a look to unify all frames, or keep As shot.',
+    body: 'Each frame kept its original film stock. Pick a look to unify all, or keep As shot.',
   },
   'print-export': {
     id: 'print-export',
     stage: 'dispenser',
     title: 'Save, print & motion',
-    body: 'Download crisp PNG, print directly, or save a looping Live GIF & 9:16 Story. Scroll strip to zoom.',
+    body: 'Download PNG, print directly, or save a Live GIF & 9:16 Story. Scroll strip to zoom.',
     touchBody:
-      'Save crisp PNG, print directly, or export a looping Live GIF & 9:16 Story. Pinch strip to zoom.',
+      'Download PNG, print directly, or save a Live GIF & 9:16 Story. Pinch strip to zoom.',
   },
 };
 
