@@ -41,7 +41,7 @@ function buildDiamondPath(cx: number, cy: number, r: number): string {
 export function SeasonalDepthOverlay({
   motif,
   canvasWidth = 600,
-  canvasHeight = 1860,
+  canvasHeight = 1830,
   baseMargin = 40,
 }: SeasonalDepthOverlayProps) {
   const m = getThemeOutlineMetrics(canvasWidth, canvasHeight, baseMargin);

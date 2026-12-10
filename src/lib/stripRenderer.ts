@@ -2049,11 +2049,32 @@ export function renderStripToCanvas(
     ctx.strokeRect(slot.x, slot.y, slot.width, slot.height);
 
     if (options.showFrameNumbers && finish.seasonalMotif !== 'cinema') {
+      let minRowGap = Number.POSITIVE_INFINITY;
+      for (let i = 0; i < geom.slots.length; i++) {
+        for (let j = i + 1; j < geom.slots.length; j++) {
+          const dy = geom.slots[j].y - (geom.slots[i].y + geom.slots[i].height);
+          if (dy > 0 && dy < minRowGap) {
+            minRowGap = dy;
+          }
+        }
+      }
+
       ctx.fillStyle = finish.mutedInkHex;
-      ctx.font = '500 11px "IBM Plex Mono", monospace';
       ctx.textAlign = 'right';
-      ctx.textBaseline = 'top';
-      ctx.fillText(slot.label, slot.x + slot.width, slot.y + slot.height + 6);
+      if (Number.isFinite(minRowGap) && minRowGap <= 18) {
+        const fontPx = minRowGap <= 14 ? 9 : 10;
+        ctx.font = `500 ${fontPx}px "IBM Plex Mono", monospace`;
+        ctx.textBaseline = 'middle';
+        ctx.fillText(
+          slot.label,
+          slot.x + slot.width,
+          slot.y + slot.height + minRowGap / 2 + 0.5,
+        );
+      } else {
+        ctx.font = '500 11px "IBM Plex Mono", monospace';
+        ctx.textBaseline = 'top';
+        ctx.fillText(slot.label, slot.x + slot.width, slot.y + slot.height + 6);
+      }
     }
   });
 

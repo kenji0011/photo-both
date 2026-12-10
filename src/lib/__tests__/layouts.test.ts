@@ -46,4 +46,22 @@ describe('LAYOUTS geometry', () => {
       }
     }
   });
+
+  it('uses compact, symmetric inter-frame spacing on 4-Cut, 3-Cut, and 6-Cut layouts', () => {
+    for (const id of ['strip-4', 'strip-3'] as const) {
+      const { slots } = LAYOUTS[id];
+      for (let i = 1; i < slots.length; i++) {
+        expect(slots[i].y - (slots[i - 1].y + slots[i - 1].height)).toBe(14);
+      }
+    }
+
+    const grid6 = LAYOUTS['grid-2x3'];
+    // Symmetric left/right outer margins and uniform 16px column/row gutters
+    expect(grid6.slots[0].x).toBe(
+      grid6.canvasWidth - (grid6.slots[1].x + grid6.slots[1].width),
+    );
+    expect(grid6.slots[1].x - (grid6.slots[0].x + grid6.slots[0].width)).toBe(16);
+    expect(grid6.slots[2].y - (grid6.slots[0].y + grid6.slots[0].height)).toBe(16);
+    expect(grid6.slots[4].y - (grid6.slots[2].y + grid6.slots[2].height)).toBe(16);
+  });
 });

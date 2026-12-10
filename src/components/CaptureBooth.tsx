@@ -2510,9 +2510,11 @@ export function CaptureBooth({
             >
               <div
                 className={
-                  isTwoColGrid
+                  layoutId === 'grid-2x2'
                     ? 'grid grid-cols-2 gap-2'
-                    : 'flex flex-col gap-2.5'
+                    : isTwoColGrid
+                      ? 'grid grid-cols-2 gap-1.5'
+                      : 'flex flex-col gap-1.5'
                 }
               >
                 {layout.slots.map((slot) => {

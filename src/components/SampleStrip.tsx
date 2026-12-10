@@ -110,13 +110,13 @@ export function SampleStrip() {
               <SeasonalDepthOverlay
                 motif={finish.seasonalMotif}
                 canvasWidth={600}
-                canvasHeight={1860}
+                canvasHeight={1830}
                 baseMargin={40}
               />
             </div>
           )}
 
-          <div className="relative z-10 space-y-1.5 sm:space-y-2">
+          <div className="relative z-10 space-y-1 sm:space-y-1.5">
             {SAMPLE_PHOTOS.map((frame, index) => (
               <div key={frame.code} className="relative">
                 <div
