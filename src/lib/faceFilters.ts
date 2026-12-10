@@ -10,6 +10,8 @@ export interface FaceFilterPreset {
   label: string;
   description: string;
   accentHex: string;
+  /** True for our flagship Three.js 3D WebGL AR filters with head occlusion & expression triggers */
+  is3D?: boolean;
   /** Compact inline SVG icon inside `-20 -20 40 40` for the viewfinder AR picker */
   iconSvg: string;
 }
@@ -42,16 +44,18 @@ export const FACE_FILTERS: Record<FaceFilterId, FaceFilterPreset> = {
   bunny: {
     id: 'bunny',
     label: 'Bunny',
-    description: 'Tall velvety cream & blush bunny ears with cute nose',
+    description: '3D plush velvet ears with bounce physics, cheek blush & wink heart bursts',
     accentHex: '#F4B8C7',
+    is3D: true,
     iconSvg:
       '<ellipse cx="-5.5" cy="-6" rx="4" ry="11" fill="#FAF8F2" transform="rotate(-10 -5.5 -6)"/><ellipse cx="-5.5" cy="-5.5" rx="2" ry="7.5" fill="#F4A8BC" transform="rotate(-10 -5.5 -5.5)"/><ellipse cx="5.5" cy="-6" rx="4" ry="11" fill="#FAF8F2" transform="rotate(12 5.5 -6)"/><ellipse cx="5.5" cy="-5.5" rx="2" ry="7.5" fill="#F4A8BC" transform="rotate(12 5.5 -5.5)"/><circle cx="0" cy="7" r="7" fill="#FAF8F2"/><circle cx="0" cy="8" r="2.2" fill="#E67A92"/>',
   },
   'retro-shades': {
     id: 'retro-shades',
     label: 'Shades',
-    description: 'Classic editorial dark sunglasses locked to your eyes',
+    description: '3D glossy studio sunglasses with reflections & eyebrow-raise peek dip',
     accentHex: '#181715',
+    is3D: true,
     iconSvg:
       '<rect x="-16" y="-6" width="13.5" height="11" rx="3.8" fill="#181715" stroke="#F4F1EA" stroke-width="1.6"/><rect x="2.5" y="-6" width="13.5" height="11" rx="3.8" fill="#181715" stroke="#F4F1EA" stroke-width="1.6"/><path d="M-2.5 -2 Q0 -4.5 2.5 -2" fill="none" stroke="#F4F1EA" stroke-width="1.8"/><line x1="-13" y1="-2" x2="-9" y2="2" stroke="#F4F1EA" stroke-width="1.5" opacity="0.65"/><line x1="5.5" y1="-2" x2="9.5" y2="2" stroke="#F4F1EA" stroke-width="1.5" opacity="0.65"/>',
   },
@@ -82,8 +86,9 @@ export const FACE_FILTERS: Record<FaceFilterId, FaceFilterPreset> = {
   angel: {
     id: 'angel',
     label: 'Angel',
-    description: 'Glowing floating golden halo & soft star shimmer',
+    description: '3D brushed-gold halo, orbiting stars & brow/mouth star burst',
     accentHex: '#E8B944',
+    is3D: true,
     iconSvg:
       '<ellipse cx="0" cy="-3" rx="13" ry="5" fill="none" stroke="#FFF2B8" stroke-width="4.5" opacity="0.55"/><ellipse cx="0" cy="-3" rx="13" ry="5" fill="none" stroke="#E8B944" stroke-width="2.6"/><path d="M11 6 L12.5 9.5 L16 11 L12.5 12.5 L11 16 L9.5 12.5 L6 11 L9.5 9.5 Z" fill="#FAF4D6"/>',
   },
@@ -98,8 +103,9 @@ export const FACE_FILTERS: Record<FaceFilterId, FaceFilterPreset> = {
   'coquette-bow': {
     id: 'coquette-bow',
     label: 'Coquette',
-    description: 'Twin blush satin ribbon bows & rosy studio cheeks',
+    description: '3D satin pearl bows with sway physics, skin blush/freckles & smile stars',
     accentHex: '#DA6D85',
+    is3D: true,
     iconSvg:
       '<path d="M0 0 C-7 -12,-18 -7,-14 2 C-11 7,-4 5,0 2 Z" fill="#DA6D85" stroke="#FAF9F6" stroke-width="1.1"/><path d="M0 0 C7 -12,18 -7,14 2 C11 7,4 5,0 2 Z" fill="#DA6D85" stroke="#FAF9F6" stroke-width="1.1"/><circle cx="0" cy="1" r="3.4" fill="#F09FB2"/>',
   },
@@ -107,16 +113,18 @@ export const FACE_FILTERS: Record<FaceFilterId, FaceFilterPreset> = {
 
 export const FACE_FILTER_ORDER: FaceFilterId[] = [
   'none',
+  // Flagship True 3D WebGL AR batch (head occlusion, PBR reflections, spring physics & expression triggers)
+  'retro-shades',
+  'bunny',
+  'coquette-bow',
+  'angel',
+  // Classic 2D Canvas AR favorites
   'puppy',
   'kitty',
-  'bunny',
-  'retro-shades',
   'heart-shades',
   'blush-sparkle',
   'flower-crown',
-  'angel',
   'devil',
-  'coquette-bow',
 ];
 
 /* ============================================================================

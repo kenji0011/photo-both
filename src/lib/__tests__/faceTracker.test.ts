@@ -1,7 +1,19 @@
 import { describe, expect, it } from 'vitest';
+import {
+  BEAUTY_MESH_INDICES,
+  BEAUTY_MESH_VERTICES,
+  THREE_D_AR_FILTERS,
+  createFaceDynamicRigState,
+  createSpring1D,
+  is3DArFilter,
+  stepSpring1D,
+  updateFaceDynamicRig,
+} from '../arPhysics';
 import { FACE_FILTERS, FACE_FILTER_ORDER } from '../faceFilters';
 import {
+  extractFaceExpressions,
   extractTrackedFacePose,
+  extractTrackedFacePose3D,
   projectNormalizedLandmark,
   smoothLandmarkSets,
   type NormalizedPoint,
@@ -89,12 +101,102 @@ describe('face tracker & Messenger AR filters', () => {
     expect(smoothLandmarkSets(blended, [], 0.5)).toEqual([]);
   });
 
-  it('registers all 10 live AR face filters plus Off', () => {
+  it('registers all 10 live AR face filters plus Off, leading with 4 curated 3D AR filters', () => {
     expect(FACE_FILTER_ORDER.length).toBe(11);
     expect(FACE_FILTER_ORDER[0]).toBe('none');
+    expect(THREE_D_AR_FILTERS.size).toBe(4);
+    expect(FACE_FILTER_ORDER.slice(1, 5)).toEqual([
+      'retro-shades',
+      'bunny',
+      'coquette-bow',
+      'angel',
+    ]);
     for (const id of FACE_FILTER_ORDER) {
       expect(FACE_FILTERS[id]).toBeDefined();
       expect(FACE_FILTERS[id].iconSvg.length).toBeGreaterThan(10);
+      expect(Boolean(FACE_FILTERS[id].is3D)).toBe(is3DArFilter(id));
     }
+  });
+
+  it('extracts a right-handed orthonormal 3D head pose basis in both normal and mirrored modes', () => {
+    const mesh = buildSyntheticFaceMesh();
+    mesh[1].z = -0.09; // nose tip protrudes toward camera
+    mesh[234].z = 0.04; // temples recessed behind nose
+    mesh[454].z = 0.04;
+
+    for (const mirror of [false, true]) {
+      const pose3D = extractTrackedFacePose3D(mesh, 800, 600, 800, 600, mirror);
+      expect(pose3D).not.toBeNull();
+      const { right, up, forward, scale } = pose3D!;
+
+      // Right points +X, up points +Y, forward points +Z (toward camera)
+      expect(right.x).toBeGreaterThan(0.95);
+      expect(up.y).toBeGreaterThan(0.95);
+      expect(forward.z).toBeGreaterThan(0.95);
+
+      // Verify right-handed determinant = +1 (zero inside-out flipped meshes!)
+      const det =
+        right.x * (up.y * forward.z - up.z * forward.y) -
+        right.y * (up.x * forward.z - up.z * forward.x) +
+        right.z * (up.x * forward.y - up.y * forward.x);
+      expect(det).toBeCloseTo(1, 3);
+      expect(scale).toBeGreaterThan(250);
+    }
+  });
+
+  it('gates solo winks cleanly without false-triggering on dual-eye blinks', () => {
+    const dualBlink = extractFaceExpressions(
+      [
+        { categoryName: 'eyeBlinkLeft', score: 0.85 },
+        { categoryName: 'eyeBlinkRight', score: 0.82 },
+        { categoryName: 'jawOpen', score: 0.45 },
+      ],
+      true,
+    );
+    expect(dualBlink.winkLeft).toBe(0);
+    expect(dualBlink.winkRight).toBe(0);
+    expect(dualBlink.jawOpen).toBeCloseTo(0.45, 3);
+
+    const soloWink = extractFaceExpressions(
+      [
+        { categoryName: 'eyeBlinkLeft', score: 0.8 },
+        { categoryName: 'eyeBlinkRight', score: 0.05 },
+        { categoryName: 'mouthSmileLeft', score: 0.7 },
+        { categoryName: 'mouthSmileRight', score: 0.7 },
+      ],
+      true,
+    );
+    expect(soloWink.winkLeft).toBeGreaterThan(0.8);
+    expect(soloWink.winkRight).toBe(0);
+    expect(soloWink.smile).toBeCloseTo(0.7, 3);
+  });
+
+  it('validates 3D beauty mesh topology and bounded spring-damper physics', () => {
+    for (const v of BEAUTY_MESH_VERTICES) {
+      expect(v.landmark).toBeGreaterThanOrEqual(0);
+      expect(v.landmark).toBeLessThan(478);
+      expect(v.u).toBeGreaterThanOrEqual(0);
+      expect(v.u).toBeLessThanOrEqual(1);
+      expect(v.v).toBeGreaterThanOrEqual(0);
+      expect(v.v).toBeLessThanOrEqual(1);
+    }
+    expect(BEAUTY_MESH_INDICES.length % 3).toBe(0);
+    for (const idx of BEAUTY_MESH_INDICES) {
+      expect(idx).toBeGreaterThanOrEqual(0);
+      expect(idx).toBeLessThan(BEAUTY_MESH_VERTICES.length);
+    }
+
+    const s = createSpring1D(0);
+    for (let i = 0; i < 40; i++) {
+      stepSpring1D(s, 1, 1 / 60, 160, 18);
+    }
+    expect(s.value).toBeGreaterThan(0.9);
+    expect(s.value).toBeLessThan(1.1);
+
+    const rig = createFaceDynamicRigState();
+    updateFaceDynamicRig(rig, 300, -200, 220, 0, 0, 0.8, 1 / 60);
+    updateFaceDynamicRig(rig, 340, -210, 220, 0.15, 0.1, 0.8, 1 / 60);
+    expect(Math.abs(rig.swayZ.value)).toBeLessThanOrEqual(0.48);
+    expect(Math.abs(rig.bounceY.value)).toBeLessThanOrEqual(0.28);
   });
 });

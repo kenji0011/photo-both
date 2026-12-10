@@ -39,7 +39,6 @@ import {
 import {
   FACE_FILTERS,
   FACE_FILTER_ORDER,
-  drawFaceFiltersOnCanvas,
 } from '../lib/faceFilters';
 import { FILM_FILTERS, FILTER_ORDER } from '../lib/filters';
 import { PAPER_FINISHES } from '../lib/finishes';
@@ -417,6 +416,8 @@ export function CaptureBooth({
     status: faceTrackerStatus,
     detectedFaceCount,
     latestLandmarksRef,
+    latestExpressionsRef,
+    drawCapturedArOverlay,
   } = useFaceFilterTracker({
     videoRef,
     overlayCanvasRef: faceOverlayCanvasRef,
@@ -497,9 +498,10 @@ export function CaptureBooth({
       const faces = latestLandmarksRef.current;
       if (activeFace !== 'none' && faces.length > 0) {
         try {
-          drawFaceFiltersOnCanvas(
+          drawCapturedArOverlay(
             ctx,
             faces,
+            latestExpressionsRef.current,
             activeFace,
             video.videoWidth,
             video.videoHeight,
@@ -524,8 +526,10 @@ export function CaptureBooth({
   }, [
     cameraStatus,
     cameraStream,
+    drawCapturedArOverlay,
     faceFilterId,
     isDuoActive,
+    latestExpressionsRef,
     latestLandmarksRef,
     publishDuoStream,
     videoRef,
@@ -545,14 +549,16 @@ export function CaptureBooth({
         return undefined;
       }
       const frozenFaces = trackedFaces;
+      const frozenExpressions = latestExpressionsRef.current;
       return (
         ctx: CanvasRenderingContext2D,
         targetW: number,
         targetH: number,
       ) => {
-        drawFaceFiltersOnCanvas(
+        drawCapturedArOverlay(
           ctx,
           frozenFaces,
+          frozenExpressions,
           activeFaceFilter,
           video.videoWidth,
           video.videoHeight,
@@ -563,7 +569,7 @@ export function CaptureBooth({
         );
       };
     },
-    [latestLandmarksRef],
+    [drawCapturedArOverlay, latestExpressionsRef, latestLandmarksRef],
   );
 
   useEffect(() => {
@@ -1524,6 +1530,17 @@ export function CaptureBooth({
                               }}
                             />
                             <span>{preset.label}</span>
+                            {preset.is3D && (
+                              <span
+                                className={`font-mono text-[9px] font-semibold tracking-wider ${
+                                  active
+                                    ? 'text-[#57534C]'
+                                    : 'text-[#E8C478]'
+                                }`}
+                              >
+                                3D
+                              </span>
+                            )}
                           </button>
                         );
 
