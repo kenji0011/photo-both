@@ -318,21 +318,23 @@ function buildShades3D(): ShadesRig {
   });
 
   const lensMat = new THREE.MeshPhysicalMaterial({
-    color: '#1A1512',
+    color: '#161210',
     roughness: 0.06,
-    metalness: 0.18,
+    metalness: 0.16,
     transparent: true,
-    opacity: 0.84,
+    opacity: 0.87,
     clearcoat: 1.0,
     clearcoatRoughness: 0.05,
-    envMapIntensity: 2.35,
+    envMapIntensity: 2.4,
   });
 
-  // Left & Right beveled wayfarer acetate rims (with lens cutouts)
+  // Sleek editorial wayfarer proportions sitting cleanly in front of the nose bridge (z = +0.12)
   const lensW = 0.34;
-  const lensH = 0.255;
-  const rimPad = 0.036;
-  const offsetX = 0.23;
+  const lensH = 0.215;
+  const rimPad = 0.03;
+  const offsetX = 0.215;
+  const frontZ = 0.12;
+  const wrapAngle = 0.08;
 
   for (const side of [-1, 1]) {
     const outerW = lensW + rimPad * 2;
@@ -342,107 +344,105 @@ function buildShades3D(): ShadesRig {
       -outerH / 2,
       outerW,
       outerH,
-      0.065,
-      0.11,
+      0.048,
+      0.098,
     );
     const hole = createRoundedRectShape(
       -lensW / 2,
       -lensH / 2,
       lensW,
       lensH,
-      0.048,
-      0.085,
+      0.036,
+      0.078,
     );
     outer.holes.push(hole);
 
     const rimGeo = new THREE.ExtrudeGeometry(outer, {
-      depth: 0.028,
+      depth: 0.024,
       bevelEnabled: true,
-      bevelThickness: 0.011,
-      bevelSize: 0.01,
+      bevelThickness: 0.009,
+      bevelSize: 0.008,
       bevelSegments: 4,
       curveSegments: 16,
     });
     rimGeo.center();
 
     const rimMesh = new THREE.Mesh(rimGeo, frameMat);
-    rimMesh.position.set(side * offsetX, -0.02, 0.075);
-    rimMesh.rotation.y = -side * 0.11; // subtle wrap-around face curvature!
+    rimMesh.position.set(side * offsetX, -0.012, frontZ);
+    rimMesh.rotation.y = -side * wrapAngle;
     glassesGroup.add(rimMesh);
 
     // Subtle curved tinted lens seated cleanly inside the acetate bevel
     const lensShape = createRoundedRectShape(
-      -lensW / 2 - 0.008,
-      -lensH / 2 - 0.008,
-      lensW + 0.016,
-      lensH + 0.016,
-      0.05,
-      0.088,
+      -lensW / 2 - 0.007,
+      -lensH / 2 - 0.007,
+      lensW + 0.014,
+      lensH + 0.014,
+      0.038,
+      0.08,
     );
     const lensGeo = new THREE.ShapeGeometry(lensShape, 14);
-    // Add subtle spherical dome along Z for realistic studio softbox reflections
     const pos = lensGeo.attributes.position;
     for (let i = 0; i < pos.count; i++) {
       const lx = pos.getX(i);
       const ly = pos.getY(i);
       const r2 = lx * lx + ly * ly;
-      pos.setZ(i, Math.max(0, 0.026 - r2 * 0.42));
+      pos.setZ(i, Math.max(0, 0.022 - r2 * 0.4));
     }
     lensGeo.computeVertexNormals();
     const lensMesh = new THREE.Mesh(lensGeo, lensMat);
-    lensMesh.position.set(side * offsetX, -0.02, 0.076);
-    lensMesh.rotation.y = -side * 0.11;
+    lensMesh.position.set(side * offsetX, -0.012, frontZ + 0.002);
+    lensMesh.rotation.y = -side * wrapAngle;
     glassesGroup.add(lensMesh);
 
-    // Editorial gold temple hinge pins (2 tiny dots on upper outer corner)
+    // Editorial gold temple hinge pins tucked cleanly on upper outer corner
     for (let pin = 0; pin < 2; pin++) {
       const pinMesh = new THREE.Mesh(
-        new THREE.SphereGeometry(0.011, 10, 8),
+        new THREE.SphereGeometry(0.0095, 10, 8),
         goldMat,
       );
       pinMesh.position.set(
-        side * (offsetX + outerW / 2 - 0.024 - pin * 0.026),
-        0.075,
-        0.095,
+        side * (offsetX + outerW / 2 - 0.024 - pin * 0.022),
+        0.068,
+        frontZ + 0.006,
       );
       glassesGroup.add(pinMesh);
     }
 
-    // Full 3D temple arm anchored flush at the outer acetate hinge (occluded naturally by head!)
-    const hingeX = side * (offsetX + outerW / 2 - 0.015);
+    // Flush straight-back 3D temple arm curving gently behind the ear (occluded behind head on yaw)
+    const hingeX = side * (offsetX + outerW / 2 - 0.012);
     const armCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, 0.052, 0.056),
-      new THREE.Vector3(side * 0.065, 0.056, -0.09),
-      new THREE.Vector3(side * 0.095, 0.05, -0.34),
-      new THREE.Vector3(side * 0.075, 0.018, -0.52),
-      new THREE.Vector3(side * 0.045, -0.088, -0.62),
+      new THREE.Vector3(0, 0.048, frontZ - 0.018),
+      new THREE.Vector3(side * 0.045, 0.048, -0.05),
+      new THREE.Vector3(side * 0.065, 0.042, -0.32),
+      new THREE.Vector3(side * 0.055, 0.012, -0.5),
+      new THREE.Vector3(side * 0.035, -0.065, -0.58),
     ]);
-    const armGeo = new THREE.TubeGeometry(armCurve, 22, 0.022, 8, false);
-    // Flatten temple laterally while preserving flush attachment at hinge x=0
-    armGeo.scale(0.52, 1.0, 1.0);
+    const armGeo = new THREE.TubeGeometry(armCurve, 22, 0.019, 8, false);
+    armGeo.scale(0.5, 1.0, 1.0);
     const armMesh = new THREE.Mesh(armGeo, frameMat);
     armMesh.position.x = hingeX;
     glassesGroup.add(armMesh);
   }
 
-  // Sculpted curved brow bridge + metallic underside nose bar
+  // Sculpted continuous brow bridge + thin gold under-bridge bar
   const bridgeCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-0.08, 0.035, 0.085),
-    new THREE.Vector3(0, 0.056, 0.105),
-    new THREE.Vector3(0.08, 0.035, 0.085),
+    new THREE.Vector3(-0.075, 0.042, frontZ + 0.01),
+    new THREE.Vector3(0, 0.056, frontZ + 0.022),
+    new THREE.Vector3(0.075, 0.042, frontZ + 0.01),
   ]);
   const bridgeMesh = new THREE.Mesh(
-    new THREE.TubeGeometry(bridgeCurve, 12, 0.024, 10, false),
+    new THREE.TubeGeometry(bridgeCurve, 14, 0.022, 10, false),
     frameMat,
   );
   glassesGroup.add(bridgeMesh);
 
   const goldBar = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.008, 0.008, 0.12, 10),
+    new THREE.CylinderGeometry(0.007, 0.007, 0.11, 10),
     goldMat,
   );
   goldBar.rotation.z = Math.PI / 2;
-  goldBar.position.set(0, 0.015, 0.092);
+  goldBar.position.set(0, 0.018, frontZ + 0.014);
   glassesGroup.add(goldBar);
 
   return { root, glassesGroup };
@@ -955,9 +955,10 @@ class Koma3DArEngine {
       angel: createBeautySkinTexture('angel'),
     };
 
-    // Shared invisible 3D head occluder geometry (cranial oval + jaw taper)
-    const occluderGeo = new THREE.SphereGeometry(0.49, 24, 18);
-    occluderGeo.scale(0.92, 1.24, 1.08);
+    // Shared invisible 3D head occluder positioned strictly behind the face plane (front z = -0.045)
+    // so front glasses/bridge/beauty-mesh NEVER clip while far temples & halo back-arc occlude cleanly
+    const occluderGeo = new THREE.SphereGeometry(0.45, 24, 18);
+    occluderGeo.scale(0.86, 1.08, 0.9);
     const occluderMat = new THREE.MeshBasicMaterial({
       colorWrite: false,
       depthWrite: true,
@@ -970,7 +971,7 @@ class Koma3DArEngine {
 
       // Invisible 3D head occluder renders FIRST (renderOrder 0) to write real head Z-depth
       const occluderMesh = new THREE.Mesh(occluderGeo, occluderMat);
-      occluderMesh.position.set(0, 0.04, -0.34);
+      occluderMesh.position.set(0, -0.02, -0.45);
       occluderMesh.renderOrder = 0;
       headGroup.add(occluderMesh);
 
