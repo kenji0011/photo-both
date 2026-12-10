@@ -1,6 +1,8 @@
 import {
   ArrowLeftRight,
   Camera,
+  ChevronLeft,
+  ChevronRight,
   FlipHorizontal2,
   Loader2,
   Printer,
@@ -177,6 +179,22 @@ export function CaptureBooth({
   const remoteVideoRef = useRef<HTMLVideoElement | null>(null);
   const [remoteVideoReady, setRemoteVideoReady] = useState(false);
   const desktopFilmRef = useRef<HTMLDivElement | null>(null);
+  const desktopFilmScrollRef = useRef<HTMLDivElement | null>(null);
+  const faceTrayScrollRef = useRef<HTMLDivElement | null>(null);
+  const faceTrayDragRef = useRef<{
+    active: boolean;
+    startX: number;
+    startScrollLeft: number;
+    dragged: boolean;
+  }>({ active: false, startX: 0, startScrollLeft: 0, dragged: false });
+  const [faceTrayScroll, setFaceTrayScroll] = useState({
+    left: false,
+    right: false,
+  });
+  const [desktopFilmScroll, setDesktopFilmScroll] = useState({
+    left: false,
+    right: false,
+  });
   const desktopTimerRef = useRef<HTMLDivElement | null>(null);
   const mobileFilmRef = useRef<HTMLDivElement | null>(null);
   const mobileTimerRef = useRef<HTMLDivElement | null>(null);
@@ -188,6 +206,26 @@ export function CaptureBooth({
   const mobileTimerRect = useSlidingIndicator(mobileTimerRef, timerMode);
 
   const baySize = useMeasuredSize(viewfinderBayRef, { width: 340, height: 280 });
+
+  const syncFaceTrayScroll = useCallback(() => {
+    const el = faceTrayScrollRef.current;
+    if (!el) return;
+    const left = el.scrollLeft > 4;
+    const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 4;
+    setFaceTrayScroll((prev) =>
+      prev.left === left && prev.right === right ? prev : { left, right },
+    );
+  }, []);
+
+  const syncDesktopFilmScroll = useCallback(() => {
+    const el = desktopFilmScrollRef.current;
+    if (!el) return;
+    const left = el.scrollLeft > 4;
+    const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 4;
+    setDesktopFilmScroll((prev) =>
+      prev.left === left && prev.right === right ? prev : { left, right },
+    );
+  }, []);
 
   useEffect(() => {
     onBusyChange(isCapturing);
@@ -222,6 +260,54 @@ export function CaptureBooth({
     active: true,
     facingMode,
   });
+
+  // Enable smooth desktop vertical mouse-wheel -> horizontal scrolling + overflow chevrons on Face AR tray
+  useEffect(() => {
+    const el = faceTrayScrollRef.current;
+    if (!el || !faceTrayOpen || isCapturing) return;
+    syncFaceTrayScroll();
+    const onWheel = (e: WheelEvent) => {
+      if (el.scrollWidth <= el.clientWidth + 1) return;
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+        e.preventDefault();
+        el.scrollLeft += e.deltaY;
+      }
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    const ro =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(syncFaceTrayScroll)
+        : null;
+    ro?.observe(el);
+    return () => {
+      el.removeEventListener('wheel', onWheel);
+      ro?.disconnect();
+    };
+  }, [faceTrayOpen, isCapturing, cameraStatus, syncFaceTrayScroll]);
+
+  // Enable smooth desktop vertical mouse-wheel -> horizontal scrolling + overflow chevrons on Film picker
+  useEffect(() => {
+    const el = desktopFilmScrollRef.current;
+    if (!el) return;
+    syncDesktopFilmScroll();
+    const onWheel = (e: WheelEvent) => {
+      if (el.scrollWidth <= el.clientWidth + 1) return;
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+        e.preventDefault();
+        el.scrollLeft += e.deltaY;
+      }
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    const ro =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(syncDesktopFilmScroll)
+        : null;
+    ro?.observe(el);
+    return () => {
+      el.removeEventListener('wheel', onWheel);
+      ro?.disconnect();
+    };
+  }, [syncDesktopFilmScroll]);
 
   const duoRef = useRef(duo);
   duoRef.current = duo;
@@ -1495,65 +1581,160 @@ export function CaptureBooth({
             {/* Darkroom Camera Controls Below Preview (Never Covers Camera Feed) */}
             {cameraStatus === 'ready' && (
               <div className="flex flex-shrink-0 flex-col gap-2 px-3 pt-1 pb-2.5 sm:px-5 sm:pb-3">
-                {/* Expandable Face AR Filter Pill Strip */}
+                {/* Expandable Face AR Filter Pill Strip (wheel, drag & chevron scrollable on desktop) */}
                 {faceTrayOpen && !isCapturing && (
-                  <div className="animate-panel-swap mx-auto w-full max-w-xl">
-                    <div className="flex items-center gap-1.5 overflow-x-auto rounded-full border border-[#F4F1EA]/18 bg-[#201E1B] p-1 koma-no-scrollbar">
-                      {FACE_FILTER_ORDER.map((id) => {
-                        const preset = FACE_FILTERS[id];
-                        const active = faceFilterId === id;
-                        const pill = (
-                          <button
-                            key={id}
-                            type="button"
-                            onClick={(e) => {
-                              playToggleClick(muted);
-                              setFaceFilterId(id);
-                              e.currentTarget.scrollIntoView({
-                                behavior: 'smooth',
-                                inline: 'center',
-                                block: 'nearest',
-                              });
-                            }}
-                            className={`inline-flex min-h-[32px] flex-shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-medium transition-colors cursor-pointer ${
-                              active
-                                ? 'border-[#F4F1EA] bg-[#F4F1EA] text-[#181715]'
-                                : 'border-[#F4F1EA]/12 bg-[#161513] text-[#F4F1EA]/90 hover:border-[#F4F1EA]/50'
-                            }`}
-                          >
-                            <svg
-                              viewBox="-20 -20 40 40"
-                              className="h-4 w-4 flex-shrink-0"
-                              aria-hidden="true"
-                              dangerouslySetInnerHTML={{
-                                __html: preset.iconSvg,
-                              }}
-                            />
-                            <span>{preset.label}</span>
-                            {preset.is3D && (
-                              <span
-                                className={`font-mono text-[9px] font-semibold tracking-wider ${
-                                  active
-                                    ? 'text-[#57534C]'
-                                    : 'text-[#E8C478]'
-                                }`}
-                              >
-                                3D
-                              </span>
-                            )}
-                          </button>
-                        );
+                  <div className="animate-panel-swap mx-auto w-full max-w-2xl">
+                    <div className="flex items-center gap-1 rounded-full border border-[#F4F1EA]/18 bg-[#201E1B] p-1">
+                      {faceTrayScroll.left && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            faceTrayScrollRef.current?.scrollBy({
+                              left: -220,
+                              behavior: 'smooth',
+                            });
+                          }}
+                          aria-label="Scroll face filters left"
+                          className="hidden h-8 w-8 flex-shrink-0 items-center justify-center rounded-full border border-[#F4F1EA]/14 bg-[#161513] text-[#F4F1EA]/85 transition-[transform,colors] duration-150 hover:border-[#F4F1EA]/50 hover:text-[#FAF9F6] active:scale-[0.97] cursor-pointer sm:inline-flex"
+                        >
+                          <ChevronLeft className="h-4 w-4" strokeWidth={1.75} />
+                        </button>
+                      )}
 
-                        return (
-                          <HoverTip
-                            key={id}
-                            text={preset.description}
-                            className="inline-flex flex-shrink-0"
-                          >
-                            {pill}
-                          </HoverTip>
-                        );
-                      })}
+                      <div
+                        ref={faceTrayScrollRef}
+                        onScroll={syncFaceTrayScroll}
+                        onMouseDown={(e) => {
+                          if (e.button !== 0) return;
+                          const el = faceTrayScrollRef.current;
+                          if (!el || el.scrollWidth <= el.clientWidth + 1) return;
+                          faceTrayDragRef.current = {
+                            active: true,
+                            startX: e.clientX,
+                            startScrollLeft: el.scrollLeft,
+                            dragged: false,
+                          };
+                        }}
+                        onMouseMove={(e) => {
+                          const drag = faceTrayDragRef.current;
+                          const el = faceTrayScrollRef.current;
+                          if (!drag.active || !el) return;
+                          const dx = e.clientX - drag.startX;
+                          if (Math.abs(dx) > 6) {
+                            drag.dragged = true;
+                          }
+                          if (drag.dragged) {
+                            el.scrollLeft = drag.startScrollLeft - dx;
+                          }
+                        }}
+                        onMouseUp={() => {
+                          faceTrayDragRef.current.active = false;
+                        }}
+                        onMouseLeave={() => {
+                          faceTrayDragRef.current.active = false;
+                        }}
+                        className="flex min-w-0 flex-1 select-none items-center gap-1.5 overflow-x-auto koma-no-scrollbar"
+                        style={
+                          faceTrayScroll.left && faceTrayScroll.right
+                            ? {
+                                maskImage:
+                                  'linear-gradient(90deg, transparent 0%, black 24px, black calc(100% - 24px), transparent 100%)',
+                                WebkitMaskImage:
+                                  'linear-gradient(90deg, transparent 0%, black 24px, black calc(100% - 24px), transparent 100%)',
+                              }
+                            : faceTrayScroll.right
+                              ? {
+                                  maskImage:
+                                    'linear-gradient(90deg, black 0%, black calc(100% - 24px), transparent 100%)',
+                                  WebkitMaskImage:
+                                    'linear-gradient(90deg, black 0%, black calc(100% - 24px), transparent 100%)',
+                                }
+                              : faceTrayScroll.left
+                                ? {
+                                    maskImage:
+                                      'linear-gradient(90deg, transparent 0%, black 24px, black 100%)',
+                                    WebkitMaskImage:
+                                      'linear-gradient(90deg, transparent 0%, black 24px, black 100%)',
+                                  }
+                                : undefined
+                        }
+                      >
+                        {FACE_FILTER_ORDER.map((id) => {
+                          const preset = FACE_FILTERS[id];
+                          const active = faceFilterId === id;
+                          const pill = (
+                            <button
+                              key={id}
+                              type="button"
+                              onClick={(e) => {
+                                if (faceTrayDragRef.current.dragged) {
+                                  faceTrayDragRef.current.dragged = false;
+                                  return;
+                                }
+                                playToggleClick(muted);
+                                setFaceFilterId(id);
+                                e.currentTarget.scrollIntoView({
+                                  behavior: 'smooth',
+                                  inline: 'center',
+                                  block: 'nearest',
+                                });
+                              }}
+                              className={`inline-flex min-h-[32px] flex-shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-medium transition-colors cursor-pointer ${
+                                active
+                                  ? 'border-[#F4F1EA] bg-[#F4F1EA] text-[#181715]'
+                                  : 'border-[#F4F1EA]/12 bg-[#161513] text-[#F4F1EA]/90 hover:border-[#F4F1EA]/50'
+                              }`}
+                            >
+                              <svg
+                                viewBox="-20 -20 40 40"
+                                className="h-4 w-4 flex-shrink-0"
+                                aria-hidden="true"
+                                dangerouslySetInnerHTML={{
+                                  __html: preset.iconSvg,
+                                }}
+                              />
+                              <span>{preset.label}</span>
+                              {preset.is3D && (
+                                <span
+                                  className={`font-mono text-[9px] font-semibold tracking-wider ${
+                                    active
+                                      ? 'text-[#57534C]'
+                                      : 'text-[#E8C478]'
+                                  }`}
+                                >
+                                  3D
+                                </span>
+                              )}
+                            </button>
+                          );
+
+                          return (
+                            <HoverTip
+                              key={id}
+                              text={preset.description}
+                              className="inline-flex flex-shrink-0"
+                            >
+                              {pill}
+                            </HoverTip>
+                          );
+                        })}
+                      </div>
+
+                      {faceTrayScroll.right && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            faceTrayScrollRef.current?.scrollBy({
+                              left: 220,
+                              behavior: 'smooth',
+                            });
+                          }}
+                          aria-label="Scroll face filters right"
+                          className="hidden h-8 w-8 flex-shrink-0 items-center justify-center rounded-full border border-[#F4F1EA]/14 bg-[#161513] text-[#F4F1EA]/85 transition-[transform,colors] duration-150 hover:border-[#F4F1EA]/50 hover:text-[#FAF9F6] active:scale-[0.97] cursor-pointer sm:inline-flex"
+                        >
+                          <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
+                        </button>
+                      )}
                     </div>
                   </div>
                 )}
@@ -2060,58 +2241,112 @@ export function CaptureBooth({
           {/* DESKTOP: Streamlined Shutter Bar (lg+) */}
           <div className="hidden flex-shrink-0 flex-col border-t border-[#181715]/10 bg-[#EAE5DA] px-6 py-3.5 lg:flex">
             <div className="flex items-center justify-between gap-4">
-              {/* Film Stock Quick Picker with Sliding Active Pill & CSS Mask Fade */}
-              <div
-                className="min-w-0 flex-1 overflow-x-auto pb-0.5 pr-8 koma-scroll"
-                style={{
-                  maskImage:
-                    'linear-gradient(90deg, black 0%, black 92%, transparent 100%)',
-                  WebkitMaskImage:
-                    'linear-gradient(90deg, black 0%, black 92%, transparent 100%)',
-                }}
-              >
+              {/* Film Stock Quick Picker with Sliding Active Pill, Mouse-Wheel Scroll & Overflow Chevrons */}
+              <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                {desktopFilmScroll.left && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      desktopFilmScrollRef.current?.scrollBy({
+                        left: -220,
+                        behavior: 'smooth',
+                      });
+                    }}
+                    aria-label="Scroll film stocks left"
+                    className="inline-flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full border border-[#181715]/12 bg-[#F4F1EA] text-[#57534C] transition-[transform,colors] duration-150 hover:border-[#181715]/45 hover:text-[#181715] active:scale-[0.97] cursor-pointer"
+                  >
+                    <ChevronLeft className="h-4 w-4" strokeWidth={1.75} />
+                  </button>
+                )}
+
                 <div
-                  ref={desktopFilmRef}
-                  className="relative inline-flex items-center rounded-full border border-[#181715]/10 bg-[#F4F1EA] p-0.5"
+                  ref={desktopFilmScrollRef}
+                  onScroll={syncDesktopFilmScroll}
+                  className="min-w-0 flex-1 overflow-x-auto koma-no-scrollbar"
+                  style={
+                    desktopFilmScroll.left && desktopFilmScroll.right
+                      ? {
+                          maskImage:
+                            'linear-gradient(90deg, transparent 0%, black 24px, black calc(100% - 24px), transparent 100%)',
+                          WebkitMaskImage:
+                            'linear-gradient(90deg, transparent 0%, black 24px, black calc(100% - 24px), transparent 100%)',
+                        }
+                      : desktopFilmScroll.right
+                        ? {
+                            maskImage:
+                              'linear-gradient(90deg, black 0%, black calc(100% - 24px), transparent 100%)',
+                            WebkitMaskImage:
+                              'linear-gradient(90deg, black 0%, black calc(100% - 24px), transparent 100%)',
+                          }
+                        : desktopFilmScroll.left
+                          ? {
+                              maskImage:
+                                'linear-gradient(90deg, transparent 0%, black 24px, black 100%)',
+                              WebkitMaskImage:
+                                'linear-gradient(90deg, transparent 0%, black 24px, black 100%)',
+                            }
+                          : undefined
+                  }
                 >
-                  <SlidingPill
-                    rect={desktopFilmRect}
-                    className="bg-[#181715]"
-                  />
-                  {FILTER_ORDER.map((id) => {
-                    const f = FILM_FILTERS[id];
-                    const active = id === filterId;
-                    return (
-                      <HoverTip
-                        key={id}
-                        text={f.description}
-                        className="inline-flex flex-shrink-0"
-                      >
-                        <button
-                          type="button"
-                          data-pill-key={id}
-                          onClick={(e) => {
-                            playToggleClick(muted);
-                            hints?.markSeen('shoot-film-live');
-                            onFilterChange(id);
-                            e.currentTarget.scrollIntoView({
-                              behavior: 'smooth',
-                              inline: 'center',
-                              block: 'nearest',
-                            });
-                          }}
-                          className={`relative z-10 min-h-[30px] flex-shrink-0 rounded-full px-3 text-xs font-medium transition-colors duration-200 cursor-pointer ${
-                            active
-                              ? 'text-[#F4F1EA]'
-                              : 'text-[#57534C] hover:text-[#181715]'
-                          }`}
+                  <div
+                    ref={desktopFilmRef}
+                    className="relative inline-flex items-center rounded-full border border-[#181715]/10 bg-[#F4F1EA] p-0.5"
+                  >
+                    <SlidingPill
+                      rect={desktopFilmRect}
+                      className="bg-[#181715]"
+                    />
+                    {FILTER_ORDER.map((id) => {
+                      const f = FILM_FILTERS[id];
+                      const active = id === filterId;
+                      return (
+                        <HoverTip
+                          key={id}
+                          text={f.description}
+                          className="inline-flex flex-shrink-0"
                         >
-                          {f.label}
-                        </button>
-                      </HoverTip>
-                    );
-                  })}
+                          <button
+                            type="button"
+                            data-pill-key={id}
+                            onClick={(e) => {
+                              playToggleClick(muted);
+                              hints?.markSeen('shoot-film-live');
+                              onFilterChange(id);
+                              e.currentTarget.scrollIntoView({
+                                behavior: 'smooth',
+                                inline: 'center',
+                                block: 'nearest',
+                              });
+                            }}
+                            className={`relative z-10 min-h-[30px] flex-shrink-0 rounded-full px-3 text-xs font-medium transition-colors duration-200 cursor-pointer ${
+                              active
+                                ? 'text-[#F4F1EA]'
+                                : 'text-[#57534C] hover:text-[#181715]'
+                            }`}
+                          >
+                            {f.label}
+                          </button>
+                        </HoverTip>
+                      );
+                    })}
+                  </div>
                 </div>
+
+                {desktopFilmScroll.right && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      desktopFilmScrollRef.current?.scrollBy({
+                        left: 220,
+                        behavior: 'smooth',
+                      });
+                    }}
+                    aria-label="Scroll film stocks right"
+                    className="inline-flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full border border-[#181715]/12 bg-[#F4F1EA] text-[#57534C] transition-[transform,colors] duration-150 hover:border-[#181715]/45 hover:text-[#181715] active:scale-[0.97] cursor-pointer"
+                  >
+                    <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
+                  </button>
+                )}
               </div>
 
               {/* Timer Sliding Pill + Live Burst */}
