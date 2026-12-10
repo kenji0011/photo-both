@@ -299,7 +299,9 @@ export function useDuoSession(callbacks: DuoSessionCallbacks): DuoSessionControl
         break;
       case 'SHOT_START': {
         const progress = reassemblerRef.current.start(raw);
-        setTransferProgress(progress);
+        if (progress) {
+          setTransferProgress(progress);
+        }
         break;
       }
       case 'SHOT_PART_CHUNK': {
@@ -464,6 +466,18 @@ export function useDuoSession(callbacks: DuoSessionCallbacks): DuoSessionControl
 
       peer.on('call', (call) => {
         if (sessionTokenRef.current !== token) {
+          call.close();
+          return;
+        }
+        // Only answer the single paired guest — reject unsolicited second callers
+        if (
+          (dataConnRef.current &&
+            dataConnRef.current.open &&
+            dataConnRef.current.peer !== call.peer) ||
+          (mediaConnRef.current &&
+            mediaConnRef.current.open &&
+            mediaConnRef.current.peer !== call.peer)
+        ) {
           call.close();
           return;
         }

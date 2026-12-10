@@ -1,4 +1,5 @@
 import type { CapturedShot, DuoSyncConfig, FilterId } from '../types/booth';
+import { FILM_FILTERS } from './filters';
 
 // Unambiguous uppercase alphanumeric alphabet (excludes 0/O, 1/I/L)
 const ROOM_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -6,6 +7,39 @@ export const ROOM_CODE_LENGTH = 6;
 export const DUO_PEER_PREFIX = 'koma-duo-';
 // 48 KB stays comfortably beneath cross-browser WebRTC SCTP message caps (64-256 KB)
 export const DUO_CHUNK_SIZE = 48 * 1024;
+
+// Defensive upper bounds to protect connected peers against malformed/abusive P2P payloads
+export const DUO_MAX_SLOT_INDEX = 12;
+export const DUO_MAX_BURST_COUNT = 30;
+export const DUO_MAX_CHUNKS_PER_PART = 250; // 250 × 48 KB = 12 MB ceiling per image
+export const DUO_MAX_CHUNK_BYTES = 128 * 1024;
+export const DUO_MAX_ACTIVE_TRANSFERS = 12;
+
+const ALLOWED_DUO_IMAGE_MIMES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+]);
+
+export function sanitizeDuoImageMime(raw?: string): string {
+  if (typeof raw === 'string') {
+    const clean = raw.trim().toLowerCase();
+    if (ALLOWED_DUO_IMAGE_MIMES.has(clean)) {
+      return clean;
+    }
+  }
+  return 'image/jpeg';
+}
+
+export function sanitizeDuoFilterId(raw: unknown): FilterId | undefined {
+  if (
+    typeof raw === 'string' &&
+    Object.prototype.hasOwnProperty.call(FILM_FILTERS, raw)
+  ) {
+    return raw as FilterId;
+  }
+  return undefined;
+}
 
 export function generateRoomCode(): string {
   const bytes = new Uint8Array(ROOM_CODE_LENGTH);
@@ -180,7 +214,24 @@ export interface TransferProgressInfo {
 export class ShotChunkReassembler {
   private readonly transfers = new Map<string, PendingTransfer>();
 
-  start(msg: Extract<DuoMessage, { type: 'SHOT_START' }>): TransferProgressInfo {
+  start(msg: Extract<DuoMessage, { type: 'SHOT_START' }>): TransferProgressInfo | null {
+    if (
+      typeof msg.transferId !== 'string' ||
+      msg.transferId.length === 0 ||
+      msg.transferId.length > 128 ||
+      typeof msg.shotId !== 'string' ||
+      msg.shotId.length === 0 ||
+      msg.shotId.length > 128 ||
+      !Number.isInteger(msg.slotIndex) ||
+      msg.slotIndex < 0 ||
+      msg.slotIndex >= DUO_MAX_SLOT_INDEX ||
+      !Number.isInteger(msg.burstCount) ||
+      msg.burstCount < 0 ||
+      msg.burstCount > DUO_MAX_BURST_COUNT
+    ) {
+      return null;
+    }
+
     // Evict any earlier incomplete transfer for the same slot so a stale chunk
     // from before a retake can never finish late and overwrite the newer shot.
     for (const [existingId, existing] of this.transfers.entries()) {
@@ -189,15 +240,29 @@ export class ShotChunkReassembler {
       }
     }
 
-    const totalParts = 1 + Math.max(0, msg.burstCount);
+    // Cap total concurrent in-flight transfers to bound memory use
+    while (this.transfers.size >= DUO_MAX_ACTIVE_TRANSFERS) {
+      const oldestKey = this.transfers.keys().next().value;
+      if (oldestKey === undefined) break;
+      this.transfers.delete(oldestKey);
+    }
+
+    const safeBurstCount = msg.burstCount;
+    const totalParts = 1 + safeBurstCount;
+    const safeFilterId = sanitizeDuoFilterId(msg.filterId);
+    const safeCapturedAt =
+      typeof msg.capturedAt === 'number' && Number.isFinite(msg.capturedAt)
+        ? msg.capturedAt
+        : Date.now();
+
     this.transfers.set(msg.transferId, {
       slotIndex: msg.slotIndex,
       shotId: msg.shotId,
-      capturedAt: msg.capturedAt,
-      burstCount: Math.max(0, msg.burstCount),
-      filterId: msg.filterId,
+      capturedAt: safeCapturedAt,
+      burstCount: safeBurstCount,
+      ...(safeFilterId ? { filterId: safeFilterId } : {}),
       stillPart: null,
-      burstParts: Array.from({ length: Math.max(0, msg.burstCount) }, () => null),
+      burstParts: Array.from({ length: safeBurstCount }, () => null),
       completedParts: 0,
       totalParts,
     });
@@ -214,14 +279,30 @@ export class ShotChunkReassembler {
     const transfer = this.transfers.get(msg.transferId);
     if (!transfer) return null;
 
-    const totalChunks = Math.max(1, msg.totalChunks);
-    if (msg.chunkIndex < 0 || msg.chunkIndex >= totalChunks) return null;
+    if (
+      !Number.isInteger(msg.totalChunks) ||
+      msg.totalChunks < 1 ||
+      msg.totalChunks > DUO_MAX_CHUNKS_PER_PART ||
+      !Number.isInteger(msg.chunkIndex) ||
+      msg.chunkIndex < 0 ||
+      msg.chunkIndex >= msg.totalChunks
+    ) {
+      return null;
+    }
+
+    const chunkBytes = toUint8Array(msg.data);
+    if (chunkBytes.byteLength > DUO_MAX_CHUNK_BYTES) {
+      return null;
+    }
+
+    const totalChunks = msg.totalChunks;
+    const safeMime = sanitizeDuoImageMime(msg.mimeType);
 
     let part: PendingPart | null = null;
     if (msg.partKind === 'still') {
       if (!transfer.stillPart) {
         transfer.stillPart = {
-          mimeType: msg.mimeType || 'image/jpeg',
+          mimeType: safeMime,
           totalChunks,
           receivedCount: 0,
           chunks: Array.from({ length: totalChunks }, () => null),
@@ -229,11 +310,17 @@ export class ShotChunkReassembler {
         };
       }
       part = transfer.stillPart;
-    } else {
-      if (msg.partIndex < 0 || msg.partIndex >= transfer.burstCount) return null;
+    } else if (msg.partKind === 'burst') {
+      if (
+        !Number.isInteger(msg.partIndex) ||
+        msg.partIndex < 0 ||
+        msg.partIndex >= transfer.burstCount
+      ) {
+        return null;
+      }
       if (!transfer.burstParts[msg.partIndex]) {
         transfer.burstParts[msg.partIndex] = {
-          mimeType: msg.mimeType || 'image/jpeg',
+          mimeType: safeMime,
           totalChunks,
           receivedCount: 0,
           chunks: Array.from({ length: totalChunks }, () => null),
@@ -241,12 +328,14 @@ export class ShotChunkReassembler {
         };
       }
       part = transfer.burstParts[msg.partIndex];
+    } else {
+      return null;
     }
 
-    if (!part) return null;
+    if (!part || msg.chunkIndex >= part.chunks.length) return null;
 
     if (part.chunks[msg.chunkIndex] === null) {
-      part.chunks[msg.chunkIndex] = toUint8Array(msg.data);
+      part.chunks[msg.chunkIndex] = chunkBytes;
       part.receivedCount += 1;
     }
 

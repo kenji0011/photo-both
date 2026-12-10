@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  DUO_MAX_BURST_COUNT,
+  DUO_MAX_CHUNKS_PER_PART,
+  DUO_MAX_CHUNK_BYTES,
   ROOM_CODE_LENGTH,
   ShotChunkReassembler,
   buildInviteUrl,
@@ -10,6 +13,8 @@ import {
   normalizeRoomCode,
   parseRoomCodeFromUrl,
   roomCodeToPeerId,
+  sanitizeDuoFilterId,
+  sanitizeDuoImageMime,
 } from '../duoProtocol';
 
 describe('duoProtocol room codes & URLs', () => {
@@ -183,5 +188,94 @@ describe('duoProtocol chunking & ShotChunkReassembler', () => {
     expect(retakeResult?.completed?.slotIndex).toBe(1);
     expect(retakeResult?.completed?.shot.id).toBe('shot-retake');
     expect(retakeResult?.completed?.shot.filterId).toBe('ilford-bw');
+  });
+
+  it('rejects abusive chunk/burst bounds and sanitizes untrusted MIME types & filter IDs', () => {
+    const reassembler = new ShotChunkReassembler();
+
+    // Rejects out-of-range burstCount or slotIndex (OOM / index abuse defense)
+    expect(
+      reassembler.start({
+        type: 'SHOT_START',
+        transferId: 'tx-oom',
+        slotIndex: 0,
+        shotId: 'shot-oom',
+        capturedAt: Date.now(),
+        burstCount: DUO_MAX_BURST_COUNT + 500,
+      }),
+    ).toBeNull();
+
+    expect(
+      reassembler.start({
+        type: 'SHOT_START',
+        transferId: 'tx-bad-slot',
+        slotIndex: -1,
+        shotId: 'shot-bad',
+        capturedAt: Date.now(),
+        burstCount: 0,
+      }),
+    ).toBeNull();
+
+    // Valid start with prototype-polluting / unknown filterId strips filterId cleanly
+    expect(sanitizeDuoFilterId('__proto__')).toBeUndefined();
+    expect(sanitizeDuoFilterId('evil-filter')).toBeUndefined();
+    expect(sanitizeDuoFilterId('kodak-gold')).toBe('kodak-gold');
+
+    // Untrusted MIME types fall back strictly to image/jpeg (blocks text/html & SVG blobs)
+    expect(sanitizeDuoImageMime('text/html')).toBe('image/jpeg');
+    expect(sanitizeDuoImageMime('image/svg+xml')).toBe('image/jpeg');
+    expect(sanitizeDuoImageMime('image/webp')).toBe('image/webp');
+
+    const started = reassembler.start({
+      type: 'SHOT_START',
+      transferId: 'tx-safe',
+      slotIndex: 0,
+      shotId: 'shot-safe',
+      capturedAt: Date.now(),
+      burstCount: 0,
+      filterId: '__proto__' as never,
+    });
+    expect(started).not.toBeNull();
+
+    // Rejects abusive totalChunks & oversized chunk payloads
+    expect(
+      reassembler.pushChunk({
+        type: 'SHOT_PART_CHUNK',
+        transferId: 'tx-safe',
+        partKind: 'still',
+        partIndex: 0,
+        mimeType: 'text/html',
+        chunkIndex: 0,
+        totalChunks: DUO_MAX_CHUNKS_PER_PART + 1,
+        data: new Uint8Array([1, 2, 3]),
+      }),
+    ).toBeNull();
+
+    expect(
+      reassembler.pushChunk({
+        type: 'SHOT_PART_CHUNK',
+        transferId: 'tx-safe',
+        partKind: 'still',
+        partIndex: 0,
+        mimeType: 'image/jpeg',
+        chunkIndex: 0,
+        totalChunks: 1,
+        data: new Uint8Array(DUO_MAX_CHUNK_BYTES + 1),
+      }),
+    ).toBeNull();
+
+    // Legitimate chunk with spoofed HTML MIME reassembles safely as image/jpeg with no invalid filterId
+    const res = reassembler.pushChunk({
+      type: 'SHOT_PART_CHUNK',
+      transferId: 'tx-safe',
+      partKind: 'still',
+      partIndex: 0,
+      mimeType: 'text/html',
+      chunkIndex: 0,
+      totalChunks: 1,
+      data: new Uint8Array([255, 216, 255]),
+    });
+    expect(res?.completed?.shot.stillBlob.type).toBe('image/jpeg');
+    expect(res?.completed?.shot.filterId).toBeUndefined();
   });
 });
