@@ -1,5 +1,5 @@
 import { CircleHelp, Users, Volume2, VolumeX } from 'lucide-react';
-import { useRef } from 'react';
+import { memo, useRef } from 'react';
 import { useSlidingIndicator } from '../hooks/useSlidingIndicator';
 import { playToggleClick } from '../lib/sound';
 import type { DuoConnectionStatus } from '../types/booth';
@@ -42,7 +42,7 @@ const STEPS: { id: StudioStep; label: string; tip: string }[] = [
 /**
  * Unified, highly readable 3-step studio header shared across Card Selection, Capture, and Print.
  */
-export function StudioHeader({
+export const StudioHeader = memo(function StudioHeader({
   activeStep,
   canAccessPrint,
   disabled = false,
@@ -218,4 +218,4 @@ export function StudioHeader({
       </div>
     </header>
   );
-}
+});

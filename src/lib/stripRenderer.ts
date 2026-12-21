@@ -8,6 +8,11 @@ import { drawImageCover } from './cropMath';
 import { applyFilmFilterToRegion } from './filters';
 import { PAPER_FINISHES, type ThemeMotif } from './finishes';
 import { LAYOUTS, getEffectiveLayout } from './layouts';
+import {
+  buildFrameFilterCacheKey,
+  getCachedFilteredFrame,
+  setCachedFilteredFrame,
+} from './frameFilterCache';
 import { STICKERS, drawStickerOnCanvas } from './stickers';
 import {
   drawCinemaTicketOutlineOnCanvas,
@@ -1917,6 +1922,7 @@ export function renderStripToCanvas(
   scale = 1,
   animationTickSeed = 0,
   includePlacedStickers = true,
+  useFilterCache = false,
 ): void {
   const baseLayout = LAYOUTS[layoutId];
   const geom = getEffectiveLayout(layoutId, options.finish);
@@ -1979,44 +1985,100 @@ export function renderStripToCanvas(
     const frame = frames[idx] ?? null;
 
     if (frame) {
-      drawImageCover(
-        ctx,
-        frame.source,
-        frame.width,
-        frame.height,
-        slot.x,
-        slot.y,
-        slot.width,
-        slot.height,
-        false,
-      );
-
-      ctx.restore();
       const slotFilterId = options.applyFilterToAll
         ? options.filter
         : (frame.filterId ?? options.filter);
-      applyFilmFilterToRegion(
-        ctx,
-        slot.x * scale,
-        slot.y * scale,
-        slot.width * scale,
-        slot.height * scale,
-        slotFilterId,
-        options.filmGrain,
-        101 + idx * 37 + animationTickSeed * 13,
-      );
-      ctx.save();
-      ctx.scale(scale, scale);
+      const slotSeed = useFilterCache
+        ? 101 + idx * 37 + (animationTickSeed % 16) * 13
+        : 101 + idx * 37 + animationTickSeed * 13;
 
-      if (options.lightDust) {
-        drawLightDustInRect(
+      if (useFilterCache) {
+        const pxW = Math.max(1, Math.round(slot.width * scale));
+        const pxH = Math.max(1, Math.round(slot.height * scale));
+        const cacheKey = buildFrameFilterCacheKey({
+          source: frame.source,
+          targetWidth: pxW,
+          targetHeight: pxH,
+          filterId: slotFilterId,
+          filmGrain: options.filmGrain,
+          lightDust: options.lightDust,
+          seedKey: slotSeed,
+        });
+        let slotCanvas = getCachedFilteredFrame(cacheKey);
+        if (!slotCanvas) {
+          slotCanvas = document.createElement('canvas');
+          slotCanvas.width = pxW;
+          slotCanvas.height = pxH;
+          const sCtx = slotCanvas.getContext('2d', { willReadFrequently: true });
+          if (sCtx) {
+            drawImageCover(
+              sCtx,
+              frame.source,
+              frame.width,
+              frame.height,
+              0,
+              0,
+              pxW,
+              pxH,
+              false,
+            );
+            applyFilmFilterToRegion(
+              sCtx,
+              0,
+              0,
+              pxW,
+              pxH,
+              slotFilterId,
+              options.filmGrain,
+              slotSeed,
+            );
+            if (options.lightDust) {
+              sCtx.save();
+              sCtx.scale(scale, scale);
+              drawLightDustInRect(sCtx, 0, 0, slot.width, slot.height, 900 + idx * 71);
+              sCtx.restore();
+            }
+          }
+          setCachedFilteredFrame(cacheKey, slotCanvas);
+        }
+        ctx.drawImage(slotCanvas, slot.x, slot.y, slot.width, slot.height);
+      } else {
+        drawImageCover(
           ctx,
+          frame.source,
+          frame.width,
+          frame.height,
           slot.x,
           slot.y,
           slot.width,
           slot.height,
-          900 + idx * 71,
+          false,
         );
+
+        ctx.restore();
+        applyFilmFilterToRegion(
+          ctx,
+          slot.x * scale,
+          slot.y * scale,
+          slot.width * scale,
+          slot.height * scale,
+          slotFilterId,
+          options.filmGrain,
+          slotSeed,
+        );
+        ctx.save();
+        ctx.scale(scale, scale);
+
+        if (options.lightDust) {
+          drawLightDustInRect(
+            ctx,
+            slot.x,
+            slot.y,
+            slot.width,
+            slot.height,
+            900 + idx * 71,
+          );
+        }
       }
     } else {
       ctx.fillStyle = finish.isDark ? '#1E1D1B' : '#E6E0D3';

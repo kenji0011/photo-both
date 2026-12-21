@@ -11,10 +11,10 @@ interface StartupPrinterLoaderProps {
   onComplete: () => void;
 }
 
-const MIN_PRINT_DURATION_MS = 1380;
-const HARD_MAX_WAIT_MS = 3500;
-const READY_HOLD_MS = 240;
-const EXIT_FADE_MS = 420;
+const MIN_PRINT_DURATION_MS = 760;
+const HARD_MAX_WAIT_MS = 3200;
+const READY_HOLD_MS = 160;
+const EXIT_FADE_MS = 320;
 
 function formatTodayQuartzStamp(): string {
   const now = new Date();
@@ -28,15 +28,20 @@ function formatTodayQuartzStamp(): string {
  * Full-screen analog startup loader where a matte darkroom thermal printer
  * physically extrudes a miniature KOMA 4-cut photocard in lockstep with real
  * font and hero portrait loading progress (0% -> 100%).
+ *
+ * Drives all 60fps progress animations via direct DOM refs (zero per-frame React re-renders).
  */
 export function StartupPrinterLoader({ onComplete }: StartupPrinterLoaderProps) {
-  const [progress, setProgress] = useState(0.06);
-  const [decodedFlags, setDecodedFlags] = useState<boolean[]>(() =>
-    HERO_PRELOAD_IMAGES.map(() => false),
-  );
+  const [isReady, setIsReady] = useState(false);
   const [isExiting, setIsExiting] = useState(false);
   const [quartzDate] = useState(formatTodayQuartzStamp);
 
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const extrudeRef = useRef<HTMLDivElement | null>(null);
+  const barRef = useRef<HTMLDivElement | null>(null);
+  const percentRef = useRef<HTMLSpanElement | null>(null);
+  const stageRef = useRef<HTMLSpanElement | null>(null);
+  const imgRefs = useRef<(HTMLImageElement | null)[]>([]);
   const onCompleteRef = useRef(onComplete);
   onCompleteRef.current = onComplete;
 
@@ -54,7 +59,7 @@ export function StartupPrinterLoader({ onComplete }: StartupPrinterLoaderProps) 
     const reducedMotion = window.matchMedia(
       '(prefers-reduced-motion: reduce)',
     ).matches;
-    const minDuration = reducedMotion ? 160 : MIN_PRINT_DURATION_MS;
+    const minDuration = reducedMotion ? 140 : MIN_PRINT_DURATION_MS;
     const startTime = performance.now();
 
     const state = {
@@ -64,12 +69,60 @@ export function StartupPrinterLoader({ onComplete }: StartupPrinterLoaderProps) 
       totalImages: HERO_PRELOAD_IMAGES.length,
       allReady: false,
     };
+    const decodedFlags = HERO_PRELOAD_IMAGES.map(() => false);
 
     let displayProgress = reducedMotion ? 0.45 : 0.04;
     let finishing = false;
     let rafId: number | null = null;
     let holdTimer: number | null = null;
     let exitTimer: number | null = null;
+    let lastPercent = -1;
+    let lastStageLabel = '';
+
+    const applyProgressToDom = (p: number) => {
+      const extrudeTranslatePct = -100 + p * 100;
+      if (extrudeRef.current) {
+        extrudeRef.current.style.transform = `translate3d(0, ${extrudeTranslatePct.toFixed(2)}%, 0)`;
+      }
+      if (barRef.current) {
+        barRef.current.style.transform = `scaleX(${p.toFixed(4)})`;
+      }
+
+      const percent = Math.round(p * 100);
+      if (percent !== lastPercent) {
+        lastPercent = percent;
+        if (percentRef.current) {
+          percentRef.current.textContent = `${String(percent).padStart(2, '0')}%`;
+        }
+        if (containerRef.current) {
+          containerRef.current.setAttribute(
+            'aria-label',
+            `Loading KOMA Booth: ${percent}%`,
+          );
+        }
+        if (percent >= 100) {
+          setIsReady(true);
+        }
+      }
+
+      const stageLabel = getStartupStageLabel(p);
+      if (stageLabel !== lastStageLabel) {
+        lastStageLabel = stageLabel;
+        if (stageRef.current) {
+          stageRef.current.textContent = stageLabel;
+        }
+      }
+
+      // GPU-composited opacity reveal only (zero CSS filter animation cost)
+      for (let i = 0; i < HERO_PRELOAD_IMAGES.length; i++) {
+        const imgEl = imgRefs.current[i];
+        if (!imgEl) continue;
+        const clearThreshold = (3 - i) * 0.21 + 0.08;
+        const reveal = Math.max(0, Math.min(1, (p - clearThreshold) / 0.24));
+        const targetOpacity = decodedFlags[i] ? 0.45 + reveal * 0.55 : 0.2;
+        imgEl.style.opacity = targetOpacity.toFixed(3);
+      }
+    };
 
     const onDomReady = () => {
       state.domReady = true;
@@ -88,8 +141,8 @@ export function StartupPrinterLoader({ onComplete }: StartupPrinterLoaderProps) 
     // Hard safety cap so slow/offline networks can never stall startup
     const hardTimeoutId = window.setTimeout(markAllReady, HARD_MAX_WAIT_MS);
 
-    // Real milestone 1: Web fonts (Instrument Serif, IBM Plex Sans, IBM Plex Mono)
-    const fontsPromise = waitForFontsWithTimeout(1800).then(() => {
+    // Real milestone 1: Web fonts (Newsreader, IBM Plex Sans, IBM Plex Mono)
+    const fontsPromise = waitForFontsWithTimeout(1600).then(() => {
       if (cancelled) return;
       state.fontsReady = true;
     });
@@ -97,16 +150,11 @@ export function StartupPrinterLoader({ onComplete }: StartupPrinterLoaderProps) 
     // Real milestone 2: Preload & decode all 4 above-the-fold hero portraits
     const imagesPromise = Promise.all(
       HERO_PRELOAD_IMAGES.map((frame, idx) =>
-        preloadImageWithTimeout(frame.src, 2200).then((ok) => {
+        preloadImageWithTimeout(frame.src, 2000).then((ok) => {
           if (cancelled) return;
           state.imagesLoaded += 1;
           if (ok) {
-            setDecodedFlags((prev) => {
-              if (prev[idx]) return prev;
-              const next = [...prev];
-              next[idx] = true;
-              return next;
-            });
+            decodedFlags[idx] = true;
           }
         }),
       ),
@@ -142,18 +190,18 @@ export function StartupPrinterLoader({ onComplete }: StartupPrinterLoaderProps) 
       if (reducedMotion) {
         displayProgress = Math.max(displayProgress, effectiveTarget);
       } else {
-        const alpha = 1 - Math.exp(-dt / 0.085);
+        const alpha = 1 - Math.exp(-dt / 0.075);
         const nextVal = displayProgress + (effectiveTarget - displayProgress) * alpha;
         displayProgress = Math.max(displayProgress, Math.min(1, nextVal));
       }
 
       if (state.allReady && elapsed >= minDuration && displayProgress >= 0.992) {
         displayProgress = 1;
-        setProgress(1);
+        applyProgressToDom(1);
         if (!finishing) {
           finishing = true;
           const holdMs = reducedMotion ? 60 : READY_HOLD_MS;
-          const fadeMs = reducedMotion ? 120 : EXIT_FADE_MS;
+          const fadeMs = reducedMotion ? 100 : EXIT_FADE_MS;
           holdTimer = window.setTimeout(() => {
             if (cancelled) return;
             setIsExiting(true);
@@ -167,10 +215,11 @@ export function StartupPrinterLoader({ onComplete }: StartupPrinterLoaderProps) 
         return;
       }
 
-      setProgress(displayProgress);
+      applyProgressToDom(displayProgress);
       rafId = window.requestAnimationFrame(tick);
     };
 
+    applyProgressToDom(displayProgress);
     rafId = window.requestAnimationFrame(tick);
 
     return () => {
@@ -183,17 +232,13 @@ export function StartupPrinterLoader({ onComplete }: StartupPrinterLoaderProps) 
     };
   }, []);
 
-  const percent = Math.round(progress * 100);
-  const isReady = percent >= 100;
-  const stageLabel = getStartupStageLabel(progress);
-  const extrudeTranslatePct = -100 + progress * 100;
-
   return (
     <div
+      ref={containerRef}
       role="status"
       aria-live="polite"
-      aria-label={`Loading KOMA Booth: ${percent}%`}
-      className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#F4F1EA] px-6 text-[#181715] transition-[opacity,transform] duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+      aria-label="Loading KOMA Booth: 06%"
+      className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#F4F1EA] px-6 text-[#181715] transition-[opacity,transform] duration-[320ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
         isExiting
           ? 'pointer-events-none -translate-y-2 opacity-0'
           : 'translate-y-0 opacity-100'
@@ -256,57 +301,45 @@ export function StartupPrinterLoader({ onComplete }: StartupPrinterLoaderProps) 
           {/* LAYER 2 (z-10, CLIPPED FLUSH TO SLOT OPENING): Live Emerging 4-Cut Photocard */}
           <div className="relative z-10 w-full overflow-hidden pt-0.5 pb-6">
             <div
+              ref={extrudeRef}
               className="mx-auto w-[144px] will-change-transform sm:w-[154px]"
-              style={{
-                transform: `translate3d(0, ${extrudeTranslatePct.toFixed(3)}%, 0)`,
-              }}
+              style={{ transform: 'translate3d(0, -96%, 0)' }}
             >
               <div className="strip-paper-lift rounded-b-[2px] bg-[#FAF9F6] p-2 pb-2.5 text-[#181715] sm:p-2.5 sm:pb-3">
                 <div className="space-y-1.5">
-                  {HERO_PRELOAD_IMAGES.map((frame, index) => {
-                    // Bottom frame (index 3) clears the thermal head first, top frame (index 0) last
-                    const clearThreshold = (3 - index) * 0.21 + 0.08;
-                    const reveal = Math.max(
-                      0,
-                      Math.min(1, (progress - clearThreshold) / 0.24),
-                    );
-                    const isDecoded = decodedFlags[index];
-
-                    return (
-                      <div key={frame.code} className="relative">
-                        <div className="relative aspect-[4/3] w-full overflow-hidden border border-[#181715]/14 bg-[#EAE5DA]">
-                          <img
-                            src={frame.src}
-                            alt=""
-                            aria-hidden="true"
-                            loading="eager"
-                            decoding="async"
-                            className="h-full w-full object-cover transition-opacity duration-300"
-                            style={{
-                              opacity: isDecoded ? 0.45 + reveal * 0.55 : 0.2,
-                              filter: `sepia(${((1 - reveal) * 0.45).toFixed(2)}) brightness(${(
-                                1.06 -
-                                reveal * 0.06
-                              ).toFixed(2)})`,
-                            }}
-                          />
-                          {index === 3 && (
-                            <span
-                              className="pointer-events-none absolute right-1 bottom-0.5 font-mono text-[7px] font-semibold tracking-wider text-[#F28C38] tabular-nums"
-                              style={{ textShadow: '0 1px 2px rgba(20,10,4,0.65)' }}
-                            >
-                              {quartzDate}
-                            </span>
-                          )}
-                        </div>
-                        <div className="mt-0.5 flex justify-end">
-                          <span className="font-mono text-[6.5px] leading-none tracking-widest text-[#57534C] tabular-nums">
-                            {frame.code}
+                  {HERO_PRELOAD_IMAGES.map((frame, index) => (
+                    <div key={frame.code} className="relative">
+                      <div className="relative aspect-[4/3] w-full overflow-hidden border border-[#181715]/14 bg-[#EAE5DA]">
+                        <img
+                          ref={(el) => {
+                            imgRefs.current[index] = el;
+                          }}
+                          src={frame.src}
+                          alt=""
+                          aria-hidden="true"
+                          width={800}
+                          height={597}
+                          loading="eager"
+                          decoding="async"
+                          className="h-full w-full object-cover"
+                          style={{ opacity: 0.2 }}
+                        />
+                        {index === 3 && (
+                          <span
+                            className="pointer-events-none absolute right-1 bottom-0.5 font-mono text-[7px] font-semibold tracking-wider text-[#F28C38] tabular-nums"
+                            style={{ textShadow: '0 1px 2px rgba(20,10,4,0.65)' }}
+                          >
+                            {quartzDate}
                           </span>
-                        </div>
+                        )}
                       </div>
-                    );
-                  })}
+                      <div className="mt-0.5 flex justify-end">
+                        <span className="font-mono text-[6.5px] leading-none tracking-widest text-[#57534C] tabular-nums">
+                          {frame.code}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
                 </div>
 
                 <div className="mt-1.5 flex flex-col items-center border-t border-[#181715]/14 pt-1.5 text-center">
@@ -325,11 +358,17 @@ export function StartupPrinterLoader({ onComplete }: StartupPrinterLoaderProps) 
         {/* Editorial Monospace Telemetry + Hairline Mechanical Feed Ruler */}
         <div className="mt-1 w-full">
           <div className="flex items-baseline justify-between gap-3">
-            <span className="font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-[#57534C]">
-              {stageLabel}
+            <span
+              ref={stageRef}
+              className="font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-[#57534C]"
+            >
+              WARMING PRINTER
             </span>
-            <span className="font-mono text-xs font-semibold text-[#181715] tabular-nums">
-              {String(percent).padStart(2, '0')}%
+            <span
+              ref={percentRef}
+              className="font-mono text-xs font-semibold text-[#181715] tabular-nums"
+            >
+              06%
             </span>
           </div>
           <div
@@ -337,8 +376,9 @@ export function StartupPrinterLoader({ onComplete }: StartupPrinterLoaderProps) 
             className="mt-2 h-[2px] w-full overflow-hidden rounded-full bg-[#D6D0C4]"
           >
             <div
+              ref={barRef}
               className="h-full w-full origin-left bg-[#181715] will-change-transform"
-              style={{ transform: `scaleX(${progress.toFixed(4)})` }}
+              style={{ transform: 'scaleX(0.06)' }}
             />
           </div>
         </div>

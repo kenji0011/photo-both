@@ -892,14 +892,24 @@ export function playDispenserFeed(
   const { ctx, out } = eng;
   const baseNow = ctx.currentTime;
 
-  // Smoothly silence any previously playing dispenser sequence on rapid replays
+  // Smoothly silence and disconnect any previously playing dispenser sequence on rapid replays
   if (activeDispenserBus && activeDispenserBus.context === ctx) {
+    const prevBus = activeDispenserBus;
     try {
-      activeDispenserBus.gain.cancelScheduledValues(baseNow);
-      activeDispenserBus.gain.setValueAtTime(activeDispenserBus.gain.value, baseNow);
-      activeDispenserBus.gain.linearRampToValueAtTime(0.0001, baseNow + 0.035);
+      prevBus.gain.cancelScheduledValues(baseNow);
+      prevBus.gain.setValueAtTime(prevBus.gain.value, baseNow);
+      prevBus.gain.linearRampToValueAtTime(0.0001, baseNow + 0.035);
     } catch {
       // Ignore already-disconnected bus
+    }
+    if (typeof globalThis.setTimeout === 'function') {
+      globalThis.setTimeout(() => {
+        try {
+          prevBus.disconnect();
+        } catch {
+          // Ignore
+        }
+      }, 65);
     }
   }
 
@@ -907,6 +917,30 @@ export function playDispenserFeed(
   bus.gain.setValueAtTime(1, baseNow);
   bus.connect(out);
   activeDispenserBus = bus;
+
+  const busDurationMs =
+    layoutId === 'polaroid'
+      ? 1400
+      : layoutId === 'strip-3'
+        ? 1900
+        : layoutId === 'grid-2x3'
+          ? 2200
+          : layoutId === 'grid-2x2'
+            ? 2000
+            : 2350;
+
+  if (typeof globalThis.setTimeout === 'function') {
+    globalThis.setTimeout(() => {
+      try {
+        bus.disconnect();
+      } catch {
+        // Ignore
+      }
+      if (activeDispenserBus === bus) {
+        activeDispenserBus = null;
+      }
+    }, busDurationMs + 400);
+  }
 
   if (layoutId === 'polaroid') {
     schedulePaperFeedPulse(eng, bus, {

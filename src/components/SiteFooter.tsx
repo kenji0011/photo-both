@@ -1,6 +1,6 @@
 import { Camera } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { FOOTER_LINK_GROUPS, INFO_PAGES } from '../lib/infoPages';
+import { FOOTER_LINK_GROUPS, INFO_PAGE_NAV } from '../lib/infoPageRoutes';
 import { playToggleClick } from '../lib/sound';
 import type { InfoPageId } from '../types/booth';
 
@@ -79,27 +79,55 @@ export function SiteFooter({
     let smoothedSkew = 0;
     let smoothedDefocus = 0;
     let lastTime = performance.now();
-    let lastScrollY = window.scrollY;
+    let currentScrollY = window.scrollY;
+    let lastScrollY = currentScrollY;
     let lastDirectInputMs = 0;
     let lastTouchX: number | null = null;
     let lastTouchY: number | null = null;
     let rafId = 0;
+    let inView = false;
+    let lastFilterCss = 'none';
+
+    // Cached layout geometry — updated only on resize/RO, NEVER inside rAF ticks
+    let footerTop = 0;
+    let footerHeight = 320;
+    let viewportH = window.innerHeight || 800;
+    let docHeight = document.documentElement.scrollHeight;
+
+    const measureGeometry = () => {
+      viewportH = window.innerHeight || 800;
+      docHeight = document.documentElement.scrollHeight;
+      const rect = footerEl.getBoundingClientRect();
+      footerTop = rect.top + window.scrollY;
+      footerHeight = Math.max(120, rect.height);
+      const measuredHalf = firstHalfEl.getBoundingClientRect().width;
+      if (measuredHalf > 100) {
+        halfWidth = measuredHalf;
+      }
+    };
+
+    measureGeometry();
 
     const getFooterVisibilityDefocus = (): number => {
-      const rect = footerEl.getBoundingClientRect();
-      const vh = window.innerHeight || 800;
-      const entered = vh - rect.top;
+      const rectTop = footerTop - currentScrollY;
+      const entered = viewportH - rectTop;
       if (entered <= 0) return 1;
-      const revealSpan = Math.max(120, Math.min(rect.height * 0.85, vh * 0.55));
-      const docHeight = document.documentElement.scrollHeight;
-      if (window.scrollY + vh >= docHeight - 6) return 0;
+      const revealSpan = Math.max(120, Math.min(footerHeight * 0.85, viewportH * 0.55));
+      if (currentScrollY + viewportH >= docHeight - 6) return 0;
       return clamp(1 - entered / revealSpan, 0, 1);
     };
 
-    const isFooterVisible = (): boolean => {
-      const rect = footerEl.getBoundingClientRect();
-      const vh = window.innerHeight || 800;
-      return rect.top < vh + 120 && rect.bottom > -40;
+    const startLoop = () => {
+      if (!inView || document.hidden || rafId !== 0) return;
+      lastTime = performance.now();
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    const stopLoop = () => {
+      if (rafId !== 0) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
     };
 
     const addImpulse = (delta: number) => {
@@ -111,7 +139,7 @@ export function SiteFooter({
     };
 
     const onWheel = (e: WheelEvent) => {
-      if (!isFooterVisible()) return;
+      if (!inView) return;
       const unitScale = e.deltaMode === 1 ? 24 : e.deltaMode === 2 ? 120 : 1;
       const primaryDelta =
         Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
@@ -136,7 +164,7 @@ export function SiteFooter({
       lastTouchX = currX;
       lastTouchY = currY;
 
-      if (!isFooterVisible()) return;
+      if (!inView) return;
       const delta = Math.abs(dx) > Math.abs(dy) ? dx : dy;
       if (Math.abs(delta) > 0.5) {
         lastDirectInputMs = performance.now();
@@ -150,27 +178,57 @@ export function SiteFooter({
     };
 
     const onScroll = () => {
-      const nextY = window.scrollY;
-      const dy = nextY - lastScrollY;
-      lastScrollY = nextY;
+      currentScrollY = window.scrollY;
+      const dy = currentScrollY - lastScrollY;
+      lastScrollY = currentScrollY;
       if (performance.now() - lastDirectInputMs < 40) return;
-      if (isFooterVisible() && Math.abs(dy) > 0.5) {
+      if (inView && Math.abs(dy) > 0.5) {
         addImpulse(dy * 1.5);
       }
     };
 
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        stopLoop();
+      } else {
+        startLoop();
+      }
+    };
+
+    let io: IntersectionObserver | null = null;
+    if (typeof IntersectionObserver !== 'undefined') {
+      io = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[0];
+          inView = Boolean(entry?.isIntersecting);
+          if (inView) {
+            measureGeometry();
+            startLoop();
+          } else {
+            stopLoop();
+          }
+        },
+        { rootMargin: '120px 0px', threshold: 0 },
+      );
+      io.observe(footerEl);
+    } else {
+      inView = true;
+    }
+
     let resizeObserver: ResizeObserver | null = null;
     if (typeof ResizeObserver !== 'undefined') {
-      resizeObserver = new ResizeObserver(() => {
-        const measured = firstHalfEl.getBoundingClientRect().width;
-        if (measured > 100) {
-          halfWidth = measured;
-        }
-      });
+      resizeObserver = new ResizeObserver(measureGeometry);
       resizeObserver.observe(firstHalfEl);
+      resizeObserver.observe(footerEl);
+      resizeObserver.observe(document.documentElement);
+    } else {
+      window.addEventListener('resize', measureGeometry);
     }
 
     const tick = (now: number) => {
+      rafId = 0;
+      if (!inView || document.hidden) return;
+
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
 
@@ -201,8 +259,12 @@ export function SiteFooter({
       trackEl.style.transform = `translate3d(${offsetX.toFixed(
         2,
       )}px, 0, 0) skewX(${smoothedSkew.toFixed(2)}deg)`;
-      trackEl.style.filter =
+      const nextFilterCss =
         blurPx < 0.08 ? 'none' : `blur(${blurPx.toFixed(2)}px)`;
+      if (nextFilterCss !== lastFilterCss) {
+        lastFilterCss = nextFilterCss;
+        trackEl.style.filter = nextFilterCss;
+      }
 
       // 2. Dual Leica rangefinder split-image ghost tracks (amber + vermilion)
       const splitPx = smoothedDefocus * 26;
@@ -280,7 +342,8 @@ export function SiteFooter({
     window.addEventListener('touchmove', onTouchMove, { passive: true });
     window.addEventListener('touchend', onTouchEnd, { passive: true });
     window.addEventListener('scroll', onScroll, { passive: true });
-    rafId = window.requestAnimationFrame(tick);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    startLoop();
 
     return () => {
       window.removeEventListener('wheel', onWheel);
@@ -288,8 +351,11 @@ export function SiteFooter({
       window.removeEventListener('touchmove', onTouchMove);
       window.removeEventListener('touchend', onTouchEnd);
       window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', measureGeometry);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      io?.disconnect();
       resizeObserver?.disconnect();
-      if (rafId) window.cancelAnimationFrame(rafId);
+      stopLoop();
     };
   }, [activePage]);
 
@@ -523,7 +589,7 @@ export function SiteFooter({
                 </h3>
                 <ul className="mt-2.5 space-y-2">
                   {group.pages.map((pageId) => {
-                    const meta = INFO_PAGES[pageId];
+                    const meta = INFO_PAGE_NAV[pageId];
                     const isActive = activePage === pageId;
                     return (
                       <li key={pageId}>

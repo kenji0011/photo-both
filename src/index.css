@@ -66,16 +66,17 @@
   }
 }
 
-/* Subtle 3.5% archival paper film-grain texture (non-blocking) */
+/* Subtle 3.5% archival paper film-grain texture (static 64x64 tile, zero SVG filter cost) */
 .paper-grain-overlay {
   position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: 40;
-  opacity: 0.035;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: 0.04;
+  contain: strict;
+  background-image: url("data:image/png;base64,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");
   background-repeat: repeat;
-  background-size: 240px 240px;
+  background-size: 64px 64px;
 }
 
 /* Typography utilities */
@@ -598,24 +599,21 @@
   animation: tip-pop-bottom 140ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* Blur-between-icons & in-place button state swap (zero width jump) */
+/* GPU-composited in-place icon & button state swap (zero width jump, zero blur filter) */
 .icon-swap-layer {
   transition:
-    opacity 170ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 170ms cubic-bezier(0.22, 1, 0.36, 1),
-    filter 170ms cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .icon-swap-layer.is-active {
   opacity: 1;
   transform: scale(1);
-  filter: blur(0px);
 }
 
 .icon-swap-layer.is-inactive {
   opacity: 0;
   transform: scale(0.84);
-  filter: blur(2px);
   pointer-events: none;
 }
 
@@ -672,18 +670,20 @@
   display: none;
 }
 
-/* Hide scrollbars cleanly across the entire website on mobile & touch devices */
+/* Hide scrollbars cleanly across the page & scrollable studio trays on mobile/touch */
 @media (max-width: 767px), (hover: none) and (pointer: coarse) {
   html,
   body,
-  * {
+  .koma-scroll,
+  .koma-no-scrollbar {
     scrollbar-width: none;
     -ms-overflow-style: none;
   }
 
   html::-webkit-scrollbar,
   body::-webkit-scrollbar,
-  *::-webkit-scrollbar {
+  .koma-scroll::-webkit-scrollbar,
+  .koma-no-scrollbar::-webkit-scrollbar {
     display: none;
     width: 0;
     height: 0;

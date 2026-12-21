@@ -215,7 +215,7 @@ export function renderEraCardCanvas(
   ctx.fillText(spec.year.toUpperCase(), padX + 4, captionY);
 
   // City / Location
-  ctx.font = '500 28px "Inter", system-ui, -apple-system, sans-serif';
+  ctx.font = '500 28px "IBM Plex Sans", system-ui, -apple-system, sans-serif';
   ctx.fillStyle = spec.cityColor;
   ctx.fillText(spec.city, padX + 4, captionY + 30);
 

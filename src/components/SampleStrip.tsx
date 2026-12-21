@@ -1,8 +1,13 @@
-import { useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { PAPER_FINISHES } from '../lib/finishes';
 import { playToggleClick } from '../lib/sound';
 import type { PaperFinishId } from '../types/booth';
-import { SeasonalDepthOverlay } from './SeasonalDepthOverlay';
+
+const LazySeasonalDepthOverlay = lazy(() =>
+  import('./SeasonalDepthOverlay').then((m) => ({
+    default: m.SeasonalDepthOverlay,
+  })),
+);
 
 const SAMPLE_FINISHES: PaperFinishId[] = [
   'seoul-white',
@@ -48,6 +53,36 @@ export function SampleStrip() {
 
   const finishId = SAMPLE_FINISHES[finishIdx];
   const finish = PAPER_FINISHES[finishId];
+  const stripBtnRef = useRef<HTMLButtonElement | null>(null);
+  const [stripBox, setStripBox] = useState({ width: 240, height: 784 });
+
+  // Measure unrotated layout box (`offsetWidth`/`offsetHeight`) because the parent
+  // wrapper uses `rotate(-2deg)`, which skews `getBoundingClientRect()` width.
+  useEffect(() => {
+    const el = stripBtnRef.current;
+    if (!el) return;
+    const measure = () => {
+      const w = el.offsetWidth;
+      const h = el.offsetHeight;
+      if (w > 0 && h > 0) {
+        setStripBox((prev) =>
+          prev.width === w && prev.height === h ? prev : { width: w, height: h },
+        );
+      }
+    };
+    measure();
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(measure);
+      ro.observe(el);
+      return () => ro.disconnect();
+    }
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, []);
+
+  const overlayHeight = Math.round(
+    600 * (stripBox.height / Math.max(1, stripBox.width)),
+  );
 
   const cycleFinish = () => {
     playToggleClick(false, true);
@@ -67,6 +102,7 @@ export function SampleStrip() {
 
         {/* Inner Interactive Photocard Surface (smooth press scale + cardstock color crossfade) */}
         <button
+          ref={stripBtnRef}
           type="button"
           onClick={cycleFinish}
           aria-label={`Tap to preview photocard finish (currently ${finish.label})`}
@@ -107,12 +143,14 @@ export function SampleStrip() {
               key={finish.seasonalMotif}
               className="animate-soft-fade pointer-events-none absolute inset-0 z-20"
             >
-              <SeasonalDepthOverlay
-                motif={finish.seasonalMotif}
-                canvasWidth={600}
-                canvasHeight={1830}
-                baseMargin={40}
-              />
+              <Suspense fallback={null}>
+                <LazySeasonalDepthOverlay
+                  motif={finish.seasonalMotif}
+                  canvasWidth={600}
+                  canvasHeight={overlayHeight}
+                  baseMargin={40}
+                />
+              </Suspense>
             </div>
           )}
 
@@ -131,7 +169,11 @@ export function SampleStrip() {
                   <img
                     src={frame.src}
                     alt={frame.alt}
+                    width={800}
+                    height={597}
                     loading="eager"
+                    decoding="async"
+                    fetchPriority="high"
                     className="h-full w-full object-cover"
                   />
 

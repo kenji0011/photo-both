@@ -90,41 +90,12 @@ export const INFO_PAGES: Record<InfoPageId, InfoPageMeta> = {
   },
 };
 
-export const INFO_PAGE_ORDER: InfoPageId[] = [
-  'tips',
-  'how-to-guide',
-  'our-story',
-  'contact',
-  'privacy',
-  'terms',
-];
-
-export const FOOTER_LINK_GROUPS: {
-  id: 'guide' | 'studio' | 'legal';
-  heading: string;
-  pages: InfoPageId[];
-}[] = [
-  { id: 'guide', heading: 'Guide', pages: ['tips', 'how-to-guide'] },
-  { id: 'studio', heading: 'Studio', pages: ['our-story', 'contact'] },
-  { id: 'legal', heading: 'Legal', pages: ['privacy', 'terms'] },
-];
-
-/**
- * Parses a browser URL hash (e.g. `#/tips` or `#privacy`) into a valid InfoPageId.
- * Returns `null` for landing anchors like `#story`, `#ritual`, or empty hashes.
- */
-export function parseInfoPageHash(hash: string): InfoPageId | null {
-  const cleaned = hash.trim().replace(/^#\/?/, '').toLowerCase();
-  if (!cleaned) return null;
-  if (cleaned in INFO_PAGES) {
-    return cleaned as InfoPageId;
-  }
-  return null;
-}
-
-export function getInfoPageHash(page: InfoPageId): string {
-  return INFO_PAGES[page].hash;
-}
+export {
+  FOOTER_LINK_GROUPS,
+  INFO_PAGE_ORDER,
+  getInfoPageHash,
+  parseInfoPageHash,
+} from './infoPageRoutes';
 
 /* ============================================================================
  * STRUCTURED CONTENT FOR ALL SIX EDITORIAL PAGES

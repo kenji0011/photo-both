@@ -1,22 +1,22 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { is3DArFilter } from '../lib/arPhysics';
-import { drawFaceFiltersOnCanvas } from '../lib/faceFilters';
-import {
-  extractFaceExpressions,
-  getFaceLandmarker,
-  smoothExpressions,
-  smoothLandmarkSets,
-  type FaceExpressions,
-  type NormalizedPoint,
-} from '../lib/faceTracker';
+import type { FaceExpressions, NormalizedPoint } from '../lib/faceTracker';
 import type { FaceFilterId } from '../types/booth';
 
 export type FaceTrackerStatus = 'idle' | 'loading' | 'ready' | 'error';
 
 type Ar3DModule = typeof import('../lib/arWebglEngine');
+type FaceTrackerModule = typeof import('../lib/faceTracker');
+type FaceFiltersModule = typeof import('../lib/faceFilters');
 
 let cachedAr3DModule: Ar3DModule | null = null;
 let ar3DModulePromise: Promise<Ar3DModule | null> | null = null;
+
+let cachedTrackerModule: FaceTrackerModule | null = null;
+let trackerModulePromise: Promise<FaceTrackerModule> | null = null;
+
+let cachedFiltersModule: FaceFiltersModule | null = null;
+let filtersModulePromise: Promise<FaceFiltersModule> | null = null;
 
 /**
  * Dynamically imports the Three.js WebGL 3D AR engine ONLY when a user selects
@@ -35,6 +35,36 @@ function loadAr3DModule(): Promise<Ar3DModule | null> {
       return null;
     });
   return ar3DModulePromise;
+}
+
+function loadTrackerModule(): Promise<FaceTrackerModule> {
+  if (cachedTrackerModule) return Promise.resolve(cachedTrackerModule);
+  if (trackerModulePromise) return trackerModulePromise;
+  trackerModulePromise = import('../lib/faceTracker')
+    .then((mod) => {
+      cachedTrackerModule = mod;
+      return mod;
+    })
+    .catch((err) => {
+      trackerModulePromise = null;
+      throw err;
+    });
+  return trackerModulePromise;
+}
+
+function loadFiltersModule(): Promise<FaceFiltersModule> {
+  if (cachedFiltersModule) return Promise.resolve(cachedFiltersModule);
+  if (filtersModulePromise) return filtersModulePromise;
+  filtersModulePromise = import('../lib/faceFilters')
+    .then((mod) => {
+      cachedFiltersModule = mod;
+      return mod;
+    })
+    .catch((err) => {
+      filtersModulePromise = null;
+      throw err;
+    });
+  return filtersModulePromise;
 }
 
 interface UseFaceFilterTrackerOptions {
@@ -63,6 +93,9 @@ function getMinDetectIntervalMs(): number {
  * Runs real-time multi-face 3D landmark + 52-blendshape tracking (up to 4 faces)
  * and renders either the lazy-loaded Three.js 3D WebGL AR engine (for flagship 3D filters,
  * with automatic 2D Canvas fallback) or classic 2D Canvas AR filters.
+ *
+ * Face tracker, 2D filter renderers, and Three.js 3D AR engine are ALL lazy-loaded
+ * strictly on demand when `faceFilterId !== 'none'`.
  */
 export function useFaceFilterTracker({
   videoRef,
@@ -87,6 +120,13 @@ export function useFaceFilterTracker({
 
   const isTrackingEnabled = active && faceFilterId !== 'none';
   const wants3D = is3DArFilter(faceFilterId);
+
+  // Release the Three.js WebGL context & VRAM immediately when leaving CaptureBooth
+  useEffect(() => {
+    return () => {
+      cachedAr3DModule?.dispose3DArEngine();
+    };
+  }, []);
 
   // Lazy-load the Three.js 3D AR module on demand whenever a flagship 3D filter is active
   useEffect(() => {
@@ -134,7 +174,7 @@ export function useFaceFilterTracker({
       }
 
       // Automatic seamless fallback to crisp 2D Canvas rendering
-      drawFaceFiltersOnCanvas(
+      cachedFiltersModule?.drawFaceFiltersOnCanvas(
         ctx,
         faces,
         filter,
@@ -178,18 +218,16 @@ export function useFaceFilterTracker({
 
     setStatus('loading');
 
-    const initPromises: [
-      Promise<Awaited<ReturnType<typeof getFaceLandmarker>>>,
-      Promise<Ar3DModule | null>,
-    ] = [
-      getFaceLandmarker(),
+    const initPromises = Promise.all([
+      loadTrackerModule().then((mod) => mod.getFaceLandmarker().then((landmarker) => ({ mod, landmarker }))),
+      loadFiltersModule(),
       is3DArFilter(filterRef.current)
         ? loadAr3DModule()
         : Promise.resolve(cachedAr3DModule),
-    ];
+    ]);
 
-    void Promise.all(initPromises)
-      .then(([landmarker]) => {
+    void initPromises
+      .then(([{ mod: trackerMod, landmarker }, filtersMod]) => {
         if (cancelled) return;
         setStatus('ready');
 
@@ -238,17 +276,17 @@ export function useFaceFilterTracker({
 
               if (rawFaces.length > 0) {
                 missedFrames = 0;
-                latestLandmarksRef.current = smoothLandmarkSets(
+                latestLandmarksRef.current = trackerMod.smoothLandmarkSets(
                   latestLandmarksRef.current,
                   rawFaces,
                   0.54,
                 );
                 latestExpressionsRef.current = rawFaces.map((_, idx) => {
-                  const rawExpr = extractFaceExpressions(
+                  const rawExpr = trackerMod.extractFaceExpressions(
                     rawBlendshapes[idx]?.categories,
                     mirrorRef.current,
                   );
-                  return smoothExpressions(
+                  return trackerMod.smoothExpressions(
                     latestExpressionsRef.current[idx],
                     rawExpr,
                     0.48,
@@ -316,7 +354,7 @@ export function useFaceFilterTracker({
             }
 
             if (!rendered3D) {
-              drawFaceFiltersOnCanvas(
+              filtersMod.drawFaceFiltersOnCanvas(
                 ctx,
                 latestLandmarksRef.current,
                 activeFilter,

@@ -100,14 +100,14 @@ export function useSlidingIndicator(
     const container = containerRef.current;
     if (!container) return;
 
+    const onResize = () => measure(false);
     let observer: ResizeObserver | null = null;
     if (typeof ResizeObserver !== 'undefined') {
       observer = new ResizeObserver(() => measure(false));
       observer.observe(container);
+    } else {
+      window.addEventListener('resize', onResize);
     }
-
-    const onResize = () => measure(false);
-    window.addEventListener('resize', onResize);
 
     let active = true;
     if (typeof document !== 'undefined' && 'fonts' in document) {

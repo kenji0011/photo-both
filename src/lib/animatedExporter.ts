@@ -1,4 +1,3 @@
-import { GIFEncoder, applyPalette, quantize } from 'gifenc';
 import type {
   CapturedShot,
   CustomizationOptions,
@@ -23,6 +22,12 @@ export interface VideoExportResult {
   blob: Blob;
   extension: 'mp4' | 'webm';
   mimeType: string;
+}
+
+export interface DecodedPreviewStore {
+  stills: (DecodedImage | null)[];
+  bursts: DecodedImage[][];
+  maxSteps: number;
 }
 
 const FINAL_HOLD_MS = 600;
@@ -56,24 +61,36 @@ export function hasLiveBurstFrames(shots: (CapturedShot | null)[]): boolean {
 /**
  * Exports a crisp print-resolution PNG (>= 1200px height) with exact cover-cropping,
  * cross-browser film filter grading, grain, dust, metadata, and vector stamps.
+ * Reuses pre-decoded ImageBitmaps when supplied to avoid double-decoding RAM spikes.
  */
 export async function exportHighResPng(
   shots: (CapturedShot | null)[],
   layoutId: LayoutId,
   options: CustomizationOptions,
+  preDecoded?: DecodedPreviewStore | null,
 ): Promise<Blob> {
   await ensureFontsReady();
   await preloadStickers(options.stickers.map((s) => s.stickerId));
   const layout = LAYOUTS[layoutId];
+  const canReuse =
+    Boolean(preDecoded) &&
+    (preDecoded?.stills.length ?? 0) >= layout.slotCount;
   const decoded: (DecodedImage | null)[] = [];
+  const canvas = document.createElement('canvas');
 
   try {
-    for (let i = 0; i < layout.slotCount; i++) {
-      const shot = shots[i] ?? null;
-      if (shot) {
-        decoded.push(await loadImageFromBlob(shot.stillBlob));
-      } else {
-        decoded.push(null);
+    if (canReuse && preDecoded) {
+      for (let i = 0; i < layout.slotCount; i++) {
+        decoded.push(preDecoded.stills[i] ?? null);
+      }
+    } else {
+      for (let i = 0; i < layout.slotCount; i++) {
+        const shot = shots[i] ?? null;
+        if (shot) {
+          decoded.push(await loadImageFromBlob(shot.stillBlob));
+        } else {
+          decoded.push(null);
+        }
       }
     }
 
@@ -89,12 +106,15 @@ export async function exportHighResPng(
         : null,
     );
 
-    const canvas = document.createElement('canvas');
-    renderStripToCanvas(canvas, layoutId, frames, options, 1, 0);
+    renderStripToCanvas(canvas, layoutId, frames, options, 1, 0, true, false);
     // Lossless PNG encoding of full print-res strips with detailed phone photos can take 2–5s on mobile
     return await canvasToBlob(canvas, 'image/png', 1, 20_000);
   } finally {
-    decoded.forEach((d) => d?.cleanup());
+    canvas.width = 0;
+    canvas.height = 0;
+    if (!canReuse) {
+      decoded.forEach((d) => d?.cleanup());
+    }
   }
 }
 
@@ -105,45 +125,58 @@ interface DecodedBurstTimeline {
 }
 
 /**
- * Decodes all burst frames + final high-res still for each slot in the strip so
- * synchronized Live Photo playback & GIF/video rendering share a clean timeline.
+ * Decodes (or borrows from PrintDispenser) all burst frames + final high-res still
+ * for each slot in the strip so Live Photo playback & GIF/video rendering share a timeline.
  */
-async function decodeBurstTimeline(
+async function resolveBurstTimeline(
   shots: (CapturedShot | null)[],
   layoutId: LayoutId,
+  preDecoded?: DecodedPreviewStore | null,
 ): Promise<DecodedBurstTimeline> {
   const layout = LAYOUTS[layoutId];
+  const canReuse =
+    Boolean(preDecoded) &&
+    (preDecoded?.stills.length ?? 0) >= layout.slotCount &&
+    (preDecoded?.bursts.length ?? 0) >= layout.slotCount;
+
   const slotDecodedBursts: DecodedImage[][] = [];
   const slotStills: (DecodedImage | null)[] = [];
-
   let maxBurstLen = 0;
 
-  try {
+  if (canReuse && preDecoded) {
     for (let i = 0; i < layout.slotCount; i++) {
-      const shot = shots[i] ?? null;
-      if (!shot) {
-        slotDecodedBursts.push([]);
-        slotStills.push(null);
-        continue;
-      }
-
-      const still = await loadImageFromBlob(shot.stillBlob);
-      slotStills.push(still);
-
-      const burstDecoded: DecodedImage[] = [];
-      for (const blob of shot.burstBlobs) {
-        burstDecoded.push(await loadImageFromBlob(blob));
-      }
-      slotDecodedBursts.push(burstDecoded);
-      if (burstDecoded.length > maxBurstLen) {
-        maxBurstLen = burstDecoded.length;
-      }
+      slotStills.push(preDecoded.stills[i] ?? null);
+      const b = preDecoded.bursts[i] ?? [];
+      slotDecodedBursts.push(b);
+      if (b.length > maxBurstLen) maxBurstLen = b.length;
     }
-  } catch (err) {
-    // Cleanup partial decodes on error
-    slotStills.forEach((s) => s?.cleanup());
-    slotDecodedBursts.forEach((arr) => arr.forEach((d) => d.cleanup()));
-    throw err;
+  } else {
+    try {
+      for (let i = 0; i < layout.slotCount; i++) {
+        const shot = shots[i] ?? null;
+        if (!shot) {
+          slotDecodedBursts.push([]);
+          slotStills.push(null);
+          continue;
+        }
+
+        const still = await loadImageFromBlob(shot.stillBlob);
+        slotStills.push(still);
+
+        const burstDecoded: DecodedImage[] = [];
+        for (const blob of shot.burstBlobs) {
+          burstDecoded.push(await loadImageFromBlob(blob));
+        }
+        slotDecodedBursts.push(burstDecoded);
+        if (burstDecoded.length > maxBurstLen) {
+          maxBurstLen = burstDecoded.length;
+        }
+      }
+    } catch (err) {
+      slotStills.forEach((s) => s?.cleanup());
+      slotDecodedBursts.forEach((arr) => arr.forEach((d) => d.cleanup()));
+      throw err;
+    }
   }
 
   // Final step is always the crisp full-resolution still pose
@@ -192,24 +225,28 @@ async function decodeBurstTimeline(
       return frames;
     },
     cleanup() {
-      slotStills.forEach((s) => s?.cleanup());
-      slotDecodedBursts.forEach((arr) => arr.forEach((d) => d.cleanup()));
+      if (!canReuse) {
+        slotStills.forEach((s) => s?.cleanup());
+        slotDecodedBursts.forEach((arr) => arr.forEach((d) => d.cleanup()));
+      }
     },
   };
 }
 
 /**
  * Exports a universal 100% client-side Animated GIF of the Live Burst photo strip
- * using `gifenc`. Works across desktop Chrome/Firefox/Safari, iOS, and Android.
+ * using lazily imported `gifenc`. Works across desktop Chrome/Firefox/Safari, iOS, and Android.
  */
 export async function exportAnimatedGif(
   shots: (CapturedShot | null)[],
   layoutId: LayoutId,
   options: CustomizationOptions,
   onProgress?: (progress: ExportProgress) => void,
+  preDecoded?: DecodedPreviewStore | null,
 ): Promise<Blob> {
   await ensureFontsReady();
   await preloadStickers(options.stickers.map((s) => s.stickerId));
+  const { GIFEncoder, applyPalette, quantize } = await import('gifenc');
   const geom = getEffectiveLayout(layoutId, options.finish);
 
   // Crisp GIF target width (~380px for vertical strips, ~480px for grids/polaroid)
@@ -217,17 +254,17 @@ export async function exportAnimatedGif(
   const scale = targetWidth / geom.canvasWidth;
 
   onProgress?.({ phase: 'DECODING LIVE FRAMES', percent: 8 });
-  const timeline = await decodeBurstTimeline(shots, layoutId);
+  const timeline = await resolveBurstTimeline(shots, layoutId, preDecoded);
+  const canvas = document.createElement('canvas');
 
   try {
-    const canvas = document.createElement('canvas');
     const gif = GIFEncoder();
 
     for (let step = 0; step < timeline.totalSteps; step++) {
       const isFinalPose = step === timeline.totalSteps - 1;
       const frames = timeline.getStepFrames(step);
 
-      renderStripToCanvas(canvas, layoutId, frames, options, scale, step);
+      renderStripToCanvas(canvas, layoutId, frames, options, scale, step, true, true);
       const ctx = canvas.getContext('2d', { willReadFrequently: true });
       if (!ctx) throw new Error('Unable to read canvas pixel data');
 
@@ -264,6 +301,8 @@ export async function exportAnimatedGif(
     onProgress?.({ phase: 'COMPLETE', percent: 100 });
     return new Blob([bytes.buffer as ArrayBuffer], { type: 'image/gif' });
   } finally {
+    canvas.width = 0;
+    canvas.height = 0;
     timeline.cleanup();
   }
 }
@@ -299,12 +338,14 @@ export function getSupportedVideoMimeType(): {
 /**
  * Exports a 9:16 (720×1280) vertical Instagram/TikTok Stories-ready motion video
  * featuring the animated photo strip centered on the warm `#F4F1EA` archival studio stage.
+ * Uses a SINGLE reusable offscreen strip canvas to keep peak mobile RAM minimal.
  */
 export async function exportStoryVideo(
   shots: (CapturedShot | null)[],
   layoutId: LayoutId,
   options: CustomizationOptions,
   onProgress?: (progress: ExportProgress) => void,
+  preDecoded?: DecodedPreviewStore | null,
 ): Promise<VideoExportResult> {
   const codec = getSupportedVideoMimeType();
   if (!codec) {
@@ -333,35 +374,29 @@ export async function exportStoryVideo(
   const stripDrawY = Math.round((storyH - stripDrawH) / 2 + 10);
 
   onProgress?.({ phase: 'PREPARING LIVE FRAMES', percent: 6 });
-  const timeline = await decodeBurstTimeline(shots, layoutId);
-  const preRenderedStrips: HTMLCanvasElement[] = [];
+  const timeline = await resolveBurstTimeline(shots, layoutId, preDecoded);
+  const stripCanvas = document.createElement('canvas');
+  const stageCanvas = document.createElement('canvas');
 
   try {
-    // 1. Pre-render every composite strip frame so MediaRecorder never drops frames
-    for (let step = 0; step < timeline.totalSteps; step++) {
-      const stripCanvas = document.createElement('canvas');
-      const frames = timeline.getStepFrames(step);
-      renderStripToCanvas(stripCanvas, layoutId, frames, options, stripScale, step);
-      preRenderedStrips.push(stripCanvas);
-
-      const pct = Math.round(8 + ((step + 1) / timeline.totalSteps) * 26);
-      onProgress?.({
-        phase: `RENDERING FRAME ${String(step + 1).padStart(2, '0')}/${String(
-          timeline.totalSteps,
-        ).padStart(2, '0')}`,
-        percent: pct,
-      });
-      await yieldToMain();
-    }
-
-    // 2. Compose onto 9:16 archival Stories canvas & record 2 clean cycles (~4.2s)
-    const stageCanvas = document.createElement('canvas');
     stageCanvas.width = storyW;
     stageCanvas.height = storyH;
     const stageCtx = stageCanvas.getContext('2d');
     if (!stageCtx) throw new Error('Unable to initialize Stories video canvas');
 
     const drawStageFrame = (stepIndex: number) => {
+      const frames = timeline.getStepFrames(stepIndex);
+      renderStripToCanvas(
+        stripCanvas,
+        layoutId,
+        frames,
+        options,
+        stripScale,
+        stepIndex,
+        true,
+        true,
+      );
+
       // Warm archival studio paper backdrop
       stageCtx.fillStyle = '#F4F1EA';
       stageCtx.fillRect(0, 0, storyW, storyH);
@@ -388,7 +423,7 @@ export async function exportStoryVideo(
       stageCtx.shadowBlur = 32;
       stageCtx.shadowOffsetY = 14;
       stageCtx.drawImage(
-        preRenderedStrips[stepIndex],
+        stripCanvas,
         stripDrawX,
         stripDrawY,
         stripDrawW,
@@ -410,6 +445,7 @@ export async function exportStoryVideo(
 
     // Draw initial frame before starting captureStream
     drawStageFrame(0);
+    await yieldToMain();
 
     const stream = stageCanvas.captureStream(30);
     const chunks: Blob[] = [];
@@ -441,7 +477,7 @@ export async function exportStoryVideo(
         drawStageFrame(step);
         played++;
         const isFinalPose = step === timeline.totalSteps - 1;
-        const pct = Math.round(35 + (played / totalFramesToPlay) * 62);
+        const pct = Math.round(18 + (played / totalFramesToPlay) * 79);
         onProgress?.({
           phase: `RECORDING STORY ${loop + 1}/${loops}`,
           percent: Math.min(98, pct),
@@ -462,10 +498,10 @@ export async function exportStoryVideo(
     };
   } finally {
     timeline.cleanup();
-    preRenderedStrips.forEach((c) => {
-      c.width = 0;
-      c.height = 0;
-    });
+    stripCanvas.width = 0;
+    stripCanvas.height = 0;
+    stageCanvas.width = 0;
+    stageCanvas.height = 0;
   }
 }
 

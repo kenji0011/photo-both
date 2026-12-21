@@ -1,4 +1,40 @@
-import * as THREE from 'three';
+import {
+  ACESFilmicToneMapping,
+  AdditiveBlending,
+  BufferAttribute,
+  BufferGeometry,
+  CanvasTexture,
+  CatmullRomCurve3,
+  Color,
+  CylinderGeometry,
+  DirectionalLight,
+  DoubleSide,
+  ExtrudeGeometry,
+  Group,
+  HemisphereLight,
+  LatheGeometry,
+  Matrix4,
+  Mesh,
+  MeshBasicMaterial,
+  MeshPhysicalMaterial,
+  MeshStandardMaterial,
+  OrthographicCamera,
+  PlaneGeometry,
+  PMREMGenerator,
+  Quaternion,
+  Scene,
+  Shape,
+  ShapeGeometry,
+  SphereGeometry,
+  SRGBColorSpace,
+  TorusGeometry,
+  TubeGeometry,
+  Vector2,
+  Vector3,
+  WebGLRenderer,
+  type Material,
+  type WebGLRenderTarget,
+} from 'three';
 import type { FaceFilterId } from '../types/booth';
 import {
   BEAUTY_MESH_INDICES,
@@ -23,54 +59,66 @@ const MAX_PARTICLES = 28;
  * PROCEDURAL STUDIO SOFTBOX ENVIRONMENT (Zero external HDRI fetches, CSP-safe)
  * ============================================================================ */
 
-function buildStudioEnvironment(renderer: THREE.WebGLRenderer): THREE.Texture {
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const envScene = new THREE.Scene();
-  envScene.background = new THREE.Color('#2A2521');
+function buildStudioEnvironment(renderer: WebGLRenderer): WebGLRenderTarget {
+  const pmrem = new PMREMGenerator(renderer);
+  const envScene = new Scene();
+  envScene.background = new Color('#2A2521');
 
   // Overhead warm Seoul studio softbox
-  const topBox = new THREE.Mesh(
-    new THREE.PlaneGeometry(14, 10),
-    new THREE.MeshBasicMaterial({ color: new THREE.Color('#FFF8EE').multiplyScalar(2.6), side: THREE.DoubleSide }),
-  );
+  const topGeo = new PlaneGeometry(14, 10);
+  const topMat = new MeshBasicMaterial({
+    color: new Color('#FFF8EE').multiplyScalar(2.6),
+    side: DoubleSide,
+  });
+  const topBox = new Mesh(topGeo, topMat);
   topBox.position.set(0, 7, 3);
   topBox.rotation.x = Math.PI / 2.4;
   envScene.add(topBox);
 
   // Left cool daylight gallery window reflection strip
-  const leftWin = new THREE.Mesh(
-    new THREE.PlaneGeometry(8, 12),
-    new THREE.MeshBasicMaterial({ color: new THREE.Color('#E8F1FF').multiplyScalar(1.9), side: THREE.DoubleSide }),
-  );
+  const leftGeo = new PlaneGeometry(8, 12);
+  const leftMat = new MeshBasicMaterial({
+    color: new Color('#E8F1FF').multiplyScalar(1.9),
+    side: DoubleSide,
+  });
+  const leftWin = new Mesh(leftGeo, leftMat);
   leftWin.position.set(-9, 1.5, 4);
   leftWin.rotation.y = Math.PI / 2.6;
   envScene.add(leftWin);
 
   // Right warm paper bounce fill
-  const rightCard = new THREE.Mesh(
-    new THREE.PlaneGeometry(8, 10),
-    new THREE.MeshBasicMaterial({ color: new THREE.Color('#F7E8D8').multiplyScalar(1.4), side: THREE.DoubleSide }),
-  );
+  const rightGeo = new PlaneGeometry(8, 10);
+  const rightMat = new MeshBasicMaterial({
+    color: new Color('#F7E8D8').multiplyScalar(1.4),
+    side: DoubleSide,
+  });
+  const rightCard = new Mesh(rightGeo, rightMat);
   rightCard.position.set(9, 0.5, 4);
   rightCard.rotation.y = -Math.PI / 2.6;
   envScene.add(rightCard);
 
   // Subtle frontal catchlight dot (gives glossy lenses & pearls a natural studio specular)
-  const frontStrip = new THREE.Mesh(
-    new THREE.PlaneGeometry(4.5, 2.2),
-    new THREE.MeshBasicMaterial({ color: new THREE.Color('#FFFDF8').multiplyScalar(2.2), side: THREE.DoubleSide }),
-  );
+  const frontGeo = new PlaneGeometry(4.5, 2.2);
+  const frontMat = new MeshBasicMaterial({
+    color: new Color('#FFFDF8').multiplyScalar(2.2),
+    side: DoubleSide,
+  });
+  const frontStrip = new Mesh(frontGeo, frontMat);
   frontStrip.position.set(1.2, 2.6, 10);
   frontStrip.lookAt(0, 0, 0);
   envScene.add(frontStrip);
 
   const rt = pmrem.fromScene(envScene, 0.04);
   pmrem.dispose();
-  topBox.geometry.dispose();
-  leftWin.geometry.dispose();
-  rightCard.geometry.dispose();
-  frontStrip.geometry.dispose();
-  return rt.texture;
+  topGeo.dispose();
+  topMat.dispose();
+  leftGeo.dispose();
+  leftMat.dispose();
+  rightGeo.dispose();
+  rightMat.dispose();
+  frontGeo.dispose();
+  frontMat.dispose();
+  return rt;
 }
 
 /* ============================================================================
@@ -79,7 +127,7 @@ function buildStudioEnvironment(renderer: THREE.WebGLRenderer): THREE.Texture {
 
 type BeautySkinPreset = 'bunny' | 'coquette' | 'angel';
 
-function createBeautySkinTexture(preset: BeautySkinPreset): THREE.CanvasTexture {
+function createBeautySkinTexture(preset: BeautySkinPreset): CanvasTexture {
   const size = 512;
   const canvas = document.createElement('canvas');
   canvas.width = size;
@@ -252,8 +300,8 @@ function createBeautySkinTexture(preset: BeautySkinPreset): THREE.CanvasTexture 
     );
   }
 
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
+  const tex = new CanvasTexture(canvas);
+  tex.colorSpace = SRGBColorSpace;
   tex.flipY = false;
   tex.needsUpdate = true;
   return tex;
@@ -270,8 +318,8 @@ function createRoundedRectShape(
   h: number,
   rTop: number,
   rBottom: number,
-): THREE.Shape {
-  const s = new THREE.Shape();
+): Shape {
+  const s = new Shape();
   s.moveTo(x + rTop, y + h);
   s.lineTo(x + w - rTop, y + h);
   s.quadraticCurveTo(x + w, y + h, x + w, y + h - rTop);
@@ -291,16 +339,16 @@ function createRoundedRectShape(
  * naturally behind the invisible 3D head occluder when turning sideways.
  */
 interface ShadesRig {
-  root: THREE.Group;
-  glassesGroup: THREE.Group;
+  root: Group;
+  glassesGroup: Group;
 }
 
 function buildShades3D(): ShadesRig {
-  const root = new THREE.Group();
-  const glassesGroup = new THREE.Group();
+  const root = new Group();
+  const glassesGroup = new Group();
   root.add(glassesGroup);
 
-  const frameMat = new THREE.MeshPhysicalMaterial({
+  const frameMat = new MeshPhysicalMaterial({
     color: '#191614',
     roughness: 0.18,
     metalness: 0.08,
@@ -309,7 +357,7 @@ function buildShades3D(): ShadesRig {
     envMapIntensity: 1.35,
   });
 
-  const goldMat = new THREE.MeshPhysicalMaterial({
+  const goldMat = new MeshPhysicalMaterial({
     color: '#E0BE74',
     metalness: 0.92,
     roughness: 0.22,
@@ -317,7 +365,7 @@ function buildShades3D(): ShadesRig {
     envMapIntensity: 1.6,
   });
 
-  const lensMat = new THREE.MeshPhysicalMaterial({
+  const lensMat = new MeshPhysicalMaterial({
     color: '#161210',
     roughness: 0.06,
     metalness: 0.16,
@@ -357,7 +405,7 @@ function buildShades3D(): ShadesRig {
     );
     outer.holes.push(hole);
 
-    const rimGeo = new THREE.ExtrudeGeometry(outer, {
+    const rimGeo = new ExtrudeGeometry(outer, {
       depth: 0.024,
       bevelEnabled: true,
       bevelThickness: 0.009,
@@ -367,7 +415,7 @@ function buildShades3D(): ShadesRig {
     });
     rimGeo.center();
 
-    const rimMesh = new THREE.Mesh(rimGeo, frameMat);
+    const rimMesh = new Mesh(rimGeo, frameMat);
     rimMesh.position.set(side * offsetX, -0.012, frontZ);
     rimMesh.rotation.y = -side * wrapAngle;
     glassesGroup.add(rimMesh);
@@ -381,7 +429,7 @@ function buildShades3D(): ShadesRig {
       0.038,
       0.08,
     );
-    const lensGeo = new THREE.ShapeGeometry(lensShape, 14);
+    const lensGeo = new ShapeGeometry(lensShape, 14);
     const pos = lensGeo.attributes.position;
     for (let i = 0; i < pos.count; i++) {
       const lx = pos.getX(i);
@@ -390,15 +438,15 @@ function buildShades3D(): ShadesRig {
       pos.setZ(i, Math.max(0, 0.022 - r2 * 0.4));
     }
     lensGeo.computeVertexNormals();
-    const lensMesh = new THREE.Mesh(lensGeo, lensMat);
+    const lensMesh = new Mesh(lensGeo, lensMat);
     lensMesh.position.set(side * offsetX, -0.012, frontZ + 0.002);
     lensMesh.rotation.y = -side * wrapAngle;
     glassesGroup.add(lensMesh);
 
     // Editorial gold temple hinge pins tucked cleanly on upper outer corner
     for (let pin = 0; pin < 2; pin++) {
-      const pinMesh = new THREE.Mesh(
-        new THREE.SphereGeometry(0.0095, 10, 8),
+      const pinMesh = new Mesh(
+        new SphereGeometry(0.0095, 10, 8),
         goldMat,
       );
       pinMesh.position.set(
@@ -411,34 +459,34 @@ function buildShades3D(): ShadesRig {
 
     // Flush straight-back 3D temple arm curving gently behind the ear (occluded behind head on yaw)
     const hingeX = side * (offsetX + outerW / 2 - 0.012);
-    const armCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, 0.048, frontZ - 0.018),
-      new THREE.Vector3(side * 0.045, 0.048, -0.05),
-      new THREE.Vector3(side * 0.065, 0.042, -0.32),
-      new THREE.Vector3(side * 0.055, 0.012, -0.5),
-      new THREE.Vector3(side * 0.035, -0.065, -0.58),
+    const armCurve = new CatmullRomCurve3([
+      new Vector3(0, 0.048, frontZ - 0.018),
+      new Vector3(side * 0.045, 0.048, -0.05),
+      new Vector3(side * 0.065, 0.042, -0.32),
+      new Vector3(side * 0.055, 0.012, -0.5),
+      new Vector3(side * 0.035, -0.065, -0.58),
     ]);
-    const armGeo = new THREE.TubeGeometry(armCurve, 22, 0.019, 8, false);
+    const armGeo = new TubeGeometry(armCurve, 22, 0.019, 8, false);
     armGeo.scale(0.5, 1.0, 1.0);
-    const armMesh = new THREE.Mesh(armGeo, frameMat);
+    const armMesh = new Mesh(armGeo, frameMat);
     armMesh.position.x = hingeX;
     glassesGroup.add(armMesh);
   }
 
   // Sculpted continuous brow bridge + thin gold under-bridge bar
-  const bridgeCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-0.075, 0.042, frontZ + 0.01),
-    new THREE.Vector3(0, 0.056, frontZ + 0.022),
-    new THREE.Vector3(0.075, 0.042, frontZ + 0.01),
+  const bridgeCurve = new CatmullRomCurve3([
+    new Vector3(-0.075, 0.042, frontZ + 0.01),
+    new Vector3(0, 0.056, frontZ + 0.022),
+    new Vector3(0.075, 0.042, frontZ + 0.01),
   ]);
-  const bridgeMesh = new THREE.Mesh(
-    new THREE.TubeGeometry(bridgeCurve, 14, 0.022, 10, false),
+  const bridgeMesh = new Mesh(
+    new TubeGeometry(bridgeCurve, 14, 0.022, 10, false),
     frameMat,
   );
   glassesGroup.add(bridgeMesh);
 
-  const goldBar = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.007, 0.007, 0.11, 10),
+  const goldBar = new Mesh(
+    new CylinderGeometry(0.007, 0.007, 0.11, 10),
     goldMat,
   );
   goldBar.rotation.z = Math.PI / 2;
@@ -454,30 +502,30 @@ function buildShades3D(): ShadesRig {
  * bounce/flop pivots, glossy 3D button nose, and curved 3D whiskers.
  */
 interface BunnyRig {
-  root: THREE.Group;
-  leftEarPivot: THREE.Group;
-  rightEarPivot: THREE.Group;
-  noseGroup: THREE.Group;
+  root: Group;
+  leftEarPivot: Group;
+  rightEarPivot: Group;
+  noseGroup: Group;
 }
 
 function buildSingleBunnyEar(
-  outerMat: THREE.Material,
-  innerMat: THREE.Material,
+  outerMat: Material,
+  innerMat: Material,
   bentTip: boolean,
-): THREE.Group {
-  const ear = new THREE.Group();
+): Group {
+  const ear = new Group();
 
   // Organic tapered plush ear silhouette via LatheGeometry flattened gently in Z
-  const profile: THREE.Vector2[] = [
-    new THREE.Vector2(0.001, 0),
-    new THREE.Vector2(0.072, 0.03),
-    new THREE.Vector2(0.105, 0.16),
-    new THREE.Vector2(0.112, 0.34),
-    new THREE.Vector2(0.095, 0.50),
-    new THREE.Vector2(0.058, 0.61),
-    new THREE.Vector2(0.001, 0.65),
+  const profile: Vector2[] = [
+    new Vector2(0.001, 0),
+    new Vector2(0.072, 0.03),
+    new Vector2(0.105, 0.16),
+    new Vector2(0.112, 0.34),
+    new Vector2(0.095, 0.50),
+    new Vector2(0.058, 0.61),
+    new Vector2(0.001, 0.65),
   ];
-  const outerGeo = new THREE.LatheGeometry(profile, 22);
+  const outerGeo = new LatheGeometry(profile, 22);
   outerGeo.scale(1.0, 1.0, 0.46);
 
   // Subtle organic curve forward (or cute bent tip on the right ear)
@@ -495,19 +543,19 @@ function buildSingleBunnyEar(
     }
   }
   outerGeo.computeVertexNormals();
-  const outerMesh = new THREE.Mesh(outerGeo, outerMat);
+  const outerMesh = new Mesh(outerGeo, outerMat);
   ear.add(outerMesh);
 
   // Soft blush pink velvet inner ear cushion
-  const innerProfile: THREE.Vector2[] = [
-    new THREE.Vector2(0.001, 0.05),
-    new THREE.Vector2(0.052, 0.11),
-    new THREE.Vector2(0.068, 0.28),
-    new THREE.Vector2(0.058, 0.45),
-    new THREE.Vector2(0.028, 0.54),
-    new THREE.Vector2(0.001, 0.57),
+  const innerProfile: Vector2[] = [
+    new Vector2(0.001, 0.05),
+    new Vector2(0.052, 0.11),
+    new Vector2(0.068, 0.28),
+    new Vector2(0.058, 0.45),
+    new Vector2(0.028, 0.54),
+    new Vector2(0.001, 0.57),
   ];
-  const innerGeo = new THREE.LatheGeometry(innerProfile, 18);
+  const innerGeo = new LatheGeometry(innerProfile, 18);
   innerGeo.scale(1.0, 1.0, 0.26);
   const ipos = innerGeo.attributes.position;
   for (let i = 0; i < ipos.count; i++) {
@@ -523,41 +571,41 @@ function buildSingleBunnyEar(
     }
   }
   innerGeo.computeVertexNormals();
-  const innerMesh = new THREE.Mesh(innerGeo, innerMat);
+  const innerMesh = new Mesh(innerGeo, innerMat);
   ear.add(innerMesh);
 
   return ear;
 }
 
 function buildBunny3D(): BunnyRig {
-  const root = new THREE.Group();
+  const root = new Group();
 
-  const creamVelvet = new THREE.MeshPhysicalMaterial({
+  const creamVelvet = new MeshPhysicalMaterial({
     color: '#FAF6EE',
     roughness: 0.78,
     metalness: 0.0,
     sheen: 0.95,
-    sheenColor: new THREE.Color('#FFFBF4'),
+    sheenColor: new Color('#FFFBF4'),
     sheenRoughness: 0.42,
   });
 
-  const blushVelvet = new THREE.MeshPhysicalMaterial({
+  const blushVelvet = new MeshPhysicalMaterial({
     color: '#F2A6BA',
     roughness: 0.68,
     metalness: 0.0,
     sheen: 0.7,
-    sheenColor: new THREE.Color('#FFD8E2'),
+    sheenColor: new Color('#FFD8E2'),
     sheenRoughness: 0.5,
   });
 
-  const leftEarPivot = new THREE.Group();
+  const leftEarPivot = new Group();
   leftEarPivot.position.set(-0.22, 0.52, -0.14);
   const leftEar = buildSingleBunnyEar(creamVelvet, blushVelvet, false);
   leftEar.rotation.set(0.06, 0.12, 0.16);
   leftEarPivot.add(leftEar);
   root.add(leftEarPivot);
 
-  const rightEarPivot = new THREE.Group();
+  const rightEarPivot = new Group();
   rightEarPivot.position.set(0.22, 0.52, -0.14);
   const rightEar = buildSingleBunnyEar(creamVelvet, blushVelvet, true);
   rightEar.rotation.set(0.08, -0.12, -0.19);
@@ -565,18 +613,18 @@ function buildBunny3D(): BunnyRig {
   root.add(rightEarPivot);
 
   // Cute glossy 3D button nose + soft delicate whiskers (positioned live on noseTip)
-  const noseGroup = new THREE.Group();
-  const noseMat = new THREE.MeshPhysicalMaterial({
+  const noseGroup = new Group();
+  const noseMat = new MeshPhysicalMaterial({
     color: '#E87E98',
     roughness: 0.24,
     clearcoat: 0.78,
     clearcoatRoughness: 0.18,
   });
-  const noseMesh = new THREE.Mesh(new THREE.SphereGeometry(0.062, 20, 16), noseMat);
+  const noseMesh = new Mesh(new SphereGeometry(0.062, 20, 16), noseMat);
   noseMesh.scale.set(1.22, 0.84, 0.82);
   noseGroup.add(noseMesh);
 
-  const whiskerMat = new THREE.MeshStandardMaterial({
+  const whiskerMat = new MeshStandardMaterial({
     color: '#FAF7F0',
     roughness: 0.45,
     transparent: true,
@@ -585,13 +633,13 @@ function buildBunny3D(): BunnyRig {
   for (const side of [-1, 1]) {
     for (let w = 0; w < 2; w++) {
       const yOff = (w - 0.5) * 0.042;
-      const curve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(side * 0.08, yOff, -0.01),
-        new THREE.Vector3(side * 0.22, yOff - 0.012 + w * 0.018, -0.03),
-        new THREE.Vector3(side * 0.34, yOff - 0.032 + w * 0.034, -0.07),
+      const curve = new CatmullRomCurve3([
+        new Vector3(side * 0.08, yOff, -0.01),
+        new Vector3(side * 0.22, yOff - 0.012 + w * 0.018, -0.03),
+        new Vector3(side * 0.34, yOff - 0.032 + w * 0.034, -0.07),
       ]);
-      const whisker = new THREE.Mesh(
-        new THREE.TubeGeometry(curve, 10, 0.0055, 6, false),
+      const whisker = new Mesh(
+        new TubeGeometry(curve, 10, 0.0055, 6, false),
         whiskerMat,
       );
       noseGroup.add(whisker);
@@ -608,20 +656,20 @@ function buildBunny3D(): BunnyRig {
  * paired with the live 3D skin-conforming blush/freckles/highlighter beauty mesh.
  */
 interface CoquetteRig {
-  root: THREE.Group;
-  leftTailPivot: THREE.Group;
-  rightTailPivot: THREE.Group;
+  root: Group;
+  leftTailPivot: Group;
+  rightTailPivot: Group;
 }
 
 function buildSatinBow3D(
-  satinMat: THREE.Material,
-  pearlMat: THREE.Material,
-): { bowGroup: THREE.Group; tailPivot: THREE.Group } {
-  const bowGroup = new THREE.Group();
+  satinMat: Material,
+  pearlMat: Material,
+): { bowGroup: Group; tailPivot: Group } {
+  const bowGroup = new Group();
 
   // Left & right contoured satin ribbon loops
   for (const side of [-1, 1]) {
-    const loopShape = new THREE.Shape();
+    const loopShape = new Shape();
     loopShape.moveTo(0, 0);
     loopShape.bezierCurveTo(
       side * 0.04,
@@ -641,7 +689,7 @@ function buildSatinBow3D(
     );
     loopShape.closePath();
 
-    const loopGeo = new THREE.ExtrudeGeometry(loopShape, {
+    const loopGeo = new ExtrudeGeometry(loopShape, {
       depth: 0.026,
       bevelEnabled: true,
       bevelThickness: 0.016,
@@ -650,30 +698,30 @@ function buildSatinBow3D(
       curveSegments: 18,
     });
     loopGeo.translate(0, 0, -0.013);
-    const loopMesh = new THREE.Mesh(loopGeo, satinMat);
+    const loopMesh = new Mesh(loopGeo, satinMat);
     loopMesh.rotation.y = -side * 0.22;
     bowGroup.add(loopMesh);
   }
 
   // Glossy nacreous cream pearl center bead
-  const pearl = new THREE.Mesh(new THREE.SphereGeometry(0.036, 20, 16), pearlMat);
+  const pearl = new Mesh(new SphereGeometry(0.036, 20, 16), pearlMat);
   pearl.position.set(0, 0.005, 0.028);
   bowGroup.add(pearl);
 
   // Flowing 3D satin ribbon tails attached to spring-pendulum pivot
-  const tailPivot = new THREE.Group();
+  const tailPivot = new Group();
   tailPivot.position.set(0, -0.015, 0);
 
   for (const side of [-1, 1]) {
-    const tailCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(side * 0.012, 0, 0.005),
-      new THREE.Vector3(side * 0.065, -0.09, 0.012),
-      new THREE.Vector3(side * 0.105, -0.195, -0.006),
-      new THREE.Vector3(side * 0.125, -0.265, -0.018),
+    const tailCurve = new CatmullRomCurve3([
+      new Vector3(side * 0.012, 0, 0.005),
+      new Vector3(side * 0.065, -0.09, 0.012),
+      new Vector3(side * 0.105, -0.195, -0.006),
+      new Vector3(side * 0.125, -0.265, -0.018),
     ]);
-    const tailGeo = new THREE.TubeGeometry(tailCurve, 16, 0.022, 8, false);
+    const tailGeo = new TubeGeometry(tailCurve, 16, 0.022, 8, false);
     tailGeo.scale(1.0, 1.0, 0.34);
-    const tailMesh = new THREE.Mesh(tailGeo, satinMat);
+    const tailMesh = new Mesh(tailGeo, satinMat);
     tailPivot.add(tailMesh);
   }
 
@@ -682,21 +730,21 @@ function buildSatinBow3D(
 }
 
 function buildCoquette3D(): CoquetteRig {
-  const root = new THREE.Group();
+  const root = new Group();
 
-  const satinMat = new THREE.MeshPhysicalMaterial({
+  const satinMat = new MeshPhysicalMaterial({
     color: '#DC6B86',
     roughness: 0.32,
     metalness: 0.06,
     sheen: 1.0,
-    sheenColor: new THREE.Color('#FFDCE6'),
+    sheenColor: new Color('#FFDCE6'),
     sheenRoughness: 0.35,
     clearcoat: 0.35,
     clearcoatRoughness: 0.28,
     envMapIntensity: 1.15,
   });
 
-  const pearlMat = new THREE.MeshPhysicalMaterial({
+  const pearlMat = new MeshPhysicalMaterial({
     color: '#FCF8F0',
     roughness: 0.12,
     metalness: 0.1,
@@ -728,14 +776,14 @@ function buildCoquette3D(): CoquetteRig {
  * orbiting faceted 3D gold mini-stars, and expression-triggered halo lift + glow.
  */
 interface AngelRig {
-  root: THREE.Group;
-  haloGroup: THREE.Group;
-  orbitGroup: THREE.Group;
-  auraMat: THREE.MeshBasicMaterial;
+  root: Group;
+  haloGroup: Group;
+  orbitGroup: Group;
+  auraMat: MeshBasicMaterial;
 }
 
-function createFacetedStarGeometry(outerR: number, innerR: number, depth: number): THREE.BufferGeometry {
-  const shape = new THREE.Shape();
+function createFacetedStarGeometry(outerR: number, innerR: number, depth: number): BufferGeometry {
+  const shape = new Shape();
   const points = 4;
   for (let i = 0; i < points * 2; i++) {
     const r = i % 2 === 0 ? outerR : innerR;
@@ -747,7 +795,7 @@ function createFacetedStarGeometry(outerR: number, innerR: number, depth: number
   }
   shape.closePath();
 
-  const geo = new THREE.ExtrudeGeometry(shape, {
+  const geo = new ExtrudeGeometry(shape, {
     depth,
     bevelEnabled: true,
     bevelThickness: depth * 0.5,
@@ -758,8 +806,8 @@ function createFacetedStarGeometry(outerR: number, innerR: number, depth: number
   return geo;
 }
 
-function createGlossyHeartGeometry(scale: number): THREE.BufferGeometry {
-  const s = new THREE.Shape();
+function createGlossyHeartGeometry(scale: number): BufferGeometry {
+  const s = new Shape();
   s.moveTo(0, -0.65 * scale);
   s.bezierCurveTo(
     0.85 * scale,
@@ -793,7 +841,7 @@ function createGlossyHeartGeometry(scale: number): THREE.BufferGeometry {
     0,
     -0.65 * scale,
   );
-  const geo = new THREE.ExtrudeGeometry(s, {
+  const geo = new ExtrudeGeometry(s, {
     depth: 0.22 * scale,
     bevelEnabled: true,
     bevelThickness: 0.16 * scale,
@@ -806,51 +854,51 @@ function createGlossyHeartGeometry(scale: number): THREE.BufferGeometry {
 }
 
 function buildAngel3D(): AngelRig {
-  const root = new THREE.Group();
-  const haloGroup = new THREE.Group();
+  const root = new Group();
+  const haloGroup = new Group();
   haloGroup.position.set(0, 0.66, -0.17);
   root.add(haloGroup);
 
-  const goldMat = new THREE.MeshPhysicalMaterial({
+  const goldMat = new MeshPhysicalMaterial({
     color: '#ECC45E',
     metalness: 0.92,
     roughness: 0.17,
     clearcoat: 0.65,
     clearcoatRoughness: 0.14,
-    emissive: new THREE.Color('#8C6318'),
+    emissive: new Color('#8C6318'),
     emissiveIntensity: 0.25,
     envMapIntensity: 2.0,
   });
 
   // Main horizontal 3D brushed-gold torus ring
-  const ring = new THREE.Mesh(
-    new THREE.TorusGeometry(0.36, 0.026, 20, 64),
+  const ring = new Mesh(
+    new TorusGeometry(0.36, 0.026, 20, 64),
     goldMat,
   );
   ring.rotation.x = Math.PI / 2 - 0.14;
   haloGroup.add(ring);
 
   // Subtle warm inner halo glow (additive, restrained — never neon slop!)
-  const auraMat = new THREE.MeshBasicMaterial({
+  const auraMat = new MeshBasicMaterial({
     color: '#FFE9A8',
     transparent: true,
     opacity: 0.26,
-    blending: THREE.AdditiveBlending,
+    blending: AdditiveBlending,
     depthWrite: false,
   });
-  const auraRing = new THREE.Mesh(
-    new THREE.TorusGeometry(0.36, 0.052, 14, 48),
+  const auraRing = new Mesh(
+    new TorusGeometry(0.36, 0.052, 14, 48),
     auraMat,
   );
   auraRing.rotation.x = Math.PI / 2 - 0.14;
   haloGroup.add(auraRing);
 
   // 3 orbiting 3D faceted gold stars
-  const orbitGroup = new THREE.Group();
+  const orbitGroup = new Group();
   const starGeo = createFacetedStarGeometry(0.052, 0.017, 0.014);
   for (let i = 0; i < 3; i++) {
     const theta = (i * Math.PI * 2) / 3;
-    const star = new THREE.Mesh(starGeo, goldMat);
+    const star = new Mesh(starGeo, goldMat);
     const orbitR = 0.45;
     star.position.set(
       Math.cos(theta) * orbitR,
@@ -870,11 +918,11 @@ function buildAngel3D(): AngelRig {
  * ============================================================================ */
 
 interface FaceArSlot {
-  headGroup: THREE.Group;
-  occluderMesh: THREE.Mesh;
-  beautyMesh: THREE.Mesh;
+  headGroup: Group;
+  occluderMesh: Mesh;
+  beautyMesh: Mesh;
   beautyPositions: Float32Array;
-  beautyMat: THREE.MeshBasicMaterial;
+  beautyMat: MeshBasicMaterial;
   shades: ShadesRig;
   bunny: BunnyRig;
   coquette: CoquetteRig;
@@ -883,7 +931,7 @@ interface FaceArSlot {
 }
 
 interface ArParticle {
-  mesh: THREE.Mesh;
+  mesh: Mesh;
   active: boolean;
   kind: 'heart' | 'star' | 'pearl';
   ageSec: number;
@@ -897,55 +945,59 @@ interface ArParticle {
 }
 
 class Koma3DArEngine {
-  private readonly renderer: THREE.WebGLRenderer;
-  private readonly scene: THREE.Scene;
-  private readonly camera: THREE.OrthographicCamera;
+  private readonly renderer: WebGLRenderer;
+  private readonly scene: Scene;
+  private readonly camera: OrthographicCamera;
+  private readonly envRt: WebGLRenderTarget;
   private readonly slots: FaceArSlot[] = [];
   private readonly particles: ArParticle[] = [];
-  private readonly beautyTextures: Record<BeautySkinPreset, THREE.CanvasTexture>;
-  private readonly heartGeo: THREE.BufferGeometry;
-  private readonly starGeo: THREE.BufferGeometry;
-  private readonly pearlGeo: THREE.BufferGeometry;
-  private readonly particleHeartMat: THREE.MeshPhysicalMaterial;
-  private readonly particleStarMat: THREE.MeshPhysicalMaterial;
-  private readonly particlePearlMat: THREE.MeshPhysicalMaterial;
-  private readonly basisMatrix = new THREE.Matrix4();
-  private readonly rightVec = new THREE.Vector3();
-  private readonly upVec = new THREE.Vector3();
-  private readonly forwardVec = new THREE.Vector3();
-  private readonly posVec = new THREE.Vector3();
-  private readonly quat = new THREE.Quaternion();
-  private readonly scaleVec = new THREE.Vector3();
+  private readonly beautyTextures: Record<BeautySkinPreset, CanvasTexture>;
+  private readonly heartGeo: BufferGeometry;
+  private readonly starGeo: BufferGeometry;
+  private readonly pearlGeo: BufferGeometry;
+  private readonly particleHeartMat: MeshPhysicalMaterial;
+  private readonly particleStarMat: MeshPhysicalMaterial;
+  private readonly particlePearlMat: MeshPhysicalMaterial;
+  private readonly basisMatrix = new Matrix4();
+  private readonly rightVec = new Vector3();
+  private readonly upVec = new Vector3();
+  private readonly forwardVec = new Vector3();
+  private readonly posVec = new Vector3();
+  private readonly quat = new Quaternion();
+  private readonly scaleVec = new Vector3();
   private lastLiveStepMs = 0;
+  private lastCamW = 640;
+  private lastCamH = 480;
 
   constructor() {
-    this.renderer = new THREE.WebGLRenderer({
+    this.renderer = new WebGLRenderer({
       alpha: true,
       antialias: true,
       powerPreference: 'high-performance',
       preserveDrawingBuffer: true,
     });
     this.renderer.setClearColor(0x000000, 0);
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMapping = ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.08;
-    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.outputColorSpace = SRGBColorSpace;
 
-    this.scene = new THREE.Scene();
-    this.camera = new THREE.OrthographicCamera(0, 640, 0, -480, -2400, 2400);
+    this.scene = new Scene();
+    this.camera = new OrthographicCamera(0, 640, 0, -480, -2400, 2400);
     this.camera.position.set(0, 0, 1200);
     this.camera.lookAt(0, 0, 0);
 
     // Real studio softbox reflections (PMREM) + soft key/rim lighting
-    this.scene.environment = buildStudioEnvironment(this.renderer);
+    this.envRt = buildStudioEnvironment(this.renderer);
+    this.scene.environment = this.envRt.texture;
 
-    const hemi = new THREE.HemisphereLight('#FFF8F0', '#38322C', 1.15);
+    const hemi = new HemisphereLight('#FFF8F0', '#38322C', 1.15);
     this.scene.add(hemi);
 
-    const keyLight = new THREE.DirectionalLight('#FFF6EA', 1.65);
+    const keyLight = new DirectionalLight('#FFF6EA', 1.65);
     keyLight.position.set(220, 420, 700);
     this.scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight('#E8F2FF', 0.85);
+    const rimLight = new DirectionalLight('#E8F2FF', 0.85);
     rimLight.position.set(-360, 180, -340);
     this.scene.add(rimLight);
 
@@ -957,26 +1009,26 @@ class Koma3DArEngine {
 
     // Shared invisible 3D head occluder positioned strictly behind the face plane (front z = -0.045)
     // so front glasses/bridge/beauty-mesh NEVER clip while far temples & halo back-arc occlude cleanly
-    const occluderGeo = new THREE.SphereGeometry(0.45, 24, 18);
+    const occluderGeo = new SphereGeometry(0.45, 24, 18);
     occluderGeo.scale(0.86, 1.08, 0.9);
-    const occluderMat = new THREE.MeshBasicMaterial({
+    const occluderMat = new MeshBasicMaterial({
       colorWrite: false,
       depthWrite: true,
     });
 
     for (let i = 0; i < MAX_FACES; i++) {
-      const headGroup = new THREE.Group();
+      const headGroup = new Group();
       headGroup.visible = false;
       this.scene.add(headGroup);
 
       // Invisible 3D head occluder renders FIRST (renderOrder 0) to write real head Z-depth
-      const occluderMesh = new THREE.Mesh(occluderGeo, occluderMat);
+      const occluderMesh = new Mesh(occluderGeo, occluderMat);
       occluderMesh.position.set(0, -0.02, -0.45);
       occluderMesh.renderOrder = 0;
       headGroup.add(occluderMesh);
 
       // Live 478-landmark skin-conforming beauty mesh (in world pixel space, renderOrder 1)
-      const beautyGeo = new THREE.BufferGeometry();
+      const beautyGeo = new BufferGeometry();
       const beautyPositions = new Float32Array(BEAUTY_MESH_VERTICES.length * 3);
       const beautyUvs = new Float32Array(BEAUTY_MESH_VERTICES.length * 2);
       for (let v = 0; v < BEAUTY_MESH_VERTICES.length; v++) {
@@ -985,20 +1037,20 @@ class Koma3DArEngine {
       }
       beautyGeo.setAttribute(
         'position',
-        new THREE.BufferAttribute(beautyPositions, 3),
+        new BufferAttribute(beautyPositions, 3),
       );
-      beautyGeo.setAttribute('uv', new THREE.BufferAttribute(beautyUvs, 2));
+      beautyGeo.setAttribute('uv', new BufferAttribute(beautyUvs, 2));
       beautyGeo.setIndex(Array.from(BEAUTY_MESH_INDICES));
 
-      const beautyMat = new THREE.MeshBasicMaterial({
+      const beautyMat = new MeshBasicMaterial({
         map: this.beautyTextures.coquette,
         transparent: true,
         opacity: 0.94,
         depthTest: true,
         depthWrite: false,
-        side: THREE.DoubleSide,
+        side: DoubleSide,
       });
-      const beautyMesh = new THREE.Mesh(beautyGeo, beautyMat);
+      const beautyMesh = new Mesh(beautyGeo, beautyMat);
       beautyMesh.visible = false;
       beautyMesh.renderOrder = 1;
       this.scene.add(beautyMesh);
@@ -1031,24 +1083,24 @@ class Koma3DArEngine {
     // Pooled 3D expression particle meshes (hearts, stars, pearls)
     this.heartGeo = createGlossyHeartGeometry(1);
     this.starGeo = createFacetedStarGeometry(1, 0.34, 0.28);
-    this.pearlGeo = new THREE.SphereGeometry(0.55, 14, 12);
+    this.pearlGeo = new SphereGeometry(0.55, 14, 12);
 
-    this.particleHeartMat = new THREE.MeshPhysicalMaterial({
+    this.particleHeartMat = new MeshPhysicalMaterial({
       color: '#F27C98',
       roughness: 0.16,
       clearcoat: 1.0,
       envMapIntensity: 1.6,
       transparent: true,
     });
-    this.particleStarMat = new THREE.MeshPhysicalMaterial({
+    this.particleStarMat = new MeshPhysicalMaterial({
       color: '#F2CA66',
       metalness: 0.85,
       roughness: 0.18,
-      emissive: new THREE.Color('#7D5A14'),
+      emissive: new Color('#7D5A14'),
       emissiveIntensity: 0.3,
       transparent: true,
     });
-    this.particlePearlMat = new THREE.MeshPhysicalMaterial({
+    this.particlePearlMat = new MeshPhysicalMaterial({
       color: '#FCF7EE',
       roughness: 0.12,
       clearcoat: 1.0,
@@ -1071,7 +1123,7 @@ class Koma3DArEngine {
           : kind === 'star'
             ? this.particleStarMat.clone()
             : this.particlePearlMat.clone();
-      const mesh = new THREE.Mesh(geo, mat);
+      const mesh = new Mesh(geo, mat);
       mesh.visible = false;
       mesh.renderOrder = 3;
       this.scene.add(mesh);
@@ -1149,12 +1201,12 @@ class Koma3DArEngine {
       const scaleCurve =
         t < 0.18 ? 0.35 + (t / 0.18) * 0.72 : t > 0.72 ? Math.max(0.01, (1 - t) / 0.28) : 1.07 - (t - 0.18) * 0.15;
       p.mesh.scale.setScalar(p.baseScale * scaleCurve);
-      const mat = p.mesh.material as THREE.MeshPhysicalMaterial;
+      const mat = p.mesh.material as MeshPhysicalMaterial;
       mat.opacity = t > 0.65 ? Math.max(0, (1 - t) / 0.35) : 0.96;
     }
   }
 
-  private applyPoseToGroup(group: THREE.Group, pose: TrackedFacePose3D): void {
+  private applyPoseToGroup(group: Group, pose: TrackedFacePose3D): void {
     this.rightVec.set(pose.right.x, pose.right.y, pose.right.z);
     this.upVec.set(pose.up.x, pose.up.y, pose.up.z);
     this.forwardVec.set(pose.forward.x, pose.forward.y, pose.forward.z);
@@ -1194,7 +1246,7 @@ class Koma3DArEngine {
     }
     const attr = slot.beautyMesh.geometry.getAttribute(
       'position',
-    ) as THREE.BufferAttribute;
+    ) as BufferAttribute;
     attr.needsUpdate = true;
     slot.beautyMesh.geometry.computeBoundingSphere();
   }
@@ -1227,11 +1279,15 @@ class Koma3DArEngine {
       this.renderer.setSize(pixelW, pixelH, false);
     }
 
-    this.camera.left = 0;
-    this.camera.right = targetW;
-    this.camera.top = 0;
-    this.camera.bottom = -targetH;
-    this.camera.updateProjectionMatrix();
+    if (this.lastCamW !== targetW || this.lastCamH !== targetH) {
+      this.lastCamW = targetW;
+      this.lastCamH = targetH;
+      this.camera.left = 0;
+      this.camera.right = targetW;
+      this.camera.top = 0;
+      this.camera.bottom = -targetH;
+      this.camera.updateProjectionMatrix();
+    }
 
     const dtSec =
       this.lastLiveStepMs > 0
@@ -1506,6 +1562,36 @@ class Koma3DArEngine {
     }
     this.lastLiveStepMs = 0;
   }
+
+  dispose(): void {
+    const disposedGeos = new Set<BufferGeometry>();
+    const disposedMats = new Set<Material>();
+
+    this.scene.traverse((obj) => {
+      if (obj instanceof Mesh) {
+        if (obj.geometry && !disposedGeos.has(obj.geometry)) {
+          disposedGeos.add(obj.geometry);
+          obj.geometry.dispose();
+        }
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        for (const mat of mats) {
+          if (mat && !disposedMats.has(mat)) {
+            disposedMats.add(mat);
+            mat.dispose();
+          }
+        }
+      }
+    });
+
+    this.beautyTextures.bunny.dispose();
+    this.beautyTextures.coquette.dispose();
+    this.beautyTextures.angel.dispose();
+    this.particleHeartMat.dispose();
+    this.particleStarMat.dispose();
+    this.particlePearlMat.dispose();
+    this.envRt.dispose();
+    this.renderer.dispose();
+  }
 }
 
 let engineSingleton: Koma3DArEngine | null = null;
@@ -1525,6 +1611,16 @@ export function getOrCreate3DArEngine(): Koma3DArEngine | null {
 
 export function reset3DArSession(): void {
   engineSingleton?.clearParticles();
+}
+
+export function dispose3DArEngine(): void {
+  if (!engineSingleton) return;
+  try {
+    engineSingleton.dispose();
+  } catch {
+    // Ignore context already lost
+  }
+  engineSingleton = null;
 }
 
 export function render3DArFilterToCanvas(

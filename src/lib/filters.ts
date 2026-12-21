@@ -117,24 +117,30 @@ export const FILTER_ORDER: FilterId[] = [
   'y2k-digicam',
 ];
 
-function clamp255(v: number): number {
-  return v < 0 ? 0 : v > 255 ? 255 : v;
-}
+// Precomputed 256-entry luminance lookup tables for monochrome/sepia filters
+const ILFORD_BW_LUT = new Uint8Array(256);
+const SEPIA_R_LUT = new Uint8Array(256);
+const SEPIA_G_LUT = new Uint8Array(256);
+const SEPIA_B_LUT = new Uint8Array(256);
 
-function mulberry32(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a |= 0;
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
+for (let i = 0; i < 256; i++) {
+  let bw = (i - 128) * 1.24 + 131;
+  if (bw < 32) bw *= 0.92;
+  ILFORD_BW_LUT[i] = bw < 0 ? 0 : bw > 255 ? 255 : Math.round(bw);
+
+  const sLum = ((i - 128) * 1.16 + 127) * 0.94 + 10;
+  const sr = sLum * 1.08 + 7;
+  const sg = sLum * 0.98 + 2;
+  const sb = sLum * 0.82 - 4;
+  SEPIA_R_LUT[i] = sr < 0 ? 0 : sr > 255 ? 255 : Math.round(sr);
+  SEPIA_G_LUT[i] = sg < 0 ? 0 : sg > 255 ? 255 : Math.round(sg);
+  SEPIA_B_LUT[i] = sb < 0 ? 0 : sb > 255 ? 255 : Math.round(sb);
 }
 
 /**
  * Pixel-accurate cross-browser film filter processor operating directly on Canvas ImageData.
- * Guarantees identical color grading across iOS Safari, Android Chrome, Firefox, and Desktop.
+ * Dispatches filter loops outside the per-pixel pass, uses precomputed LUTs for monochrome
+ * stocks, and inlines an allocation-free integer PRNG for organic analog film grain.
  */
 export function applyFilmFilterToRegion(
   ctx: CanvasRenderingContext2D,
@@ -161,122 +167,286 @@ export function applyFilmFilterToRegion(
 
   const imageData = ctx.getImageData(rx, ry, rw, rh);
   const data = imageData.data;
-  const rand = grainStrength > 0 ? mulberry32(grainSeed) : null;
+  const len = data.length;
+  const hasGrain = grainStrength > 0;
   const halfGrain = grainStrength * 0.5;
+  // Fast integer xorshift32 seed (must be non-zero)
+  let s = ((grainSeed | 0) ^ 0x9e3779b9) >>> 0;
+  if (s === 0) s = 0x6d2b79f5;
+  // Multiply top 32-bit unsigned int by INV_U32 * grainStrength directly
+  const grainScale = grainStrength * (1 / 4294967296);
 
-  for (let i = 0; i < data.length; i += 4) {
-    let r = data[i];
-    let g = data[i + 1];
-    let b = data[i + 2];
-
-    if (filterId === 'ilford-bw') {
-      let lum = 0.299 * r + 0.587 * g + 0.114 * b;
-      lum = (lum - 128) * 1.24 + 131;
-      if (lum < 32) lum *= 0.92;
-      r = lum;
-      g = lum;
-      b = lum;
-    } else if (filterId === 'kodak-gold') {
-      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-      r = lum + (r - lum) * 1.13;
-      g = lum + (g - lum) * 1.1;
-      b = lum + (b - lum) * 1.05;
-      r = (r - 128) * 1.06 + 132 + 9;
-      g = (g - 128) * 1.05 + 130 + 3;
-      b = (b - 128) * 1.02 + 126 - 11;
-      if (lum < 80) {
-        const lift = (80 - lum) * 0.1;
-        r += lift * 1.1;
-        g += lift * 0.7;
-        b += lift * 0.2;
+  switch (filterId) {
+    case 'raw': {
+      for (let i = 0; i < len; i += 4) {
+        s ^= s << 13;
+        s ^= s >>> 17;
+        s ^= s << 5;
+        const n = (s >>> 0) * grainScale - halfGrain;
+        data[i] += n;
+        data[i + 1] += n;
+        data[i + 2] += n;
       }
-    } else if (filterId === 'seoul-soft') {
-      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-      r = lum + (r - lum) * 0.92;
-      g = lum + (g - lum) * 0.92;
-      b = lum + (b - lum) * 0.91;
-      r = (r - 128) * 0.91 + 141 + 4;
-      g = (g - 128) * 0.91 + 139 + 1;
-      b = (b - 128) * 0.9 + 138;
-      if (lum < 110) {
-        const boost = (110 - lum) * 0.12;
-        r += boost;
-        g += boost * 0.95;
-        b += boost * 0.95;
-      }
-    } else if (filterId === 'cam-1998') {
-      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-      r = lum + (r - lum) * 0.87;
-      g = lum + (g - lum) * 0.9;
-      b = lum + (b - lum) * 0.92;
-      r = (r - 128) * 1.12 + 127;
-      g = (g - 128) * 1.12 + 129;
-      b = (b - 128) * 1.1 + 131;
-      const shadowFactor = Math.max(0, 1 - lum / 145);
-      r += shadowFactor * 7;
-      g += shadowFactor * 16;
-      b += shadowFactor * 20;
-    } else if (filterId === 'fuji-pro') {
-      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-      r = lum + (r - lum) * 1.07;
-      g = lum + (g - lum) * 1.1;
-      b = lum + (b - lum) * 1.06;
-      r = (r - 128) * 1.05 + 130;
-      g = (g - 128) * 1.06 + 133;
-      b = (b - 128) * 1.04 + 131;
-      const shadow = Math.max(0, 1 - lum / 130);
-      g += shadow * 11;
-      b += shadow * 8;
-    } else if (filterId === 'cinestill-800t') {
-      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-      r = lum + (r - lum) * 1.12;
-      g = lum + (g - lum) * 1.08;
-      b = lum + (b - lum) * 1.14;
-      r = (r - 128) * 1.16 + 124;
-      g = (g - 128) * 1.15 + 126;
-      b = (b - 128) * 1.14 + 130;
-      // Teal tungsten shadows + warm amber highlight halation hint
-      const shadow = Math.max(0, 1 - lum / 140);
-      const hi = Math.max(0, (lum - 165) / 90);
-      r += hi * 16 - shadow * 8;
-      g += shadow * 10 + hi * 4;
-      b += shadow * 18 - hi * 6;
-    } else if (filterId === 'peach-milk') {
-      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-      r = lum + (r - lum) * 0.96;
-      g = lum + (g - lum) * 0.93;
-      b = lum + (b - lum) * 0.9;
-      r = (r - 128) * 0.89 + 145 + 10;
-      g = (g - 128) * 0.89 + 138 + 2;
-      b = (b - 128) * 0.88 + 136 - 4;
-    } else if (filterId === 'sepia-noir') {
-      let lum = 0.299 * r + 0.587 * g + 0.114 * b;
-      lum = (lum - 128) * 1.16 + 127;
-      // Velvety matte shadow floor
-      lum = lum * 0.94 + 10;
-      r = lum * 1.08 + 7;
-      g = lum * 0.98 + 2;
-      b = lum * 0.82 - 4;
-    } else if (filterId === 'y2k-digicam') {
-      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-      r = lum + (r - lum) * 1.16;
-      g = lum + (g - lum) * 1.15;
-      b = lum + (b - lum) * 1.18;
-      r = (r - 128) * 1.2 + 132;
-      g = (g - 128) * 1.2 + 133;
-      b = (b - 128) * 1.21 + 136;
+      break;
     }
 
-    if (rand) {
-      const noise = rand() * grainStrength - halfGrain;
-      r += noise;
-      g += noise;
-      b += noise;
+    case 'ilford-bw': {
+      if (hasGrain) {
+        for (let i = 0; i < len; i += 4) {
+          const lumIdx = (0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]) | 0;
+          s ^= s << 13;
+          s ^= s >>> 17;
+          s ^= s << 5;
+          const n = Math.round((s >>> 0) * grainScale - halfGrain);
+          const v = ILFORD_BW_LUT[lumIdx] + n;
+          data[i] = v;
+          data[i + 1] = v;
+          data[i + 2] = v;
+        }
+      } else {
+        for (let i = 0; i < len; i += 4) {
+          const lumIdx = (0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]) | 0;
+          const v = ILFORD_BW_LUT[lumIdx];
+          data[i] = v;
+          data[i + 1] = v;
+          data[i + 2] = v;
+        }
+      }
+      break;
     }
 
-    data[i] = clamp255(r);
-    data[i + 1] = clamp255(g);
-    data[i + 2] = clamp255(b);
+    case 'sepia-noir': {
+      if (hasGrain) {
+        for (let i = 0; i < len; i += 4) {
+          const lumIdx = (0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]) | 0;
+          s ^= s << 13;
+          s ^= s >>> 17;
+          s ^= s << 5;
+          const n = (s >>> 0) * grainScale - halfGrain;
+          data[i] = SEPIA_R_LUT[lumIdx] + n;
+          data[i + 1] = SEPIA_G_LUT[lumIdx] + n;
+          data[i + 2] = SEPIA_B_LUT[lumIdx] + n;
+        }
+      } else {
+        for (let i = 0; i < len; i += 4) {
+          const lumIdx = (0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]) | 0;
+          data[i] = SEPIA_R_LUT[lumIdx];
+          data[i + 1] = SEPIA_G_LUT[lumIdx];
+          data[i + 2] = SEPIA_B_LUT[lumIdx];
+        }
+      }
+      break;
+    }
+
+    case 'kodak-gold': {
+      for (let i = 0; i < len; i += 4) {
+        const r0 = data[i];
+        const g0 = data[i + 1];
+        const b0 = data[i + 2];
+        const lum = 0.299 * r0 + 0.587 * g0 + 0.114 * b0;
+        let r = (lum + (r0 - lum) * 1.13 - 128) * 1.06 + 141;
+        let g = (lum + (g0 - lum) * 1.1 - 128) * 1.05 + 133;
+        let b = (lum + (b0 - lum) * 1.05 - 128) * 1.02 + 115;
+        if (lum < 80) {
+          const lift = (80 - lum) * 0.1;
+          r += lift * 1.1;
+          g += lift * 0.7;
+          b += lift * 0.2;
+        }
+        if (hasGrain) {
+          s ^= s << 13;
+          s ^= s >>> 17;
+          s ^= s << 5;
+          const n = (s >>> 0) * grainScale - halfGrain;
+          r += n;
+          g += n;
+          b += n;
+        }
+        data[i] = r;
+        data[i + 1] = g;
+        data[i + 2] = b;
+      }
+      break;
+    }
+
+    case 'seoul-soft': {
+      for (let i = 0; i < len; i += 4) {
+        const r0 = data[i];
+        const g0 = data[i + 1];
+        const b0 = data[i + 2];
+        const lum = 0.299 * r0 + 0.587 * g0 + 0.114 * b0;
+        let r = (lum + (r0 - lum) * 0.92 - 128) * 0.91 + 145;
+        let g = (lum + (g0 - lum) * 0.92 - 128) * 0.91 + 140;
+        let b = (lum + (b0 - lum) * 0.91 - 128) * 0.9 + 138;
+        if (lum < 110) {
+          const boost = (110 - lum) * 0.12;
+          r += boost;
+          g += boost * 0.95;
+          b += boost * 0.95;
+        }
+        if (hasGrain) {
+          s ^= s << 13;
+          s ^= s >>> 17;
+          s ^= s << 5;
+          const n = (s >>> 0) * grainScale - halfGrain;
+          r += n;
+          g += n;
+          b += n;
+        }
+        data[i] = r;
+        data[i + 1] = g;
+        data[i + 2] = b;
+      }
+      break;
+    }
+
+    case 'cam-1998': {
+      for (let i = 0; i < len; i += 4) {
+        const r0 = data[i];
+        const g0 = data[i + 1];
+        const b0 = data[i + 2];
+        const lum = 0.299 * r0 + 0.587 * g0 + 0.114 * b0;
+        let r = (lum + (r0 - lum) * 0.87 - 128) * 1.12 + 127;
+        let g = (lum + (g0 - lum) * 0.9 - 128) * 1.12 + 129;
+        let b = (lum + (b0 - lum) * 0.92 - 128) * 1.1 + 131;
+        if (lum < 145) {
+          const shadowFactor = 1 - lum / 145;
+          r += shadowFactor * 7;
+          g += shadowFactor * 16;
+          b += shadowFactor * 20;
+        }
+        if (hasGrain) {
+          s ^= s << 13;
+          s ^= s >>> 17;
+          s ^= s << 5;
+          const n = (s >>> 0) * grainScale - halfGrain;
+          r += n;
+          g += n;
+          b += n;
+        }
+        data[i] = r;
+        data[i + 1] = g;
+        data[i + 2] = b;
+      }
+      break;
+    }
+
+    case 'fuji-pro': {
+      for (let i = 0; i < len; i += 4) {
+        const r0 = data[i];
+        const g0 = data[i + 1];
+        const b0 = data[i + 2];
+        const lum = 0.299 * r0 + 0.587 * g0 + 0.114 * b0;
+        let r = (lum + (r0 - lum) * 1.07 - 128) * 1.05 + 130;
+        let g = (lum + (g0 - lum) * 1.1 - 128) * 1.06 + 133;
+        let b = (lum + (b0 - lum) * 1.06 - 128) * 1.04 + 131;
+        if (lum < 130) {
+          const shadow = 1 - lum / 130;
+          g += shadow * 11;
+          b += shadow * 8;
+        }
+        if (hasGrain) {
+          s ^= s << 13;
+          s ^= s >>> 17;
+          s ^= s << 5;
+          const n = (s >>> 0) * grainScale - halfGrain;
+          r += n;
+          g += n;
+          b += n;
+        }
+        data[i] = r;
+        data[i + 1] = g;
+        data[i + 2] = b;
+      }
+      break;
+    }
+
+    case 'cinestill-800t': {
+      for (let i = 0; i < len; i += 4) {
+        const r0 = data[i];
+        const g0 = data[i + 1];
+        const b0 = data[i + 2];
+        const lum = 0.299 * r0 + 0.587 * g0 + 0.114 * b0;
+        let r = (lum + (r0 - lum) * 1.12 - 128) * 1.16 + 124;
+        let g = (lum + (g0 - lum) * 1.08 - 128) * 1.15 + 126;
+        let b = (lum + (b0 - lum) * 1.14 - 128) * 1.14 + 130;
+        if (lum < 140) {
+          const shadow = 1 - lum / 140;
+          r -= shadow * 8;
+          g += shadow * 10;
+          b += shadow * 18;
+        }
+        if (lum > 165) {
+          const hi = (lum - 165) / 90;
+          r += hi * 16;
+          g += hi * 4;
+          b -= hi * 6;
+        }
+        if (hasGrain) {
+          s ^= s << 13;
+          s ^= s >>> 17;
+          s ^= s << 5;
+          const n = (s >>> 0) * grainScale - halfGrain;
+          r += n;
+          g += n;
+          b += n;
+        }
+        data[i] = r;
+        data[i + 1] = g;
+        data[i + 2] = b;
+      }
+      break;
+    }
+
+    case 'peach-milk': {
+      for (let i = 0; i < len; i += 4) {
+        const r0 = data[i];
+        const g0 = data[i + 1];
+        const b0 = data[i + 2];
+        const lum = 0.299 * r0 + 0.587 * g0 + 0.114 * b0;
+        let r = (lum + (r0 - lum) * 0.96 - 128) * 0.89 + 155;
+        let g = (lum + (g0 - lum) * 0.93 - 128) * 0.89 + 140;
+        let b = (lum + (b0 - lum) * 0.9 - 128) * 0.88 + 132;
+        if (hasGrain) {
+          s ^= s << 13;
+          s ^= s >>> 17;
+          s ^= s << 5;
+          const n = (s >>> 0) * grainScale - halfGrain;
+          r += n;
+          g += n;
+          b += n;
+        }
+        data[i] = r;
+        data[i + 1] = g;
+        data[i + 2] = b;
+      }
+      break;
+    }
+
+    case 'y2k-digicam': {
+      for (let i = 0; i < len; i += 4) {
+        const r0 = data[i];
+        const g0 = data[i + 1];
+        const b0 = data[i + 2];
+        const lum = 0.299 * r0 + 0.587 * g0 + 0.114 * b0;
+        let r = (lum + (r0 - lum) * 1.16 - 128) * 1.2 + 132;
+        let g = (lum + (g0 - lum) * 1.15 - 128) * 1.2 + 133;
+        let b = (lum + (b0 - lum) * 1.18 - 128) * 1.21 + 136;
+        if (hasGrain) {
+          s ^= s << 13;
+          s ^= s >>> 17;
+          s ^= s << 5;
+          const n = (s >>> 0) * grainScale - halfGrain;
+          r += n;
+          g += n;
+          b += n;
+        }
+        data[i] = r;
+        data[i + 1] = g;
+        data[i + 2] = b;
+      }
+      break;
+    }
   }
 
   ctx.putImageData(imageData, rx, ry);

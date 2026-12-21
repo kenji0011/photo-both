@@ -7,6 +7,7 @@ import {
 import { useRef, useState } from 'react';
 import { useCamera } from '../hooks/useCamera';
 import { computeFittedSize, useMeasuredSize } from '../hooks/useMeasuredSize';
+import { useIsDesktop } from '../hooks/useMediaQuery';
 import { useSlidingIndicator } from '../hooks/useSlidingIndicator';
 import type { StudioHintsController } from '../hooks/useStudioHints';
 import { FILM_FILTERS } from '../lib/filters';
@@ -110,6 +111,7 @@ export function CardStudio({
   hints,
   onStartShooting,
 }: CardStudioProps) {
+  const isDesktop = useIsDesktop();
   const layout = LAYOUTS[layoutId];
   const geom = getEffectiveLayout(layoutId, finishId);
   const finish = PAPER_FINISHES[finishId];
@@ -619,8 +621,9 @@ export function CardStudio({
           </div>
         </section>
 
-        {/* MOBILE: Clean 3-Tab Card Selector with Sliding Underline + Persistent CTA (< lg) */}
-        <section className="flex flex-shrink-0 flex-col border-t border-[#D6D0C4] bg-[#F4F1EA] lg:hidden">
+        {/* Mount ONLY the active viewport's selector desk */}
+        {!isDesktop ? (
+          <section className="flex flex-shrink-0 flex-col border-t border-[#D6D0C4] bg-[#F4F1EA]">
           <div
             ref={mobileTabBarRef}
             className="relative grid grid-cols-3 border-b border-[#D6D0C4]"
@@ -672,9 +675,8 @@ export function CardStudio({
             </button>
           </div>
         </section>
-
-        {/* DESKTOP: Ergonomic Photocard Selection Desk matching Print Desk proportions (lg+) */}
-        <aside className="hidden w-[460px] flex-shrink-0 flex-col border-l border-[#181715]/12 bg-[#F4F1EA] lg:flex lg:min-h-0 xl:w-[500px]">
+        ) : (
+        <aside className="flex w-[460px] flex-shrink-0 flex-col border-l border-[#181715]/12 bg-[#F4F1EA] lg:min-h-0 xl:w-[500px]">
           <div
             className="flex-1 space-y-5 overflow-y-auto px-6 pt-6 pb-7 koma-scroll"
             style={{
@@ -736,6 +738,7 @@ export function CardStudio({
             </button>
           </div>
         </aside>
+        )}
     </div>
   );
 }

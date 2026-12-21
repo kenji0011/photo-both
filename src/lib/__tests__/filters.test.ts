@@ -74,6 +74,27 @@ describe('FILM_FILTERS, PAPER_FINISHES, and container fitting', () => {
     expect(Array.from(mock.data)).toEqual([120, 140, 160, 255]);
   });
 
+  it('runs every registered film filter cleanly with and without extra grain', () => {
+    for (const id of FILTER_ORDER) {
+      const mockPlain = createMockContext([120, 140, 160, 255]);
+      applyFilmFilterToRegion(mockPlain.ctx, 0, 0, 1, 1, id, false, 7);
+      expect(mockPlain.data[3]).toBe(255);
+      if (id === 'ilford-bw') {
+        expect(mockPlain.data[0]).toBe(mockPlain.data[1]);
+        expect(mockPlain.data[1]).toBe(mockPlain.data[2]);
+      }
+
+      const mockGrain = createMockContext([120, 140, 160, 255]);
+      applyFilmFilterToRegion(mockGrain.ctx, 0, 0, 1, 1, id, true, 7);
+      expect(mockGrain.wasPutCalled()).toBe(true);
+      expect(mockGrain.data[3]).toBe(255);
+      if (id === 'ilford-bw') {
+        expect(mockGrain.data[0]).toBe(mockGrain.data[1]);
+        expect(mockGrain.data[1]).toBe(mockGrain.data[2]);
+      }
+    }
+  });
+
   it('fits a tall 4-cut strip cleanly inside a mobile viewport without zero-collapse', () => {
     const fitted = computeFittedSize(360, 320, 600, 1860, 12);
     expect(fitted.height).toBe(296);

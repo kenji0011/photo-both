@@ -1,6 +1,7 @@
 import { Camera, Pause, Play } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useSlidingIndicator } from '../hooks/useSlidingIndicator';
+import { DEMO_STICKER_SVGS, type DemoStickerId } from '../lib/demoStickers';
 import { FILM_FILTERS } from '../lib/filters';
 import { PAPER_FINISHES } from '../lib/finishes';
 import {
@@ -8,9 +9,25 @@ import {
   playStickerPop,
   playToggleClick,
 } from '../lib/sound';
-import type { FilterId, PaperFinishId, StickerId } from '../types/booth';
+import type { FilterId, PaperFinishId } from '../types/booth';
 import { SlidingPill } from './SlidingIndicator';
-import { StickerSvg } from './StickerSvg';
+
+function DemoStickerIcon({
+  stickerId,
+  className = 'h-7 w-7',
+}: {
+  stickerId: DemoStickerId;
+  className?: string;
+}) {
+  return (
+    <svg
+      viewBox="-50 -50 100 100"
+      className={className}
+      aria-hidden="true"
+      dangerouslySetInnerHTML={{ __html: DEMO_STICKER_SVGS[stickerId] }}
+    />
+  );
+}
 
 const DEMO_THEMES: PaperFinishId[] = [
   'seoul-white',
@@ -33,7 +50,7 @@ const DEMO_POSES = [
 ];
 
 const DEMO_STICKERS: {
-  id: StickerId;
+  id: DemoStickerId;
   label: string;
   left: string;
   top: string;
@@ -62,7 +79,7 @@ export function RitualPolaroids() {
   const filterPillRect = useSlidingIndicator(filterPillRef, demoFilterId);
 
   // Polaroid 03 state: interactive sticker toggles + live motion flipbook
-  const [activeStickers, setActiveStickers] = useState<StickerId[]>([
+  const [activeStickers, setActiveStickers] = useState<DemoStickerId[]>([
     'sparkle-star',
   ]);
   const [liveLoop, setLiveLoop] = useState(false);
@@ -89,7 +106,7 @@ export function RitualPolaroids() {
     setPoseIdx((i) => (i + 1) % DEMO_POSES.length);
   };
 
-  const toggleDemoSticker = (id: StickerId) => {
+  const toggleDemoSticker = (id: DemoStickerId) => {
     setActiveStickers((prev) => {
       const exists = prev.includes(id);
       if (exists) {
@@ -321,7 +338,7 @@ export function RitualPolaroids() {
                   }}
                 >
                   <div className="animate-sticker-pop">
-                    <StickerSvg stickerId={s.id} className="h-10 w-10" />
+                    <DemoStickerIcon stickerId={s.id} className="h-10 w-10" />
                   </div>
                 </div>
               );
@@ -354,7 +371,7 @@ export function RitualPolaroids() {
                           : 'bg-[#F4F1EA]/15 hover:bg-[#F4F1EA]/30'
                       }`}
                     >
-                      <StickerSvg stickerId={s.id} className="h-4 w-4" />
+                      <DemoStickerIcon stickerId={s.id} className="h-4 w-4" />
                     </button>
                   );
                 })}

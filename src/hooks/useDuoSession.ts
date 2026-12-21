@@ -1,5 +1,5 @@
 import type { DataConnection, MediaConnection, Peer } from 'peerjs';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   DUO_CHUNK_SIZE,
   ShotChunkReassembler,
@@ -773,29 +773,58 @@ export function useDuoSession(callbacks: DuoSessionCallbacks): DuoSessionControl
     };
   }, [teardownConnections]);
 
-  return {
-    role,
-    status,
-    roomCode,
-    errorMessage,
-    remoteStream,
-    splitMode,
-    swapSides,
-    transferProgress,
-    isConnected: status === 'connected',
-    isSendingShot,
-    setSplitMode,
-    toggleSwapSides,
-    createRoom,
-    joinRoom,
-    leaveRoom,
-    publishLocalStream,
-    sendConfig,
-    sendCountdownTick,
-    sendShutterFlash,
-    sendCapturedShot,
-    sendSwapSlots,
-    sendClearShots,
-    sendEnterPrint,
-  };
+  const isConnected = status === 'connected';
+
+  return useMemo(
+    () => ({
+      role,
+      status,
+      roomCode,
+      errorMessage,
+      remoteStream,
+      splitMode,
+      swapSides,
+      transferProgress,
+      isConnected,
+      isSendingShot,
+      setSplitMode,
+      toggleSwapSides,
+      createRoom,
+      joinRoom,
+      leaveRoom,
+      publishLocalStream,
+      sendConfig,
+      sendCountdownTick,
+      sendShutterFlash,
+      sendCapturedShot,
+      sendSwapSlots,
+      sendClearShots,
+      sendEnterPrint,
+    }),
+    [
+      createRoom,
+      errorMessage,
+      isConnected,
+      isSendingShot,
+      joinRoom,
+      leaveRoom,
+      publishLocalStream,
+      remoteStream,
+      role,
+      roomCode,
+      sendCapturedShot,
+      sendClearShots,
+      sendConfig,
+      sendCountdownTick,
+      sendEnterPrint,
+      sendShutterFlash,
+      sendSwapSlots,
+      setSplitMode,
+      splitMode,
+      status,
+      swapSides,
+      toggleSwapSides,
+      transferProgress,
+    ],
+  );
 }

@@ -25,7 +25,7 @@ import { useDuoSession } from './hooks/useDuoSession';
 import { useStudioHints } from './hooks/useStudioHints';
 import { parseRoomCodeFromUrl } from './lib/duoProtocol';
 import { normalizeDuoPlacement } from './lib/duoPlacement';
-import { getInfoPageHash, parseInfoPageHash } from './lib/infoPages';
+import { getInfoPageHash, parseInfoPageHash } from './lib/infoPageRoutes';
 import { LAYOUTS } from './lib/layouts';
 import type {
   AppState,
@@ -74,10 +74,26 @@ export function App() {
       ? parseRoomCodeFromUrl(window.location.search)
       : null,
   );
-  // Play the startup photocard printer on fresh page loads/reloads, skipping direct Duo invite links
-  const [showStartupLoader, setShowStartupLoader] = useState<boolean>(
-    () => !initialInviteCode,
-  );
+  // Play the startup photocard printer once per session on fresh loads, skipping direct Duo invite links
+  const [showStartupLoader, setShowStartupLoader] = useState<boolean>(() => {
+    if (initialInviteCode) return false;
+    if (typeof window === 'undefined') return false;
+    try {
+      return window.sessionStorage.getItem('koma-booth-booted') !== '1';
+    } catch {
+      return true;
+    }
+  });
+  const handleStartupComplete = useCallback(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        window.sessionStorage.setItem('koma-booth-booted', '1');
+      } catch {
+        // Ignore storage restrictions
+      }
+    }
+    setShowStartupLoader(false);
+  }, []);
   const [appState, setAppState] = useState<AppState>('entrance');
   const [duoModalOpen, setDuoModalOpen] = useState<boolean>(() =>
     Boolean(initialInviteCode),
@@ -440,14 +456,87 @@ export function App() {
     setAppState('entrance');
   }, [duo, resetSessionState]);
 
+  const handleToggleMute = useCallback(() => {
+    setMuted((m) => !m);
+  }, []);
+
+  const handleOpenDuoFromStudio = useCallback(() => {
+    studioHints.markSeen('shoot-tools');
+    setDuoModalOpen(true);
+  }, [studioHints]);
+
+  const handleSelectStudioStep = useCallback(
+    (step: 'select-card' | 'capture' | 'dispenser') => {
+      if (step === 'dispenser' && !canAccessPrint) return;
+      if (step === 'select-card' && duo.role === 'guest' && duo.isConnected) {
+        return;
+      }
+      setAppState(step);
+    },
+    [canAccessPrint, duo.isConnected, duo.role],
+  );
+
+  const handleHeaderGoHome = useCallback(() => {
+    if (appState === 'dispenser') {
+      handleGoHomeFromDispenser();
+    } else {
+      setAppState('entrance');
+    }
+  }, [appState, handleGoHomeFromDispenser]);
+
+  const handleStartShooting = useCallback(() => {
+    setAppState('capture');
+  }, []);
+
+  const handleSwapSlotsWithSync = useCallback(
+    (fromIndex: number, toIndex: number) => {
+      handleSwapSlots(fromIndex, toIndex);
+      if (duo.isConnected) {
+        duo.sendSwapSlots(fromIndex, toIndex);
+      }
+    },
+    [duo, handleSwapSlots],
+  );
+
+  const handleClearAllWithSync = useCallback(() => {
+    handleClearAllShots();
+    if (duo.role === 'host' && duo.isConnected) {
+      duo.sendClearShots();
+    }
+  }, [duo, handleClearAllShots]);
+
+  const handleProceedToDispenser = useCallback(() => {
+    if (duo.role === 'host' && duo.isConnected) {
+      duo.sendEnterPrint();
+    }
+    setAppState('dispenser');
+  }, [duo]);
+
+  const handleCloseModeChooser = useCallback(() => {
+    setModeChooserOpen(false);
+  }, []);
+
+  const handleEnterBoothWhileWaiting = useCallback(() => {
+    setDuoGateActive(false);
+    setDuoModalOpen(false);
+    setActiveInfoPage(null);
+    setAppState('select-card');
+  }, []);
+
+  const handleCloseDuoModal = useCallback(() => {
+    if (duoGateActive) {
+      handleDuoGateBack();
+      return;
+    }
+    setDuoModalOpen(false);
+  }, [duoGateActive, handleDuoGateBack]);
+
   return (
     <>
       <div aria-hidden="true" className="paper-grain-overlay" />
 
       {showStartupLoader && (
-        <StartupPrinterLoader
-          onComplete={() => setShowStartupLoader(false)}
-        />
+        <StartupPrinterLoader onComplete={handleStartupComplete} />
       )}
 
       {appState === 'entrance' ? (
@@ -486,24 +575,11 @@ export function App() {
             disabled={studioBusy}
             muted={muted}
             duoStatus={duo.status}
-            onOpenDuo={() => {
-              studioHints.markSeen('shoot-tools');
-              setDuoModalOpen(true);
-            }}
+            onOpenDuo={handleOpenDuoFromStudio}
             onReplayHints={studioHints.resetAll}
-            onToggleMute={() => setMuted((m) => !m)}
-            onGoHome={
-              appState === 'dispenser'
-                ? handleGoHomeFromDispenser
-                : () => setAppState('entrance')
-            }
-            onSelectStep={(step) => {
-              if (step === 'dispenser' && !canAccessPrint) return;
-              if (step === 'select-card' && duo.role === 'guest' && duo.isConnected) {
-                return;
-              }
-              setAppState(step);
-            }}
+            onToggleMute={handleToggleMute}
+            onGoHome={handleHeaderGoHome}
+            onSelectStep={handleSelectStudioStep}
           />
 
           <div
@@ -526,7 +602,7 @@ export function App() {
                   filterId={options.filter}
                   muted={muted}
                   hints={studioHints}
-                  onStartShooting={() => setAppState('capture')}
+                  onStartShooting={handleStartShooting}
                 />
               )}
 
@@ -538,33 +614,15 @@ export function App() {
                   onFilterChange={handleFilterChange}
                   shots={shots}
                   onSetSlotShot={handleSetSlotShot}
-                  onSwapSlots={(fromIndex, toIndex) => {
-                    handleSwapSlots(fromIndex, toIndex);
-                    if (duo.isConnected) {
-                      duo.sendSwapSlots(fromIndex, toIndex);
-                    }
-                  }}
-                  onClearAllShots={() => {
-                    handleClearAllShots();
-                    if (duo.role === 'host' && duo.isConnected) {
-                      duo.sendClearShots();
-                    }
-                  }}
+                  onSwapSlots={handleSwapSlotsWithSync}
+                  onClearAllShots={handleClearAllWithSync}
                   muted={muted}
                   onBusyChange={setStudioBusy}
-                  onProceedToDispenser={() => {
-                    if (duo.role === 'host' && duo.isConnected) {
-                      duo.sendEnterPrint();
-                    }
-                    setAppState('dispenser');
-                  }}
+                  onProceedToDispenser={handleProceedToDispenser}
                   duo={duo}
                   remoteCountdown={remoteCountdown}
                   remoteFlashTick={remoteFlashTick}
-                  onOpenDuoModal={() => {
-                    studioHints.markSeen('shoot-tools');
-                    setDuoModalOpen(true);
-                  }}
+                  onOpenDuoModal={handleOpenDuoFromStudio}
                   onTimerModeSync={setDuoTimerMode}
                   onLiveBurstSync={setDuoLiveBurst}
                   duoPlacement={duoPlacement}
@@ -579,12 +637,7 @@ export function App() {
                   shots={shots}
                   options={options}
                   onChangeOptions={handleChangeOptions}
-                  onSwapSlots={(fromIndex, toIndex) => {
-                    handleSwapSlots(fromIndex, toIndex);
-                    if (duo.isConnected) {
-                      duo.sendSwapSlots(fromIndex, toIndex);
-                    }
-                  }}
+                  onSwapSlots={handleSwapSlotsWithSync}
                   muted={muted}
                   onBusyChange={setStudioBusy}
                   onStartNewSession={handleStartNewSession}
@@ -601,7 +654,7 @@ export function App() {
           <BoothModeModal
             open={modeChooserOpen}
             muted={muted}
-            onClose={() => setModeChooserOpen(false)}
+            onClose={handleCloseModeChooser}
             onChooseSolo={handleChooseSolo}
             onChooseDuo={handleChooseDuo}
           />
@@ -618,20 +671,9 @@ export function App() {
             muted={muted}
             gateMode={duoGateActive}
             onGateBack={handleDuoGateBack}
-            onEnterBoothWhileWaiting={() => {
-              setDuoGateActive(false);
-              setDuoModalOpen(false);
-              setActiveInfoPage(null);
-              setAppState('select-card');
-            }}
-            onClose={() => {
-              if (duoGateActive) {
-                handleDuoGateBack();
-                return;
-              }
-              setDuoModalOpen(false);
-            }}
-            onEnterCapture={() => setAppState('capture')}
+            onEnterBoothWhileWaiting={handleEnterBoothWhileWaiting}
+            onClose={handleCloseDuoModal}
+            onEnterCapture={handleStartShooting}
           />
         </Suspense>
       )}

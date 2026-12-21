@@ -1,15 +1,18 @@
 import { ArrowRight, Camera, Users } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { useSmartHeader } from '../hooks/useSmartHeader';
-import { INFO_PAGES } from '../lib/infoPages';
+import { INFO_PAGE_NAV } from '../lib/infoPageRoutes';
 import { playToggleClick } from '../lib/sound';
 import type { InfoPageId } from '../types/booth';
-import { HeritageShowcase } from './HeritageShowcase';
 import { HoverTip } from './HoverTip';
 import { PolaroidIcon } from './PolaroidIcon';
 import { RitualPolaroids } from './RitualPolaroids';
 import { SampleStrip } from './SampleStrip';
 import { SiteFooter } from './SiteFooter';
+
+const LazyHeritageShowcase = lazy(() =>
+  import('./HeritageShowcase').then((m) => ({ default: m.HeritageShowcase })),
+);
 
 interface KioskEntranceProps {
   onEnter: () => void;
@@ -54,7 +57,32 @@ export function KioskEntrance({
   onOpenInfoPage,
 }: KioskEntranceProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [shouldLoadHeritage, setShouldLoadHeritage] = useState<boolean>(() =>
+    typeof window !== 'undefined' && window.location.hash === '#story',
+  );
+  const storySectionRef = useRef<HTMLElement | null>(null);
   const headerVisible = useSmartHeader(mobileMenuOpen);
+
+  useEffect(() => {
+    if (shouldLoadHeritage) return;
+    const el = storySectionRef.current;
+    if (!el) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      setShouldLoadHeritage(true);
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setShouldLoadHeritage(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: '0px 0px', threshold: 0 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [shouldLoadHeritage]);
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
@@ -104,7 +132,7 @@ export function KioskEntrance({
               {HEADER_NAV_ITEMS.map((item) => (
                 <a
                   key={item.id}
-                  href={INFO_PAGES[item.id].hash}
+                  href={INFO_PAGE_NAV[item.id].hash}
                   onClick={(e) => {
                     e.preventDefault();
                     playToggleClick(false);
@@ -188,7 +216,7 @@ export function KioskEntrance({
                 {HEADER_NAV_ITEMS.map((item, idx) => (
                   <a
                     key={item.id}
-                    href={INFO_PAGES[item.id].hash}
+                    href={INFO_PAGE_NAV[item.id].hash}
                     onClick={(e) => {
                       e.preventDefault();
                       playToggleClick(false);
@@ -263,6 +291,7 @@ export function KioskEntrance({
             <HoverTip text="Learn about KOMA Booth's analog inspiration and how it works">
               <a
                 href="#story"
+                onClick={() => setShouldLoadHeritage(true)}
                 className="inline-flex min-h-[52px] items-center justify-center whitespace-nowrap rounded-full border border-[#D6D0C4] bg-[#EAE5DA] px-6 text-sm font-medium text-[#181715] transition-[transform,colors] duration-150 hover:border-[#181715] active:scale-[0.97] sm:min-h-[56px] sm:px-7 sm:text-[15px]"
               >
                 Read our story
@@ -279,12 +308,23 @@ export function KioskEntrance({
         </div>
       </section>
 
-      {/* Visual 35mm Filmstrip Story & Photo Booth History */}
+      {/* Visual 35mm Filmstrip Story & Photo Booth History (Lazy-mounted near viewport) */}
       <section
         id="story"
+        ref={storySectionRef}
         className="scroll-mt-14 border-t border-[#D6D0C4] bg-[#EAE5DA]/75 py-16 sm:py-22"
       >
-        <HeritageShowcase />
+        {shouldLoadHeritage ? (
+          <Suspense
+            fallback={
+              <div className="min-h-[560px] sm:min-h-[620px] lg:min-h-[650px]" />
+            }
+          >
+            <LazyHeritageShowcase />
+          </Suspense>
+        ) : (
+          <div className="min-h-[560px] sm:min-h-[620px] lg:min-h-[650px]" />
+        )}
       </section>
 
       {/* The 3-Step Studio Ritual (Interactive Polaroid Prints) */}
@@ -398,6 +438,9 @@ export function KioskEntrance({
                         <img
                           src={frame.src}
                           alt={`Duo Booth frame ${frame.slot}`}
+                          width={533}
+                          height={800}
+                          decoding="async"
                           className={`h-full w-full object-cover ${frame.pos}`}
                           loading="lazy"
                         />

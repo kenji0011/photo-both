@@ -37,9 +37,10 @@ export function useMeasuredSize(
     if (typeof ResizeObserver !== 'undefined') {
       observer = new ResizeObserver(measure);
       observer.observe(el);
+    } else {
+      window.addEventListener('resize', measure);
     }
 
-    window.addEventListener('resize', measure);
     window.addEventListener('orientationchange', measure);
 
     return () => {
