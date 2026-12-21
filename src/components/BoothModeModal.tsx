@@ -1,22 +1,20 @@
-import { Camera, Users, X } from 'lucide-react';
+import { ArrowRight, Camera, Users, X } from 'lucide-react';
 import { useEffect } from 'react';
-import { playToggleClick } from '../lib/sound';
 
 interface BoothModeModalProps {
   open: boolean;
-  muted: boolean;
+  muted?: boolean;
   onClose: () => void;
   onChooseSolo: () => void;
   onChooseDuo: () => void;
 }
 
 /**
- * First prompt shown when entering the booth: shoot Solo on this device,
- * or pair two devices for a Duo Booth session.
+ * Compact mode chooser shown when entering the booth:
+ * Solo Booth on this device or Duo Booth linked across two devices.
  */
 export function BoothModeModal({
   open,
-  muted,
   onClose,
   onChooseSolo,
   onChooseDuo,
@@ -37,80 +35,72 @@ export function BoothModeModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="booth-mode-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#161513]/55 px-4 py-6 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#161513]/52 px-4 py-6 backdrop-blur-[2px]"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="animate-panel-swap w-full max-w-[520px] overflow-hidden rounded-[24px] border border-[#181715]/14 bg-[#F4F1EA] text-[#181715] shadow-[0_4px_12px_rgba(22,21,19,0.16),0_28px_60px_-16px_rgba(22,21,19,0.42)]">
-        <div className="flex items-start justify-between gap-3 border-b border-[#181715]/10 px-5 pt-5 pb-4">
+      <div className="animate-panel-swap w-full max-w-[404px] overflow-hidden rounded-[22px] border border-[#181715]/14 bg-[#F4F1EA] text-[#181715] shadow-[0_4px_12px_rgba(22,21,19,0.14),0_26px_56px_-16px_rgba(22,21,19,0.4)]">
+        <div className="flex items-center justify-between gap-3 px-5 pt-4.5 pb-3">
           <h2
             id="booth-mode-title"
-            className="font-editorial text-[30px] leading-none text-[#181715]"
+            className="font-editorial text-[26px] leading-none tracking-[-0.015em] text-[#181715]"
           >
             How are you shooting?
           </h2>
           <button
             type="button"
-            onClick={() => {
-              playToggleClick(muted);
-              onClose();
-            }}
+            onClick={onClose}
             aria-label="Close"
-            className="relative inline-flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full border border-[#181715]/12 bg-[#EAE5DA] text-[#181715] transition-[transform,colors] duration-150 after:absolute after:-inset-2 after:content-[''] hover:border-[#181715]/45 active:scale-[0.97] cursor-pointer"
+            className="relative inline-flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full border border-[#181715]/12 bg-[#EAE5DA] text-[#181715] transition-[transform,border-color,background-color] duration-150 after:absolute after:-inset-2 after:content-[''] hover:border-[#181715]/45 active:scale-[0.95] cursor-pointer"
           >
             <X className="h-4 w-4" strokeWidth={1.75} />
           </button>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 p-5 sm:grid-cols-2">
+        <div className="flex flex-col gap-2.5 px-3 pt-1 pb-3">
           <button
             type="button"
-            onClick={() => {
-              playToggleClick(muted);
-              onChooseSolo();
-            }}
-            className="group flex flex-col items-start gap-3 rounded-[14px] border border-[#181715]/12 bg-[#FAF9F6] p-4 text-left transition-[transform,border-color,background-color] duration-150 hover:border-[#181715]/45 active:scale-[0.97] cursor-pointer"
+            onClick={onChooseSolo}
+            className="group flex w-full items-center gap-3.5 rounded-[14px] border border-[#181715]/12 bg-[#FAF9F6] px-4 py-3.5 text-left transition-[transform,border-color,background-color] duration-150 hover:border-[#181715]/45 hover:bg-white active:scale-[0.985] cursor-pointer"
           >
-            <span className="flex h-10 w-10 items-center justify-center rounded-full border border-[#181715]/12 bg-[#EAE5DA] text-[#181715]">
+            <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-[#181715] text-[#F4F1EA]">
               <Camera className="h-4.5 w-4.5" strokeWidth={1.75} />
             </span>
-            <span>
-              <span className="block font-editorial text-2xl leading-none text-[#181715]">
+            <span className="min-w-0 flex-1">
+              <span className="block font-editorial text-[21px] leading-tight text-[#181715]">
                 Solo Booth
               </span>
-              <span className="mt-1.5 block text-xs leading-relaxed text-[#57534C]">
-                One device, one camera. Shoot alone or squeeze in together.
+              <span className="mt-0.5 block text-[13px] leading-snug text-[#57534C]">
+                Use this camera alone or together
               </span>
             </span>
-            <span className="mt-auto text-xs font-medium text-[#181715] underline decoration-[#181715]/0 decoration-[1px] underline-offset-[0.22em] transition-colors duration-150 group-hover:decoration-[#181715]/50">
-              Start shooting
-            </span>
+            <ArrowRight
+              className="h-4 w-4 flex-shrink-0 text-[#57534C] transition-[transform,color] duration-150 group-hover:translate-x-0.5 group-hover:text-[#181715]"
+              strokeWidth={1.75}
+            />
           </button>
 
           <button
             type="button"
-            onClick={() => {
-              playToggleClick(muted);
-              onChooseDuo();
-            }}
-            className="group flex flex-col items-start gap-3 rounded-[14px] border border-[#181715] bg-[#181715] p-4 text-left text-[#F4F1EA] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-[transform,background-color] duration-150 hover:bg-[#262421] active:scale-[0.97] cursor-pointer"
+            onClick={onChooseDuo}
+            className="group flex w-full items-center gap-3.5 rounded-[14px] border border-[#181715]/12 bg-[#FAF9F6] px-4 py-3.5 text-left transition-[transform,border-color,background-color] duration-150 hover:border-[#181715]/45 hover:bg-white active:scale-[0.985] cursor-pointer"
           >
-            <span className="flex h-10 w-10 items-center justify-center rounded-full border border-[#F4F1EA]/18 bg-[#F4F1EA]/10 text-[#F4F1EA]">
+            <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full border border-[#181715]/14 bg-[#EAE5DA] text-[#181715]">
               <Users className="h-4.5 w-4.5" strokeWidth={1.75} />
             </span>
-            <span>
-              <span className="block font-editorial text-2xl leading-none text-[#F4F1EA]">
+            <span className="min-w-0 flex-1">
+              <span className="block font-editorial text-[21px] leading-tight text-[#181715]">
                 Duo Booth
               </span>
-              <span className="mt-1.5 block text-xs leading-relaxed text-[#C4BEB4]">
-                Two devices, one strip. Invite a friend with a code or link and
-                take turns filling the card.
+              <span className="mt-0.5 block text-[13px] leading-snug text-[#57534C]">
+                Link two devices with a room code
               </span>
             </span>
-            <span className="mt-auto text-xs font-medium text-[#F4F1EA] underline decoration-[#F4F1EA]/0 decoration-[1px] underline-offset-[0.22em] transition-colors duration-150 group-hover:decoration-[#F4F1EA]/55">
-              Create or join a room
-            </span>
+            <ArrowRight
+              className="h-4 w-4 flex-shrink-0 text-[#57534C] transition-[transform,color] duration-150 group-hover:translate-x-0.5 group-hover:text-[#181715]"
+              strokeWidth={1.75}
+            />
           </button>
         </div>
       </div>

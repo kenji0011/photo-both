@@ -5,6 +5,7 @@ import {
   Printer,
   RefreshCw,
   SmilePlus,
+  Sun,
   SwitchCamera,
   Upload,
   Users,
@@ -14,6 +15,7 @@ import { FACE_FILTERS } from '../../lib/faceFilterMeta';
 import { FILM_FILTERS } from '../../lib/filters';
 import { PAPER_FINISHES } from '../../lib/finishes';
 import { LAYOUTS } from '../../lib/layouts';
+import { STUDIO_LIGHT_MODES, type StudioLightMode } from '../../lib/studioLight';
 import type {
   CameraStatus,
   DuoConnectionStatus,
@@ -29,13 +31,16 @@ import { HoverTip } from '../HoverTip';
 import { StudioHintPill } from '../StudioHintPill';
 import type { StudioHintDefinition } from '../../lib/hints';
 import { FaceArTray } from './FaceArTray';
+import { StudioLightTray } from './StudioLightTray';
 
 interface ViewfinderStageProps {
   layoutId: LayoutId;
   finishId: PaperFinishId;
   filterId: FilterId;
+  lightMode: StudioLightMode;
   faceFilterId: FaceFilterId;
   faceTrayOpen: boolean;
+  lightTrayOpen: boolean;
   cameraStatus: CameraStatus;
   errorMessage: string | null;
   isMirrored: boolean;
@@ -78,6 +83,8 @@ interface ViewfinderStageProps {
   onProceedToPrint: () => void;
   onToggleFaceTray: () => void;
   onSelectFaceFilter: (id: FaceFilterId) => void;
+  onToggleLightTray: () => void;
+  onSelectLightMode: (mode: StudioLightMode) => void;
   onToggleMirror: () => void;
   onToggleFacing: () => void;
   onDuoPlacementChange?: (placement: DuoPlacementId) => void;
@@ -89,8 +96,10 @@ export const ViewfinderStage = memo(function ViewfinderStage({
   layoutId,
   finishId,
   filterId,
+  lightMode,
   faceFilterId,
   faceTrayOpen,
+  lightTrayOpen,
   cameraStatus,
   errorMessage,
   isMirrored,
@@ -129,6 +138,8 @@ export const ViewfinderStage = memo(function ViewfinderStage({
   onProceedToPrint,
   onToggleFaceTray,
   onSelectFaceFilter,
+  onToggleLightTray,
+  onSelectLightMode,
   onToggleMirror,
   onToggleFacing,
   onDuoPlacementChange,
@@ -138,24 +149,42 @@ export const ViewfinderStage = memo(function ViewfinderStage({
   const layout = LAYOUTS[layoutId];
   const finish = PAPER_FINISHES[finishId];
   const filterPreset = FILM_FILTERS[filterId];
+  const lightTokens = STUDIO_LIGHT_MODES[lightMode];
+  const isDark = lightTokens.isDark;
   const [remoteVideoReady, setRemoteVideoReady] = useState(false);
 
   return (
     <div
-      className="flex min-h-[210px] flex-1 flex-col bg-[#161513]"
+      className="relative flex min-h-[210px] flex-1 flex-col transition-[background-color,color] duration-350 ease-[cubic-bezier(0.22,1,0.36,1)]"
+      style={{ backgroundColor: lightTokens.stageBg }}
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => {
         e.preventDefault();
         onFilesDropped(e.dataTransfer.files);
       }}
     >
+      {/* Subtle architectural contact-sheet grid (paused in high-output fill modes for peak screen luminance) */}
+      {lightTokens.showGrid && (
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-0 ${
+            isDark ? 'contact-sheet-grid-dark' : 'contact-sheet-grid'
+          }`}
+          style={{
+            maskImage:
+              'radial-gradient(ellipse 84% 78% at 50% 48%, black 18%, transparent 88%)',
+            WebkitMaskImage:
+              'radial-gradient(ellipse 84% 78% at 50% 48%, black 18%, transparent 88%)',
+          }}
+        />
+      )}
       {/* Dedicated First-Timer Tip Slot Above the Camera Lens */}
       {activeCaptureHint && (
         <div className="flex flex-shrink-0 justify-center px-3 pt-2.5 sm:px-4 sm:pt-3 lg:px-6">
           <StudioHintPill
             hint={activeCaptureHint}
             isTouchDevice={isTouchDevice}
-            tone="darkroom"
+            tone={isDark ? 'darkroom' : 'paper'}
             variant="card"
             showHideAll={hasSeenAnyHint}
             muted={muted}
@@ -171,7 +200,11 @@ export const ViewfinderStage = memo(function ViewfinderStage({
         className="relative flex min-h-[168px] flex-1 items-center justify-center p-2.5 pb-1.5 sm:p-4 sm:pb-2 lg:p-6 lg:pb-3"
       >
         <div
-          className="relative overflow-hidden border border-[#F4F1EA]/15 bg-[#0E0D0C] transition-[width,height] duration-300 ease-out"
+          className={`relative overflow-hidden transition-[width,height,border-color,box-shadow] duration-300 ease-out ${
+            isDark
+              ? 'border border-[#F4F1EA]/15 bg-[#0E0D0C]'
+              : 'rounded-[3px] border border-[#181715]/14 bg-[#161513] shadow-[0_14px_34px_-18px_rgba(24,23,21,0.22)]'
+          }`}
           style={{
             width: `${fittedViewfinder.width}px`,
             height: `${fittedViewfinder.height}px`,
@@ -344,15 +377,44 @@ export const ViewfinderStage = memo(function ViewfinderStage({
           )}
 
           {effectiveCountdown !== null && (
-            <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center bg-[#161513]/25">
-              <span
-                key={`${effectiveSlotIdx}-${effectiveCountdown}`}
-                className="animate-countdown-punch font-editorial text-[108px] leading-none text-[#FAF9F6] drop-shadow-[0_4px_16px_rgba(22,21,19,0.7)] sm:text-[148px] tabular-nums"
-              >
-                {effectiveCountdown}
-              </span>
+            <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center bg-[#161513]/30">
+              <div className="relative flex h-36 w-36 items-center justify-center sm:h-48 sm:w-48">
+                {/* Whisper-thin 1px optical aperture countdown ring sweeping 360° per second */}
+                <svg
+                  viewBox="0 0 100 100"
+                  aria-hidden="true"
+                  className="absolute inset-0 h-full w-full -rotate-90"
+                >
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r="44"
+                    fill="none"
+                    stroke="rgba(244, 241, 234, 0.2)"
+                    strokeWidth="1"
+                  />
+                  <circle
+                    key={`ring-${effectiveSlotIdx}-${effectiveCountdown}`}
+                    cx="50"
+                    cy="50"
+                    r="44"
+                    fill="none"
+                    stroke="#FAF9F6"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeDasharray="276.46"
+                    className="animate-aperture-sweep"
+                  />
+                </svg>
+                <span
+                  key={`${effectiveSlotIdx}-${effectiveCountdown}`}
+                  className="animate-countdown-punch font-editorial text-[88px] leading-none text-[#FAF9F6] drop-shadow-[0_4px_16px_rgba(22,21,19,0.72)] sm:text-[124px] tabular-nums"
+                >
+                  {effectiveCountdown}
+                </span>
+              </div>
               {activePoseCue && (
-                <span className="mt-2 rounded-full bg-[#161513]/75 px-3.5 py-1 text-xs font-medium tracking-wide text-[#F4F1EA]">
+                <span className="mt-3 rounded-full border border-[#F4F1EA]/15 bg-[#161513]/82 px-3.5 py-1 text-xs font-medium tracking-wide text-[#F4F1EA] backdrop-blur-xs">
                   {activePoseCue}
                 </span>
               )}
@@ -432,14 +494,23 @@ export const ViewfinderStage = memo(function ViewfinderStage({
         </div>
       </div>
 
-      {/* Darkroom Camera Controls Below Preview */}
+      {/* Camera & Screen Fill Light Controls Below Preview */}
       {cameraStatus === 'ready' && (
-        <div className="flex flex-shrink-0 flex-col gap-2 px-3 pt-1 pb-2.5 sm:px-5 sm:pb-3">
+        <div className="relative z-10 flex flex-shrink-0 flex-col gap-2 px-3 pt-1 pb-2.5 sm:px-5 sm:pb-3">
           {faceTrayOpen && !isCapturing && (
             <FaceArTray
               faceFilterId={faceFilterId}
+              isDark={isDark}
               muted={muted}
               onSelectFilter={onSelectFaceFilter}
+            />
+          )}
+
+          {lightTrayOpen && !isCapturing && (
+            <StudioLightTray
+              lightMode={lightMode}
+              isDark={isDark}
+              onSelectLightMode={onSelectLightMode}
             />
           )}
 
@@ -452,6 +523,7 @@ export const ViewfinderStage = memo(function ViewfinderStage({
                   swap={duoSwapSides}
                   editable={isDuoHost}
                   disabled={isCapturing}
+                  isDark={isDark}
                   muted={muted}
                   onChange={onDuoPlacementChange}
                   onToggleSwap={onToggleSwapSides}
@@ -462,7 +534,11 @@ export const ViewfinderStage = memo(function ViewfinderStage({
                 <button
                   type="button"
                   onClick={onOpenDuoModal}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#D9381E]/50 bg-[#D9381E]/18 px-3 text-[11px] font-medium text-[#FAF9F6] cursor-pointer"
+                  className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-[11px] font-medium cursor-pointer ${
+                    isDark
+                      ? 'border-[#D9381E]/50 bg-[#D9381E]/18 text-[#FAF9F6]'
+                      : 'border-[#D9381E]/40 bg-[#D9381E]/10 text-[#B52D18]'
+                  }`}
                 >
                   <Users className="h-3.5 w-3.5" />
                   <span>Friend disconnected</span>
@@ -471,6 +547,39 @@ export const ViewfinderStage = memo(function ViewfinderStage({
             </div>
 
             <div className="flex items-center justify-end gap-1.5">
+              <HoverTip
+                text={
+                  lightMode === 'studio'
+                    ? 'Switch screen fill light — Studio, Softbox white, Warm glow, or Darkroom'
+                    : `Screen fill light: ${lightTokens.label} — tap to change screen lighting`
+                }
+              >
+                <button
+                  type="button"
+                  onClick={onToggleLightTray}
+                  disabled={isCapturing}
+                  aria-label={`Change screen lighting (${lightTokens.label})`}
+                  aria-expanded={lightTrayOpen}
+                  className={`tactile-btn relative inline-flex h-9 items-center justify-center gap-1.5 rounded-full border px-3 text-xs font-medium cursor-pointer disabled:opacity-40 ${
+                    lightMode !== 'studio' || lightTrayOpen
+                      ? isDark
+                        ? 'border-[#F4F1EA] bg-[#F4F1EA] text-[#181715]'
+                        : 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
+                      : isDark
+                        ? 'border-[#F4F1EA]/18 bg-[#201E1B] text-[#F4F1EA] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] hover:border-[#F4F1EA]/55'
+                        : 'border-[#181715]/14 bg-[#FAF9F6] text-[#181715] hover:border-[#181715]/45'
+                  }`}
+                >
+                  <Sun
+                    className="h-3.5 w-3.5 flex-shrink-0"
+                    strokeWidth={1.75}
+                  />
+                  <span>
+                    {lightMode === 'studio' ? 'Lighting' : lightTokens.label}
+                  </span>
+                </button>
+              </HoverTip>
+
               <HoverTip
                 text={
                   faceFilterId === 'none'
@@ -484,12 +593,18 @@ export const ViewfinderStage = memo(function ViewfinderStage({
                   disabled={isCapturing}
                   aria-label="Toggle live face filters"
                   aria-expanded={faceTrayOpen}
-                  className={`relative inline-flex h-9 items-center justify-center gap-1.5 rounded-full border shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition-[transform,colors] duration-150 active:scale-[0.97] cursor-pointer disabled:opacity-40 ${
+                  className={`relative inline-flex h-9 items-center justify-center gap-1.5 rounded-full border transition-[transform,colors] duration-150 active:scale-[0.97] cursor-pointer disabled:opacity-40 ${
                     faceFilterId !== 'none'
-                      ? 'border-[#F4F1EA] bg-[#F4F1EA] px-3 text-[#181715]'
+                      ? isDark
+                        ? 'border-[#F4F1EA] bg-[#F4F1EA] px-3 text-[#181715]'
+                        : 'border-[#181715] bg-[#181715] px-3 text-[#F4F1EA]'
                       : faceTrayOpen
-                        ? 'w-9 border-[#F4F1EA]/75 bg-[#262420] text-[#F4F1EA]'
-                        : 'w-9 border-[#F4F1EA]/18 bg-[#201E1B] text-[#F4F1EA] hover:border-[#F4F1EA]/55'
+                        ? isDark
+                          ? 'w-9 border-[#F4F1EA]/75 bg-[#262420] text-[#F4F1EA]'
+                          : 'w-9 border-[#181715] bg-[#181715] text-[#F4F1EA]'
+                        : isDark
+                          ? 'w-9 border-[#F4F1EA]/18 bg-[#201E1B] text-[#F4F1EA] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] hover:border-[#F4F1EA]/55'
+                          : 'w-9 border-[#181715]/14 bg-[#FAF9F6] text-[#181715] hover:border-[#181715]/45'
                   }`}
                 >
                   <SmilePlus
@@ -497,7 +612,7 @@ export const ViewfinderStage = memo(function ViewfinderStage({
                     strokeWidth={1.75}
                   />
                   {faceFilterId !== 'none' && (
-                    <span className="text-[11px] font-medium leading-none">
+                    <span className="trim-cap text-[11px] font-medium leading-none">
                       {FACE_FILTERS[faceFilterId].label}
                     </span>
                   )}
@@ -516,10 +631,14 @@ export const ViewfinderStage = memo(function ViewfinderStage({
                   onClick={onToggleMirror}
                   disabled={isCapturing}
                   aria-label={`Mirror camera (${isMirrored ? 'on' : 'off'})`}
-                  className={`inline-flex h-9 w-9 items-center justify-center rounded-full border shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition-[transform,colors] duration-150 active:scale-[0.97] cursor-pointer disabled:opacity-40 ${
+                  className={`inline-flex h-9 w-9 items-center justify-center rounded-full border transition-[transform,colors] duration-150 active:scale-[0.97] cursor-pointer disabled:opacity-40 ${
                     isMirrored
-                      ? 'border-[#F4F1EA]/60 bg-[#262420] text-[#F4F1EA]'
-                      : 'border-[#F4F1EA]/18 bg-[#201E1B] text-[#F4F1EA]/55 hover:text-[#F4F1EA]'
+                      ? isDark
+                        ? 'border-[#F4F1EA]/60 bg-[#262420] text-[#F4F1EA] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
+                        : 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
+                      : isDark
+                        ? 'border-[#F4F1EA]/18 bg-[#201E1B] text-[#F4F1EA]/55 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] hover:text-[#F4F1EA]'
+                        : 'border-[#181715]/14 bg-[#FAF9F6] text-[#57534C] hover:border-[#181715]/45 hover:text-[#181715]'
                   }`}
                 >
                   <FlipHorizontal2 className="h-4 w-4" strokeWidth={1.75} />
@@ -532,7 +651,11 @@ export const ViewfinderStage = memo(function ViewfinderStage({
                   onClick={onToggleFacing}
                   disabled={isCapturing}
                   aria-label="Flip front and rear camera"
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#F4F1EA]/18 bg-[#201E1B] text-[#F4F1EA] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition-[transform,colors] duration-150 hover:border-[#F4F1EA]/55 active:scale-[0.97] cursor-pointer disabled:opacity-40"
+                  className={`inline-flex h-9 w-9 items-center justify-center rounded-full border transition-[transform,colors] duration-150 active:scale-[0.97] cursor-pointer disabled:opacity-40 ${
+                    isDark
+                      ? 'border-[#F4F1EA]/18 bg-[#201E1B] text-[#F4F1EA] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] hover:border-[#F4F1EA]/55'
+                      : 'border-[#181715]/14 bg-[#FAF9F6] text-[#181715] hover:border-[#181715]/45'
+                  }`}
                 >
                   <SwitchCamera className="h-4 w-4" strokeWidth={1.75} />
                 </button>
@@ -545,7 +668,11 @@ export const ViewfinderStage = memo(function ViewfinderStage({
                     onClick={onTriggerUpload}
                     disabled={isCapturing || isUploading}
                     aria-label="Upload photos from device"
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#F4F1EA]/18 bg-[#201E1B] text-[#F4F1EA] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition-[transform,colors] duration-150 hover:border-[#F4F1EA]/55 active:scale-[0.97] cursor-pointer disabled:opacity-40"
+                    className={`inline-flex h-9 w-9 items-center justify-center rounded-full border transition-[transform,colors] duration-150 active:scale-[0.97] cursor-pointer disabled:opacity-40 ${
+                      isDark
+                        ? 'border-[#F4F1EA]/18 bg-[#201E1B] text-[#F4F1EA] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] hover:border-[#F4F1EA]/55'
+                        : 'border-[#181715]/14 bg-[#FAF9F6] text-[#181715] hover:border-[#181715]/45'
+                    }`}
                   >
                     <Upload className="h-4 w-4" strokeWidth={1.75} />
                   </button>

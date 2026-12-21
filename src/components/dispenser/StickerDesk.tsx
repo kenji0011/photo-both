@@ -5,7 +5,6 @@ import {
   STICKER_CATEGORIES,
   getStickersByCategory,
 } from '../../lib/stickers';
-import { playToggleClick } from '../../lib/sound';
 import type {
   PlacedSticker,
   StickerCategoryId,
@@ -39,7 +38,6 @@ export const StickerDesk = memo(function StickerDesk({
   stickerCount,
   selectedSticker,
   liftedStickerId,
-  muted,
   onLibraryPointerDown,
   onClearAll,
   onUpdateSticker,
@@ -56,47 +54,43 @@ export const StickerDesk = memo(function StickerDesk({
     <div className="space-y-2.5">
       {variant === 'desktop' ? (
         <div>
-          <div className="flex items-baseline justify-between gap-2">
-            <h2 className="text-[13px] font-medium text-[#181715]">Stickers</h2>
+          <div className="flex h-6 items-center justify-between gap-2">
+            <h2 className="text-[13px] leading-none font-medium text-[#181715]">
+              Stickers
+            </h2>
             {stickerCount > 0 ? (
               <button
                 type="button"
-                onClick={() => {
-                  playToggleClick(muted);
-                  onClearAll();
-                }}
-                className="inline-flex flex-shrink-0 items-center gap-1 rounded-full border border-[#181715]/14 bg-[#EAE5DA] px-2.5 py-0.5 text-[11px] font-medium text-[#57534C] transition-[transform,colors] duration-150 hover:border-[#D9381E]/50 hover:text-[#D9381E] active:scale-[0.97] cursor-pointer"
+                onClick={onClearAll}
+                className="tactile-btn inline-flex h-6 flex-shrink-0 items-center justify-center gap-1 rounded-full border border-[#181715]/14 bg-[#EAE5DA] px-2.5 text-[11px] font-medium text-[#57534C] hover:border-[#D9381E]/50 hover:text-[#D9381E] cursor-pointer"
               >
                 <Trash2 className="h-3 w-3" strokeWidth={1.75} />
                 <span className="tabular-nums">Clear ({stickerCount})</span>
               </button>
             ) : (
-              <span className="font-mono text-[10px] text-[#57534C]/75 tabular-nums">
+              <span className="font-mono text-[10px] leading-none text-[#57534C]/75 tabular-nums">
                 {visibleStickerIds.length}
               </span>
             )}
           </div>
-          <p className="mt-0.5 truncate text-xs text-[#57534C]">
+          <p className="mt-1 truncate text-xs text-[#57534C]">
             {selectedSticker
               ? 'Drag the corner handle to resize & rotate'
               : 'Hold & drag onto your photocard, or click to place'}
           </p>
         </div>
       ) : (
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex h-6 items-center justify-between gap-2">
           <span className="truncate text-xs text-[#57534C]">
             {selectedSticker
               ? 'Pinch & twist with 2 fingers to resize or rotate'
-              : 'Tap to place · Hold & drag onto your card'}
+              : 'Tap to place or hold and drag onto your card'}
           </span>
           {stickerCount > 0 && (
             <button
               type="button"
-              onClick={() => {
-                playToggleClick(muted);
-                onClearAll();
-              }}
-              className="inline-flex flex-shrink-0 items-center gap-1 rounded-full border border-[#181715]/14 bg-[#EAE5DA] px-2.5 py-0.5 text-[11px] font-medium text-[#57534C] transition-[transform,colors] duration-150 hover:border-[#D9381E]/50 hover:text-[#D9381E] active:scale-[0.97] cursor-pointer"
+              onClick={onClearAll}
+              className="tactile-btn inline-flex h-6 flex-shrink-0 items-center justify-center gap-1 rounded-full border border-[#181715]/14 bg-[#EAE5DA] px-2.5 text-[11px] font-medium text-[#57534C] hover:border-[#D9381E]/50 hover:text-[#D9381E] cursor-pointer"
             >
               <Trash2 className="h-3 w-3" strokeWidth={1.75} />
               <span className="tabular-nums">Clear ({stickerCount})</span>
@@ -121,10 +115,7 @@ export const StickerDesk = memo(function StickerDesk({
                   type="button"
                   role="tab"
                   aria-selected={active}
-                  onClick={() => {
-                    playToggleClick(muted);
-                    onSelectCategory(cat.id);
-                  }}
+                  onClick={() => onSelectCategory(cat.id)}
                   className={`min-h-[30px] truncate rounded-[10px] px-2 text-[11.5px] font-medium transition-[transform,background-color,color] duration-150 active:scale-[0.97] cursor-pointer ${
                     active
                       ? 'bg-[#181715] text-[#F4F1EA]'
@@ -157,7 +148,6 @@ export const StickerDesk = memo(function StickerDesk({
                   role="tab"
                   aria-selected={active}
                   onClick={(e) => {
-                    playToggleClick(muted);
                     onSelectCategory(cat.id);
                     e.currentTarget.scrollIntoView({
                       behavior: 'smooth',
@@ -186,7 +176,7 @@ export const StickerDesk = memo(function StickerDesk({
                 ? selectedSticker
                   ? 'max-h-[88px]'
                   : 'max-h-[120px]'
-                : 'max-h-[152px]'
+                : 'max-h-[268px]'
             }`}
             style={{
               ...(variant === 'mobile' ? { touchAction: 'pan-y' } : undefined),
@@ -257,12 +247,11 @@ export const StickerDesk = memo(function StickerDesk({
             <HoverTip text="Shrink sticker">
               <button
                 type="button"
-                onClick={() => {
-                  playToggleClick(muted);
+                onClick={() =>
                   onUpdateSticker(selectedSticker.id, {
                     scale: clamp(selectedSticker.scale - 0.2, 0.45, 2.4),
-                  });
-                }}
+                  })
+                }
                 aria-label="Shrink sticker"
                 className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[#D6D0C4] bg-[#F4F1EA] text-[#181715] hover:border-[#181715] cursor-pointer"
               >
@@ -272,12 +261,11 @@ export const StickerDesk = memo(function StickerDesk({
             <HoverTip text="Enlarge sticker">
               <button
                 type="button"
-                onClick={() => {
-                  playToggleClick(muted);
+                onClick={() =>
                   onUpdateSticker(selectedSticker.id, {
                     scale: clamp(selectedSticker.scale + 0.2, 0.45, 2.4),
-                  });
-                }}
+                  })
+                }
                 aria-label="Enlarge sticker"
                 className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[#D6D0C4] bg-[#F4F1EA] text-[#181715] hover:border-[#181715] cursor-pointer"
               >
@@ -287,12 +275,11 @@ export const StickerDesk = memo(function StickerDesk({
             <HoverTip text="Rotate left">
               <button
                 type="button"
-                onClick={() => {
-                  playToggleClick(muted);
+                onClick={() =>
                   onUpdateSticker(selectedSticker.id, {
                     rotation: selectedSticker.rotation - 15,
-                  });
-                }}
+                  })
+                }
                 aria-label="Rotate sticker left"
                 className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[#D6D0C4] bg-[#F4F1EA] text-[#181715] hover:border-[#181715] cursor-pointer"
               >
@@ -302,12 +289,11 @@ export const StickerDesk = memo(function StickerDesk({
             <HoverTip text="Rotate right">
               <button
                 type="button"
-                onClick={() => {
-                  playToggleClick(muted);
+                onClick={() =>
                   onUpdateSticker(selectedSticker.id, {
                     rotation: selectedSticker.rotation + 15,
-                  });
-                }}
+                  })
+                }
                 aria-label="Rotate sticker right"
                 className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[#D6D0C4] bg-[#F4F1EA] text-[#181715] hover:border-[#181715] cursor-pointer"
               >

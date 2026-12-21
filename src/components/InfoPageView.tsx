@@ -1,7 +1,11 @@
 import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
   Camera,
   Check,
   CheckCircle2,
+  ChevronDown,
   Copy,
   Loader2,
   Mail,
@@ -19,6 +23,7 @@ import {
   HOW_TO_STEPS,
   INFO_PAGES,
   INFO_PAGE_ORDER,
+  LEGAL_EFFECTIVE_DATE,
   OUR_STORY_CHAPTERS,
   PRIVACY_SECTIONS,
   STUDIO_CONTACT_EMAIL,
@@ -26,8 +31,9 @@ import {
   TERMS_SECTIONS,
   TROUBLESHOOTING_ITEMS,
 } from '../lib/infoPages';
-import { playToggleClick } from '../lib/sound';
+import { smoothScrollToElement } from '../lib/smoothScroll';
 import type { InfoPageId } from '../types/booth';
+import type { BoothLaunchPreset } from './KioskEntrance';
 import { PolaroidIcon } from './PolaroidIcon';
 import { SiteFooter } from './SiteFooter';
 import { SlidingPill } from './SlidingIndicator';
@@ -36,13 +42,22 @@ interface InfoPageViewProps {
   pageId: InfoPageId;
   onSelectPage: (page: InfoPageId) => void;
   onGoHome: () => void;
-  onEnterBooth: () => void;
+  onEnterBooth: (preset?: BoothLaunchPreset) => void;
   onReplayHints?: () => void;
 }
 
+const RECIPE_SAMPLES = [
+  '/sample/pose-1.jpg',
+  '/sample/pose-2.jpg',
+  '/sample/pose-3.jpg',
+  '/sample/pose-4.jpg',
+];
+
 /**
- * Dedicated editorial reader view for KOMA Booth's six footer destinations:
- * Tips, How to Guide, Our Story, Contact Us, Privacy Policy, and Terms of Service.
+ * Modern editorial reader for KOMA Booth's six studio pages:
+ * Tips, Guide, Our Story, Contact, Privacy, and Terms — crafted with KOMA's
+ * archival paper & darkroom surfaces, live film previews, sticky navigation,
+ * interactive accordions, and zero mundane UI click sounds.
  */
 export function InfoPageView({
   pageId,
@@ -56,8 +71,12 @@ export function InfoPageView({
   const tabPillRect = useSlidingIndicator(tabsTrackRef, pageId);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const headerVisible = useSmartHeader(mobileMenuOpen);
+  const [scrolled, setScrolled] = useState(false);
 
-  // Contact Us state (direct in-browser email submission via FormSubmit AJAX + mailto fallback)
+  // Interactive FAQ accordion on Guide page
+  const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
+
+  // Contact Us state (direct FormSubmit AJAX + mailto fallback)
   const [contactTopic, setContactTopic] = useState<string>(
     CONTACT_REASONS[0].id,
   );
@@ -72,9 +91,18 @@ export function InfoPageView({
   const [emailCopied, setEmailCopied] = useState(false);
   const [hintsResetNotice, setHintsResetNotice] = useState(false);
 
-  // Scroll cleanly to top and close mobile drawer whenever switching pages
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onScroll = () => setScrolled(window.scrollY > 16);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  // Reset scroll cleanly when switching pages
   useEffect(() => {
     setMobileMenuOpen(false);
+    setOpenFaqIdx(0);
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, [pageId]);
 
@@ -94,19 +122,26 @@ export function InfoPageView({
     };
   }, [mobileMenuOpen]);
 
+  const currentIdx = INFO_PAGE_ORDER.indexOf(pageId);
+  const prevPage =
+    currentIdx > 0 ? INFO_PAGES[INFO_PAGE_ORDER[currentIdx - 1]] : null;
+  const nextPage =
+    currentIdx >= 0 && currentIdx < INFO_PAGE_ORDER.length - 1
+      ? INFO_PAGES[INFO_PAGE_ORDER[currentIdx + 1]]
+      : null;
+
   const handleCopyEmail = async () => {
-    playToggleClick(false);
     try {
       await navigator.clipboard.writeText(STUDIO_CONTACT_EMAIL);
       setEmailCopied(true);
       window.setTimeout(() => setEmailCopied(false), 2000);
     } catch {
-      // Fallback safely if clipboard API unavailable
+      // Ignore clipboard unavailability
     }
   };
 
   const buildContactMailto = () => {
-    const subject = `[KOMA Booth · ${contactTopic}]`;
+    const subject = `[KOMA Booth — ${contactTopic}]`;
     const bodyLines = [
       senderName.trim() ? `From: ${senderName.trim()}` : null,
       senderEmail.trim() ? `Reply-To: ${senderEmail.trim()}` : null,
@@ -132,7 +167,6 @@ export function InfoPageView({
       return;
     }
 
-    playToggleClick(false);
     setSubmitStatus('sending');
     setSubmitError(null);
 
@@ -143,7 +177,7 @@ export function InfoPageView({
         topic: contactTopic,
         name: trimmedName || 'Anonymous Visitor',
         message: trimmedMessage,
-        _subject: `[KOMA Booth · ${contactTopic}] Message${subjectSuffix}`,
+        _subject: `[KOMA Booth — ${contactTopic}] Message${subjectSuffix}`,
         _template: 'table',
         _captcha: 'false',
         _honey: honeypot,
@@ -188,136 +222,161 @@ export function InfoPageView({
     }
   };
 
+  const jumpToId = (elementId: string) => {
+    const el = document.getElementById(elementId);
+    if (el) {
+      smoothScrollToElement(el);
+    }
+  };
+
   return (
     <div className="relative flex min-h-[100dvh] w-full flex-col bg-[#F4F1EA] text-[#181715]">
-      {/* Floating Pill Sticky Studio Header (Auto-hides on scroll down, reveals on scroll up) */}
+      {/* Subtle architectural contact-sheet backdrop wash along page crown */}
+      <div
+        aria-hidden="true"
+        className="contact-sheet-grid pointer-events-none absolute inset-x-0 top-0 h-[440px] opacity-85"
+        style={{
+          maskImage:
+            'linear-gradient(to bottom, black 0%, rgba(0,0,0,0.5) 55%, transparent 100%)',
+          WebkitMaskImage:
+            'linear-gradient(to bottom, black 0%, rgba(0,0,0,0.5) 55%, transparent 100%)',
+        }}
+      />
+
+      {/* Seamless Feathered Transparent Sticky Header */}
       <header
-        className={`pointer-events-none sticky top-0 z-30 px-3 pt-3 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] sm:px-6 sm:pt-4 ${
-          headerVisible ? 'translate-y-0' : '-translate-y-[calc(100%+16px)]'
-        }`}
+        className={`sticky top-0 z-40 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] focus-within:translate-y-0 ${
+          headerVisible
+            ? 'translate-y-0 pointer-events-auto'
+            : '-translate-y-full pointer-events-none'
+        } ${mobileMenuOpen ? 'bg-[#F4F1EA]/95 backdrop-blur-md' : 'bg-transparent'}`}
       >
-        <div className="pointer-events-auto relative mx-auto w-full max-w-5xl">
-          <div className="grid h-13 w-full grid-cols-[1fr_auto] items-center gap-3 rounded-full border border-[#181715]/12 bg-[#F4F1EA]/92 px-4 shadow-[0_1px_2px_rgba(24,23,21,0.08),0_12px_28px_-12px_rgba(24,23,21,0.22)] backdrop-blur-md sm:h-14 sm:px-5 lg:grid-cols-[1fr_auto_1fr]">
-            {/* Left: Brand Home Link */}
-            <div className="flex items-center justify-self-start pl-1">
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  playToggleClick(false);
-                  onGoHome();
-                }}
-                className="whitespace-nowrap font-editorial text-xl leading-none text-[#181715] transition-opacity hover:opacity-70 cursor-pointer sm:text-2xl"
-              >
-                KOMA <span className="italic">Booth</span>
-              </button>
-            </div>
-
-            {/* Center (Desktop lg+): Sliding Pill Category Switcher */}
-            <nav
-              aria-label="Studio pages"
-              className="hidden justify-self-center lg:inline-flex"
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-x-0 top-0 h-[88px] backdrop-blur-md transition-opacity duration-350 ease-out ${
+            scrolled && !mobileMenuOpen ? 'opacity-100' : 'opacity-0'
+          }`}
+          style={{
+            maskImage:
+              'linear-gradient(to bottom, black 0%, black 44%, rgba(0,0,0,0.45) 72%, transparent 100%)',
+            WebkitMaskImage:
+              'linear-gradient(to bottom, black 0%, black 44%, rgba(0,0,0,0.45) 72%, transparent 100%)',
+            background:
+              'linear-gradient(to bottom, rgba(244,241,234,0.68) 0%, rgba(244,241,234,0.3) 55%, rgba(244,241,234,0) 100%)',
+          }}
+        />
+        <div className="relative mx-auto grid h-[60px] w-full max-w-6xl grid-cols-[1fr_auto] items-center gap-3 px-5 sm:px-8 lg:grid-cols-[1fr_auto_1fr]">
+          {/* Left: Brand Home Link */}
+          <div className="flex items-center justify-self-start">
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                onGoHome();
+              }}
+              className="whitespace-nowrap font-editorial text-[22px] leading-none text-[#181715] transition-opacity hover:opacity-70 cursor-pointer sm:text-2xl"
             >
-              <div
-                ref={tabsTrackRef}
-                className="relative inline-flex flex-shrink-0 items-center rounded-full border border-[#181715]/10 bg-[#EAE5DA] p-0.5"
-              >
-                <SlidingPill rect={tabPillRect} className="bg-[#181715]" />
-                {INFO_PAGE_ORDER.map((id) => {
-                  const item = INFO_PAGES[id];
-                  const active = id === pageId;
-                  return (
-                    <a
-                      key={id}
-                      href={item.hash}
-                      data-pill-key={id}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        playToggleClick(false);
-                        onSelectPage(id);
-                      }}
-                      aria-current={active ? 'page' : undefined}
-                      className={`relative z-10 inline-flex min-h-[30px] flex-shrink-0 items-center whitespace-nowrap rounded-full px-3 text-xs font-medium transition-colors duration-200 cursor-pointer ${
-                        active
-                          ? 'text-[#F4F1EA]'
-                          : 'text-[#57534C] hover:text-[#181715]'
-                      }`}
-                    >
-                      {item.shortLabel}
-                    </a>
-                  );
-                })}
-              </div>
-            </nav>
-
-            {/* Right: Open Booth + Mobile Hamburger Trigger */}
-            <div className="flex items-center gap-1.5 justify-self-end sm:gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  playToggleClick(false);
-                  onEnterBooth();
-                }}
-                className="tactile-btn inline-flex min-h-[34px] items-center gap-1.5 whitespace-nowrap rounded-full border border-[#181715] bg-[#181715] px-3.5 text-xs font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer sm:min-h-[36px] sm:px-4"
-              >
-                <Camera className="h-3.5 w-3.5" strokeWidth={1.75} />
-                <span>Open booth</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  playToggleClick(false);
-                  setMobileMenuOpen((open) => !open);
-                }}
-                aria-label={mobileMenuOpen ? 'Close pages menu' : 'Open pages menu'}
-                aria-expanded={mobileMenuOpen}
-                aria-controls="mobile-info-nav"
-                className={`inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border transition-[transform,colors] duration-150 active:scale-[0.97] cursor-pointer lg:hidden ${
-                  mobileMenuOpen
-                    ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
-                    : 'border-[#181715]/12 bg-[#EAE5DA] text-[#181715]'
-                }`}
-              >
-                <span
-                  aria-hidden="true"
-                  className="relative flex h-3.5 w-4 flex-col items-center justify-center"
-                >
-                  <span
-                    className={`absolute h-[1.5px] w-4 rounded-full bg-current transition-transform duration-250 ease-out ${
-                      mobileMenuOpen ? 'rotate-45' : '-translate-y-[4.5px]'
-                    }`}
-                  />
-                  <span
-                    className={`absolute h-[1.5px] w-4 rounded-full bg-current transition-opacity duration-200 ${
-                      mobileMenuOpen ? 'opacity-0' : 'opacity-100'
-                    }`}
-                  />
-                  <span
-                    className={`absolute h-[1.5px] w-4 rounded-full bg-current transition-transform duration-250 ease-out ${
-                      mobileMenuOpen ? '-rotate-45' : 'translate-y-[4.5px]'
-                    }`}
-                  />
-                </span>
-              </button>
-            </div>
+              KOMA <span className="italic">Booth</span>
+            </button>
           </div>
 
-          {/* Mobile & Tablet Smooth Animated Floating Dropdown Card (< lg) */}
-          <div
-            id="mobile-info-nav"
-            className={`drawer-collapse absolute inset-x-0 top-full z-30 mt-2 overflow-hidden rounded-[22px] border bg-[#F4F1EA]/96 shadow-[0_16px_36px_-14px_rgba(24,23,21,0.25)] backdrop-blur-md lg:hidden ${
-              mobileMenuOpen
-                ? 'is-open border-[#181715]/12'
-                : 'pointer-events-none border-transparent shadow-none'
-            }`}
+          {/* Center (Desktop lg+): Sliding Pill Category Switcher */}
+          <nav
+            aria-label="Studio pages"
+            className="hidden justify-self-center lg:inline-flex"
           >
-            <div className="drawer-collapse-inner">
-              <nav
-                aria-label="Mobile pages navigation"
-                className="divide-y divide-[#181715]/10 px-5 py-1.5"
+            <div
+              ref={tabsTrackRef}
+              className="relative inline-flex flex-shrink-0 items-center rounded-full border border-[#181715]/10 bg-[#EAE5DA]/85 p-1"
+            >
+              <SlidingPill rect={tabPillRect} className="bg-[#181715]" />
+              {INFO_PAGE_ORDER.map((id) => {
+                const item = INFO_PAGES[id];
+                const active = id === pageId;
+                return (
+                  <a
+                    key={id}
+                    href={item.hash}
+                    data-pill-key={id}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      onSelectPage(id);
+                    }}
+                    aria-current={active ? 'page' : undefined}
+                    className={`relative z-10 inline-flex h-[30px] flex-shrink-0 items-center justify-center whitespace-nowrap rounded-full px-3.5 text-xs leading-none font-medium transition-colors duration-200 cursor-pointer ${
+                      active
+                        ? 'text-[#F4F1EA]'
+                        : 'text-[#57534C] hover:text-[#181715]'
+                    }`}
+                  >
+                    <span className="trim-cap">{item.shortLabel}</span>
+                  </a>
+                );
+              })}
+            </div>
+          </nav>
+
+          {/* Right: Open Booth + Mobile Menu Trigger */}
+          <div className="flex items-center gap-2 justify-self-end">
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                onEnterBooth();
+              }}
+              className="tactile-btn inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-[#181715] bg-[#181715] px-4 text-xs font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer sm:h-9.5 sm:px-4.5"
+            >
+              <Camera className="h-3.5 w-3.5" strokeWidth={1.75} />
+              <span>Open booth</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((open) => !open)}
+              aria-label={
+                mobileMenuOpen ? 'Close pages menu' : 'Open pages menu'
+              }
+              aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-info-nav"
+              className={`relative inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border transition-[transform,colors] duration-150 after:absolute after:-inset-1.5 after:content-[''] active:scale-[0.97] cursor-pointer lg:hidden ${
+                mobileMenuOpen
+                  ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
+                  : 'border-[#181715]/16 bg-transparent text-[#181715]'
+              }`}
+            >
+              <span
+                aria-hidden="true"
+                className="relative flex h-3 w-4 flex-col items-center justify-center"
               >
+                <span
+                  className={`absolute h-[1.5px] w-4 rounded-full bg-current transition-transform duration-200 ease-out ${
+                    mobileMenuOpen ? 'rotate-45' : '-translate-y-[3px]'
+                  }`}
+                />
+                <span
+                  className={`absolute h-[1.5px] w-4 rounded-full bg-current transition-transform duration-200 ease-out ${
+                    mobileMenuOpen ? '-rotate-45' : 'translate-y-[3px]'
+                  }`}
+                />
+              </span>
+            </button>
+          </div>
+        </div>
+
+        {/* Full-Width Mobile & Tablet Dropdown (< lg) */}
+        <div
+          id="mobile-info-nav"
+          className={`drawer-collapse border-t bg-[#F4F1EA]/98 backdrop-blur-md lg:hidden ${
+            mobileMenuOpen
+              ? 'is-open border-[#181715]/10 shadow-[0_20px_40px_-16px_rgba(24,23,21,0.22)]'
+              : 'pointer-events-none border-transparent shadow-none'
+          }`}
+        >
+          <div className="drawer-collapse-inner">
+            <nav
+              aria-label="Mobile pages navigation"
+              className="mx-auto max-w-6xl divide-y divide-[#181715]/10 px-5 py-2 sm:px-8"
+            >
               {INFO_PAGE_ORDER.map((id, idx) => {
                 const item = INFO_PAGES[id];
                 const active = id === pageId;
@@ -327,18 +386,17 @@ export function InfoPageView({
                     href={item.hash}
                     onClick={(e) => {
                       e.preventDefault();
-                      playToggleClick(false);
                       setMobileMenuOpen(false);
                       onSelectPage(id);
                     }}
                     aria-current={active ? 'page' : undefined}
-                    className="flex items-center justify-between gap-3 py-3 transition-[transform,opacity] duration-250 ease-out active:opacity-70"
+                    className="flex items-center justify-between gap-3 py-3 transition-[transform,opacity] duration-200 ease-out active:opacity-70"
                     style={{
                       opacity: mobileMenuOpen ? 1 : 0,
                       transform: mobileMenuOpen
                         ? 'translate3d(0, 0, 0)'
                         : 'translate3d(0, -6px, 0)',
-                      transitionDelay: mobileMenuOpen ? `${idx * 30}ms` : '0ms',
+                      transitionDelay: mobileMenuOpen ? `${idx * 25}ms` : '0ms',
                     }}
                   >
                     <span
@@ -357,111 +415,169 @@ export function InfoPageView({
                   </a>
                 );
               })}
-              </nav>
-            </div>
+            </nav>
           </div>
         </div>
       </header>
 
-      {/* Subtle Tap-Outside Scrim When Mobile Menu Is Open */}
+      {/* Mobile Menu Scrim */}
       <div
         aria-hidden="true"
         onClick={() => setMobileMenuOpen(false)}
-        className={`fixed inset-0 z-20 bg-[#161513]/25 transition-opacity duration-250 lg:hidden ${
+        className={`fixed inset-0 z-30 bg-[#161513]/25 transition-opacity duration-200 lg:hidden ${
           mobileMenuOpen
             ? 'pointer-events-auto opacity-100'
             : 'pointer-events-none opacity-0'
         }`}
       />
 
-      {/* Main Editorial Content Body */}
+      {/* Main Editorial Content Canvas */}
       <main
         key={pageId}
-        className="animate-panel-swap mx-auto w-full max-w-4xl flex-1 px-5 py-10 sm:px-8 sm:py-14"
+        className="animate-panel-swap relative z-10 mx-auto w-full max-w-5xl flex-1 px-5 pt-10 pb-14 sm:px-8 sm:pt-14 sm:pb-18"
       >
-        {/* Clean Editorial Page Header */}
-        <div className="border-b border-[#181715]/10 pb-7 sm:pb-9">
-          <h1 className="font-editorial text-[clamp(2.25rem,5.2vw,3.75rem)] leading-[1.02] text-[#181715]">
-            {meta.titlePrefix} {meta.titleItalic}
-          </h1>
-
-          <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-[#57534C] sm:text-base">
-            {meta.subtitle}
-          </p>
+        {/* Asymmetric Editorial Masthead */}
+        <div className="grid grid-cols-1 items-end gap-4 border-b border-[#181715]/10 pb-8 lg:grid-cols-12 lg:gap-8 lg:pb-10">
+          <div className="lg:col-span-7">
+            <h1 className="font-editorial text-[clamp(2.35rem,5.4vw,4.15rem)] leading-[0.98] tracking-[-0.025em] text-[#181715]">
+              {meta.titlePrefix} {meta.titleItalic}
+            </h1>
+          </div>
+          <div className="lg:col-span-5 lg:pb-1">
+            <p className="max-w-md text-[15px] leading-[1.6] text-[#57534C]">
+              {meta.subtitle}
+            </p>
+          </div>
         </div>
 
         {/* ===================== 1. TIPS ===================== */}
         {pageId === 'tips' && (
-          <div className="mt-8 space-y-12">
-            <div className="divide-y divide-[#181715]/10">
+          <div className="mt-10 space-y-12">
+            {/* Uniform 2-Column Editorial Studio Tips Grid */}
+            <section className="grid grid-cols-1 gap-4 md:grid-cols-2 md:auto-rows-fr">
               {STUDIO_TIPS.map((tip) => (
                 <article
                   key={tip.number}
-                  className="grid grid-cols-1 gap-2 pt-8 pb-5 first:pt-0 sm:grid-cols-12 sm:gap-6"
+                  className="flex h-full flex-col rounded-[22px] border border-[#181715]/10 bg-[#FAF9F6] p-6 transition-[border-color] duration-200 hover:border-[#181715]/26 sm:p-7"
                 >
-                  <div className="sm:col-span-4">
-                    <h2 className="font-editorial text-2xl leading-snug text-[#181715]">
-                      {tip.title}
-                    </h2>
-                  </div>
-                  <p className="text-sm leading-relaxed text-[#57534C] sm:col-span-8 sm:pt-0.5 sm:text-[15px]">
+                  <h2 className="font-editorial text-[24px] leading-snug text-[#181715]">
+                    {tip.title}
+                  </h2>
+                  <p className="mt-2.5 text-sm leading-[1.65] text-[#57534C]">
                     {tip.body}
                   </p>
                 </article>
               ))}
-            </div>
+            </section>
 
-            {/* Curated Film × Cardstock Pairings */}
-            <section className="rounded-[22px] border border-[#181715]/10 bg-[#EAE5DA]/60 p-5 sm:p-6">
-              <h2 className="font-editorial text-3xl text-[#181715]">
-                Favorite film &amp; cardstock pairings
-              </h2>
+            {/* Darkroom Interactive Film × Cardstock Recipes */}
+            <section className="relative overflow-hidden rounded-[26px] border border-[#181715]/15 bg-[#161513] p-6 text-[#F4F1EA] sm:p-8">
+              <div
+                aria-hidden="true"
+                className="contact-sheet-grid-dark pointer-events-none absolute inset-0 opacity-70"
+              />
+              <div className="relative z-10">
+                <h2 className="font-editorial text-[30px] leading-tight text-[#FAF9F6] sm:text-[36px]">
+                  Film &amp; cardstock pairings
+                </h2>
 
-              <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {FILM_PAIRING_RECIPES.map((recipe) => {
-                  const filter = FILM_FILTERS[recipe.filterId];
-                  const finish = PAPER_FINISHES[recipe.finishId];
-                  return (
-                    <div
-                      key={recipe.title}
-                      className="rounded-[14px] border border-[#181715]/10 bg-[#F4F1EA] p-4"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <h3 className="line-clamp-1 text-sm font-medium text-[#181715]">
-                          {recipe.title}
-                        </h3>
+                <div className="mt-6 grid grid-cols-1 gap-3.5 md:grid-cols-2">
+                  {FILM_PAIRING_RECIPES.map((recipe, idx) => {
+                    const filter = FILM_FILTERS[recipe.filterId];
+                    const finish = PAPER_FINISHES[recipe.finishId];
+                    const sampleSrc = RECIPE_SAMPLES[idx % RECIPE_SAMPLES.length];
+                    return (
+                      <button
+                        key={recipe.title}
+                        type="button"
+                        aria-label={`Try ${recipe.title} (${filter.label} on ${finish.shortLabel})`}
+                        onClick={() =>
+                          onEnterBooth({
+                            filter: recipe.filterId,
+                            finish: recipe.finishId,
+                          })
+                        }
+                        className="group flex items-center gap-4 rounded-[18px] border border-[#F4F1EA]/12 bg-[#1E1C19] p-4 text-left transition-[border-color,background-color] duration-200 hover:border-[#F4F1EA]/34 hover:bg-[#24221E] active:scale-[0.985] cursor-pointer"
+                      >
+                        {/* Live Miniature Graded Card Preview */}
+                        <div
+                          className="flex h-[76px] w-[60px] flex-shrink-0 flex-col justify-between rounded-[4px] border border-black/15 p-1.5 shadow-[0_8px_18px_-8px_rgba(0,0,0,0.65)]"
+                          style={{ backgroundColor: finish.paperHex }}
+                        >
+                          <div className="relative flex-1 overflow-hidden rounded-[2px] bg-[#161513]">
+                            <img
+                              src={sampleSrc}
+                              alt=""
+                              aria-hidden="true"
+                              loading="lazy"
+                              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.06]"
+                              style={{ filter: filter.cssFilter }}
+                            />
+                            {filter.previewTint && (
+                              <span
+                                aria-hidden="true"
+                                className="pointer-events-none absolute inset-0 mix-blend-soft-light"
+                                style={{ backgroundColor: filter.previewTint }}
+                              />
+                            )}
+                          </div>
+                          <span
+                            className="mt-1 block text-center font-editorial text-[6.5px] italic leading-none opacity-75"
+                            style={{ color: finish.inkHex }}
+                          >
+                            Koma
+                          </span>
+                        </div>
+
+                        <div className="min-w-0 flex-1">
+                          <h3 className="font-editorial text-[21px] leading-snug text-[#FAF9F6]">
+                            {recipe.title}
+                          </h3>
+                          <div className="mt-1.5 flex items-center gap-1.5">
+                            {/* Rectangular cardstock chip (zero circular dots) */}
+                            <span
+                              aria-hidden="true"
+                              className="h-3.5 w-2.5 flex-shrink-0 rounded-[2px] border border-[#F4F1EA]/25"
+                              style={{ backgroundColor: finish.paperHex }}
+                            />
+                            <span className="font-mono text-[11px] tracking-[0.06em] text-[#C4BEB4]">
+                              {filter.label} / {finish.shortLabel}
+                            </span>
+                          </div>
+                        </div>
+
                         <span
                           aria-hidden="true"
-                          className="h-4 w-4 flex-shrink-0 rounded-full border border-[#181715]/20"
-                          style={{ backgroundColor: finish.paperHex }}
-                        />
-                      </div>
-                      <p className="mt-1 text-xs font-medium text-[#57534C]">
-                        {filter.label} on {finish.label}
-                      </p>
-                      <p className="mt-2 text-xs leading-relaxed text-[#57534C]">
-                        {recipe.note}
-                      </p>
-                    </div>
-                  );
-                })}
+                          className="relative inline-flex h-9 w-9 flex-shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#F4F1EA]/16 bg-[#161513] text-[#F4F1EA] transition-colors duration-250 group-hover:border-[#F4F1EA] group-hover:text-[#181715]"
+                        >
+                          <span className="pointer-events-none absolute inset-0 scale-0 rounded-full bg-[#F4F1EA] transition-transform duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-100" />
+                          <ArrowUpRight
+                            className="relative z-10 h-4 w-4 transition-transform duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.15]"
+                            strokeWidth={1.75}
+                          />
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </section>
 
-            {/* Ready CTA */}
-            <div className="flex flex-col items-start justify-between gap-4 rounded-[20px] border border-[#181715]/10 bg-[#FAF9F6] p-6 sm:flex-row sm:items-center">
+            {/* Launch CTA */}
+            <div className="flex flex-col items-start justify-between gap-4 rounded-[22px] border border-[#181715]/10 bg-[#FAF9F6] p-6 sm:flex-row sm:items-center sm:p-7">
               <div>
-                <h2 className="font-editorial text-2xl text-[#181715]">
+                <h2 className="font-editorial text-[26px] leading-snug text-[#181715]">
                   Ready to put these tips to work?
                 </h2>
                 <p className="mt-1 text-sm text-[#57534C]">
-                  Test your frame and film stock live before snapping.
+                  Preview your frame, lighting, and film stock live before
+                  snapping.
                 </p>
               </div>
               <button
                 type="button"
-                onClick={onEnterBooth}
-                className="tactile-btn inline-flex min-h-[46px] flex-shrink-0 items-center gap-2 rounded-full border border-[#181715] bg-[#181715] px-6 text-xs font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer"
+                onClick={() => onEnterBooth()}
+                className="tactile-btn inline-flex h-11 flex-shrink-0 items-center justify-center gap-2 rounded-full border border-[#181715] bg-[#181715] px-6 text-xs font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer"
               >
                 <PolaroidIcon className="h-4 w-4 flex-shrink-0" />
                 <span>Choose your photocard</span>
@@ -472,90 +588,106 @@ export function InfoPageView({
 
         {/* ===================== 2. HOW TO GUIDE ===================== */}
         {pageId === 'how-to-guide' && (
-          <div className="mt-8 space-y-12">
-            <div className="divide-y divide-[#181715]/10">
+          <div className="mt-10 space-y-10">
+            {/* 5 Architectural Studio Step Cards */}
+            <div className="space-y-4">
               {HOW_TO_STEPS.map((item) => (
                 <section
                   key={item.step}
-                  className="grid grid-cols-1 gap-3 pt-8 pb-7 first:pt-0 sm:grid-cols-12 sm:gap-8"
+                  id={`guide-step-${item.step}`}
+                  className="scroll-mt-24 grid grid-cols-1 gap-6 rounded-[22px] border border-[#181715]/10 bg-[#FAF9F6] p-6 sm:p-7 lg:grid-cols-12 lg:gap-8"
                 >
-                  <div className="sm:col-span-4">
-                    <div className="flex items-baseline gap-2.5">
-                      <span className="font-mono text-xs font-medium text-[#57534C] tabular-nums">
-                        {item.step}
-                      </span>
-                      <h2 className="font-editorial text-2xl leading-snug text-[#181715]">
-                        {item.title}
-                      </h2>
-                    </div>
-                  </div>
-
-                  <div className="sm:col-span-8">
-                    <p className="text-[15px] leading-relaxed text-[#57534C]">
+                  <div className="lg:col-span-5">
+                    <h2 className="font-editorial text-[26px] leading-snug text-[#181715]">
+                      {item.title}
+                    </h2>
+                    <p className="mt-2.5 text-sm leading-[1.65] text-[#57534C]">
                       {item.summary}
                     </p>
-                    <ul className="mt-4 space-y-2.5 border-t border-[#181715]/10 pt-4">
-                      {item.bullets.map((bullet) => (
-                        <li
-                          key={bullet}
-                          className="flex items-start gap-2.5 text-sm leading-relaxed text-[#181715]"
-                        >
-                          <span
-                            aria-hidden="true"
-                            className="mt-0.5 flex-shrink-0 text-[#57534C]/70"
-                          >
-                            —
-                          </span>
-                          <span>{bullet}</span>
-                        </li>
-                      ))}
-                    </ul>
+                  </div>
+
+                  <div className="space-y-2.5 lg:col-span-7">
+                    {item.bullets.map((detail) => (
+                      <div
+                        key={detail}
+                        className="rounded-[14px] border border-[#181715]/8 bg-[#F4F1EA]/85 px-4 py-3 text-sm leading-[1.6] text-[#181715]"
+                      >
+                        {detail}
+                      </div>
+                    ))}
                   </div>
                 </section>
               ))}
             </div>
 
-            {/* Camera & Browser Troubleshooting */}
-            <section className="rounded-[20px] border border-[#181715]/10 bg-[#EAE5DA]/60 p-5 sm:p-7">
-              <h2 className="font-editorial text-3xl text-[#181715]">
+            {/* Interactive Troubleshooting Accordion */}
+            <section className="rounded-[24px] border border-[#181715]/10 bg-[#EAE5DA]/65 p-6 sm:p-7">
+              <h2 className="font-editorial text-[30px] leading-tight text-[#181715]">
                 Quick camera fixes
               </h2>
-              <div className="mt-4 divide-y divide-[#181715]/10">
-                {TROUBLESHOOTING_ITEMS.map((item) => (
-                  <div key={item.question} className="py-3.5 first:pt-0 last:pb-0">
-                    <h3 className="text-sm font-medium text-[#181715]">
-                      {item.question}
-                    </h3>
-                    <p className="mt-1 text-sm leading-relaxed text-[#57534C]">
-                      {item.answer}
-                    </p>
-                  </div>
-                ))}
+
+              <div className="mt-5 space-y-2.5">
+                {TROUBLESHOOTING_ITEMS.map((item, idx) => {
+                  const isOpen = openFaqIdx === idx;
+                  return (
+                    <div
+                      key={item.question}
+                      className="overflow-hidden rounded-[16px] border border-[#181715]/10 bg-[#FAF9F6] transition-colors"
+                    >
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setOpenFaqIdx((cur) => (cur === idx ? null : idx))
+                        }
+                        aria-expanded={isOpen}
+                        className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left cursor-pointer"
+                      >
+                        <span className="text-sm font-medium text-[#181715]">
+                          {item.question}
+                        </span>
+                        <ChevronDown
+                          className={`h-4 w-4 flex-shrink-0 text-[#57534C] transition-transform duration-200 ${
+                            isOpen ? 'rotate-180 text-[#181715]' : ''
+                          }`}
+                          strokeWidth={1.75}
+                        />
+                      </button>
+                      <div
+                        className={`drawer-collapse ${isOpen ? 'is-open' : ''}`}
+                      >
+                        <div className="drawer-collapse-inner">
+                          <p className="border-t border-[#181715]/8 px-5 pt-3 pb-4 text-sm leading-[1.65] text-[#57534C]">
+                            {item.answer}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </section>
 
             {/* First-Timer Studio Tips Replay Bar */}
             {onReplayHints && (
-              <div className="flex flex-col items-start justify-between gap-4 border-t border-[#181715]/10 pt-7 sm:flex-row sm:items-center">
+              <div className="flex flex-col items-start justify-between gap-4 rounded-[22px] border border-[#181715]/10 bg-[#FAF9F6] p-6 sm:flex-row sm:items-center">
                 <div>
-                  <h3 className="font-editorial text-2xl text-[#181715]">
+                  <h3 className="font-editorial text-[24px] leading-snug text-[#181715]">
                     First-timer studio tips
                   </h3>
                   <p className="mt-1 text-sm text-[#57534C]">
                     {hintsResetNotice
                       ? 'Studio tips are ready — step inside the booth to see them again.'
-                      : 'Want a quick refresher on per-shot film, retake, or drag-and-drop stickers?'}
+                      : 'Want a quick in-booth refresher on screen lighting, retakes, or stickers?'}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={() => {
-                      playToggleClick(false);
                       onReplayHints();
                       setHintsResetNotice(true);
                     }}
-                    className="tactile-btn inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-[#181715]/16 bg-[#EAE5DA] px-4 text-xs font-medium text-[#181715] hover:border-[#181715]/50 cursor-pointer"
+                    className="tactile-btn inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-[#181715]/14 bg-[#F4F1EA] px-4 text-xs font-medium text-[#181715] hover:border-[#181715] cursor-pointer"
                   >
                     {hintsResetNotice ? (
                       <Check className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -571,11 +703,8 @@ export function InfoPageView({
                   {hintsResetNotice && (
                     <button
                       type="button"
-                      onClick={() => {
-                        playToggleClick(false);
-                        onEnterBooth();
-                      }}
-                      className="tactile-btn inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-[#181715] bg-[#181715] px-5 text-xs font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer"
+                      onClick={() => onEnterBooth()}
+                      className="tactile-btn inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-[#181715] bg-[#181715] px-5 text-xs font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer"
                     >
                       <Camera className="h-3.5 w-3.5" strokeWidth={1.75} />
                       <span>Open booth</span>
@@ -589,23 +718,42 @@ export function InfoPageView({
 
         {/* ===================== 3. OUR STORY ===================== */}
         {pageId === 'our-story' && (
-          <div className="mt-8 space-y-10">
-            <div className="divide-y divide-[#181715]/10">
+          <div className="mt-10 space-y-10">
+            {/* Signature Darkroom Pull-Quote Feature */}
+            <blockquote className="relative overflow-hidden rounded-[26px] border border-[#181715]/15 bg-[#161513] px-6 py-9 text-center text-[#FAF9F6] sm:px-12 sm:py-12">
+              <div
+                aria-hidden="true"
+                className="contact-sheet-grid-dark pointer-events-none absolute inset-0 opacity-65"
+              />
+              <div className="relative z-10 mx-auto max-w-3xl">
+                <p className="font-editorial text-[26px] italic leading-[1.28] text-[#FAF9F6] sm:text-[38px]">
+                  “A short countdown, four candid frames, and a tactile paper
+                  border—that is all it takes to turn ordinary seconds into a
+                  keepsake.”
+                </p>
+                <footer className="mt-5 font-mono text-[11px] tracking-[0.16em] text-[#E5C478] uppercase">
+                  KOMA Booth — Independent browser studio
+                </footer>
+              </div>
+            </blockquote>
+
+            {/* 3 Editorial Narrative Chapters */}
+            <div className="divide-y divide-[#181715]/10 rounded-[24px] border border-[#181715]/10 bg-[#FAF9F6] px-6 py-2 sm:px-9">
               {OUR_STORY_CHAPTERS.map((chapter) => (
                 <article
                   key={chapter.index}
-                  className="grid grid-cols-1 gap-3 pt-8 pb-7 first:pt-0 sm:grid-cols-12 sm:gap-8"
+                  className="grid grid-cols-1 gap-4 py-8 lg:grid-cols-12 lg:gap-10"
                 >
-                  <div className="sm:col-span-4">
-                    <h2 className="font-editorial text-3xl leading-tight text-[#181715]">
+                  <div className="lg:col-span-4">
+                    <h2 className="font-editorial text-[28px] leading-[1.15] text-[#181715]">
                       {chapter.title}
                     </h2>
                   </div>
-                  <div className="space-y-4 sm:col-span-8">
+                  <div className="space-y-4 lg:col-span-8">
                     {chapter.paragraphs.map((p) => (
                       <p
                         key={p}
-                        className="text-[15px] leading-relaxed text-[#57534C]"
+                        className="text-[15px] leading-[1.72] text-[#57534C]"
                       >
                         {p}
                       </p>
@@ -615,21 +763,10 @@ export function InfoPageView({
               ))}
             </div>
 
-            {/* Editorial Pull-Quote */}
-            <blockquote className="rounded-[20px] border border-[#181715]/10 bg-[#EAE5DA]/60 px-6 py-7 text-center sm:px-10 sm:py-9">
-              <p className="font-editorial text-2xl italic leading-snug text-[#181715] sm:text-4xl">
-                “A short countdown, four candid frames, and a tactile paper
-                border—that is all it takes to turn ordinary seconds into a
-                keepsake.”
-              </p>
-              <footer className="mt-3 text-xs font-medium text-[#57534C]">
-                KOMA Booth — Independent browser studio
-              </footer>
-            </blockquote>
-
-            <div className="flex flex-wrap items-center justify-between gap-4 rounded-[20px] border border-[#181715]/10 bg-[#FAF9F6] p-6">
+            {/* Step Inside CTA */}
+            <div className="flex flex-col items-start justify-between gap-4 rounded-[22px] border border-[#181715]/10 bg-[#EAE5DA]/70 p-6 sm:flex-row sm:items-center sm:p-7">
               <div>
-                <h2 className="font-editorial text-2xl text-[#181715]">
+                <h2 className="font-editorial text-[26px] leading-snug text-[#181715]">
                   Step behind the curtain.
                 </h2>
                 <p className="mt-1 text-sm text-[#57534C]">
@@ -639,8 +776,8 @@ export function InfoPageView({
               </div>
               <button
                 type="button"
-                onClick={onEnterBooth}
-                className="tactile-btn inline-flex min-h-[46px] items-center gap-2 rounded-full border border-[#181715] bg-[#181715] px-6 text-xs font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer"
+                onClick={() => onEnterBooth()}
+                className="tactile-btn inline-flex h-11 flex-shrink-0 items-center justify-center gap-2 rounded-full border border-[#181715] bg-[#181715] px-6 text-xs font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer"
               >
                 <PolaroidIcon className="h-4 w-4 flex-shrink-0" />
                 <span>Step inside</span>
@@ -650,29 +787,32 @@ export function InfoPageView({
         )}
 
         {/* ===================== 4. CONTACT US ===================== */}
-        {pageId === 'contact' && (
-          <div className="mt-8 space-y-6">
-            {/* Direct Studio Email Surface */}
-            <section className="rounded-[20px] border border-[#181715]/12 bg-[#FAF9F6] p-5 sm:p-6">
-              <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                <div className="min-w-0">
-                  <a
-                    href={`mailto:${STUDIO_CONTACT_EMAIL}`}
-                    className="block break-all font-editorial text-2xl leading-tight text-[#181715] underline decoration-[#181715]/25 underline-offset-[0.2em] hover:decoration-[#181715] sm:text-[28px]"
-                  >
-                    {STUDIO_CONTACT_EMAIL}
-                  </a>
-                  <p className="mt-1.5 text-xs text-[#57534C]">
-                    We read every note and typically reply within 2–3 business
-                    days.
-                  </p>
-                </div>
+        {pageId === 'contact' && (() => {
+          const activeReason =
+            CONTACT_REASONS.find((r) => r.id === contactTopic) ??
+            CONTACT_REASONS[0];
+          return (
+          <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-stretch">
+            {/* Left Rail: Direct Studio Inbox + Compact 2×2 Topic Selector */}
+            <div className="flex flex-col gap-4 lg:col-span-5">
+              {/* Darkroom Direct Email Card */}
+              <section className="flex-shrink-0 rounded-[22px] border border-[#181715]/15 bg-[#161513] p-6 text-[#F4F1EA]">
+                <a
+                  href={`mailto:${STUDIO_CONTACT_EMAIL}`}
+                  className="block break-all font-editorial text-[24px] leading-tight text-[#FAF9F6] underline decoration-[#F4F1EA]/25 underline-offset-[0.2em] hover:decoration-[#F4F1EA]"
+                >
+                  {STUDIO_CONTACT_EMAIL}
+                </a>
+                <p className="mt-2 text-xs leading-relaxed text-[#A8A298]">
+                  We read every note personally and usually reply within 2–3
+                  business days.
+                </p>
 
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="mt-5 flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={() => void handleCopyEmail()}
-                    className="tactile-btn inline-flex min-h-[40px] items-center justify-center rounded-full border border-[#181715]/12 bg-[#EAE5DA] px-4 text-xs font-medium text-[#181715] hover:border-[#181715]/45 cursor-pointer"
+                    className="tactile-btn inline-flex h-9.5 items-center justify-center rounded-full border border-[#F4F1EA] bg-[#F4F1EA] px-4 text-xs font-medium text-[#181715] hover:bg-white cursor-pointer"
                   >
                     <span className="grid grid-cols-1 grid-rows-1 place-items-center">
                       <span
@@ -699,79 +839,79 @@ export function InfoPageView({
 
                   <a
                     href={buildContactMailto()}
-                    className="tactile-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[#181715]/14 bg-[#F4F1EA] px-4 text-xs font-medium text-[#181715] hover:border-[#181715]/45"
+                    className="tactile-btn inline-flex h-9.5 items-center justify-center gap-1.5 rounded-full border border-[#F4F1EA]/20 bg-[#22201D] px-4 text-xs font-medium text-[#F4F1EA] hover:border-[#F4F1EA]/50"
                   >
                     <Mail className="h-3.5 w-3.5" strokeWidth={1.75} />
-                    <span>Open mail app</span>
+                    <span>Mail app</span>
                   </a>
                 </div>
-              </div>
-            </section>
+              </section>
 
-            {/* What to Reach Out About */}
-            <section
-              aria-label="Message topic"
-              className="grid grid-cols-1 gap-3 sm:grid-cols-2"
-            >
-              {CONTACT_REASONS.map((reason) => {
-                const selected = contactTopic === reason.id;
-                return (
-                  <button
-                    key={reason.id}
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => {
-                      playToggleClick(false);
-                      setContactTopic(reason.id);
-                    }}
-                    className={`rounded-2xl border p-4 text-left transition-[transform,border-color,background-color] duration-150 active:scale-[0.97] cursor-pointer ${
-                      selected
-                        ? 'border-[#181715]/65 bg-[#EAE5DA] ring-1 ring-[#181715]/20'
-                        : 'border-[#181715]/10 bg-[#FAF9F6] hover:border-[#181715]/35'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <h2 className="text-sm font-medium text-[#181715]">
-                        {reason.title}
-                      </h2>
-                      <Check
-                        className={`h-3.5 w-3.5 flex-shrink-0 text-[#181715] transition-opacity duration-150 ${
-                          selected ? 'opacity-100' : 'opacity-0'
-                        }`}
-                        strokeWidth={1.75}
-                      />
-                    </div>
-                    <p className="mt-1.5 text-xs leading-relaxed text-[#57534C]">
-                      {reason.detail}
-                    </p>
-                  </button>
-                );
-              })}
-            </section>
+              {/* Compact Uniform 2×2 Topic Picker */}
+              <section
+                aria-label="Message topic"
+                className="flex flex-1 flex-col justify-between gap-4 rounded-[22px] border border-[#181715]/10 bg-[#EAE5DA]/60 p-5"
+              >
+                <div className="space-y-3">
+                  <div className="text-xs font-medium text-[#181715]">
+                    Choose a topic
+                  </div>
+                  <div className="grid grid-cols-2 auto-rows-fr gap-2">
+                    {CONTACT_REASONS.map((reason) => {
+                      const selected = contactTopic === reason.id;
+                      return (
+                        <button
+                          key={reason.id}
+                          type="button"
+                          aria-pressed={selected}
+                          onClick={() => setContactTopic(reason.id)}
+                          className={`tactile-btn flex min-h-[46px] w-full items-center justify-between gap-2 rounded-[14px] border px-3.5 text-left text-xs font-medium cursor-pointer ${
+                            selected
+                              ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
+                              : 'border-[#181715]/12 bg-[#FAF9F6] text-[#181715] hover:border-[#181715]'
+                          }`}
+                        >
+                          <span className="truncate">{reason.label}</span>
+                          <Check
+                            className={`h-3.5 w-3.5 flex-shrink-0 transition-opacity duration-150 ${
+                              selected ? 'opacity-100' : 'opacity-0'
+                            }`}
+                            strokeWidth={1.75}
+                          />
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
 
-            {/* Direct In-Site Email Composer */}
-            <section className="rounded-[22px] border border-[#181715]/10 bg-[#EAE5DA]/60 p-5 sm:p-6">
-              <div>
-                <h2 className="font-editorial text-2xl text-[#181715]">
+                <p className="min-h-[38px] border-t border-[#181715]/10 pt-3 text-xs leading-relaxed text-[#57534C]">
+                  {activeReason.detail}
+                </p>
+              </section>
+            </div>
+
+            {/* Right Rail: Elevated Studio Composer */}
+            <section className="flex flex-col rounded-[24px] border border-[#181715]/12 bg-[#FAF9F6] p-6 sm:p-7 lg:col-span-7">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#181715]/10 pb-4">
+                <h2 className="font-editorial text-[28px] leading-none text-[#181715]">
                   Send a message
                 </h2>
-                <p className="mt-0.5 text-xs text-[#57534C]">
-                  Sends directly to our studio inbox — include your email if
-                  you’d like a reply.
-                </p>
+                <span className="inline-flex h-7 items-center rounded-full border border-[#181715]/12 bg-[#EAE5DA] px-3 font-mono text-[10.5px] font-medium tracking-[0.06em] text-[#181715]">
+                  <span className="trim-cap">{contactTopic}</span>
+                </span>
               </div>
 
               {submitStatus === 'sent' ? (
-                <div className="animate-panel-swap mt-5 rounded-[14px] border border-[#181715]/12 bg-[#FAF9F6] p-5 text-center sm:p-6">
+                <div className="animate-panel-swap flex flex-1 flex-col items-center justify-center py-10 text-center">
                   <CheckCircle2
-                    className="mx-auto h-8 w-8 text-[#3E6E3B]"
+                    className="mx-auto h-9 w-9 text-[#3E6E3B]"
                     strokeWidth={1.75}
                   />
-                  <h3 className="mt-2.5 font-editorial text-2xl text-[#181715]">
+                  <h3 className="mt-3 font-editorial text-3xl text-[#181715]">
                     Message sent
                   </h3>
-                  <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-[#57534C]">
-                    Thanks for writing to KOMA Booth! Your note is on its way to{' '}
+                  <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[#57534C]">
+                    Thanks for writing to KOMA Booth. Your note is on its way to{' '}
                     <span className="font-medium text-[#181715]">
                       {STUDIO_CONTACT_EMAIL}
                     </span>
@@ -779,11 +919,8 @@ export function InfoPageView({
                   </p>
                   <button
                     type="button"
-                    onClick={() => {
-                      playToggleClick(false);
-                      setSubmitStatus('idle');
-                    }}
-                    className="tactile-btn mt-4 inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-[#181715] bg-[#181715] px-5 text-xs font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer"
+                    onClick={() => setSubmitStatus('idle')}
+                    className="tactile-btn mt-6 inline-flex h-10 items-center justify-center rounded-full border border-[#181715] bg-[#181715] px-5 text-xs font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer"
                   >
                     <span>Send another message</span>
                   </button>
@@ -791,9 +928,8 @@ export function InfoPageView({
               ) : (
                 <form
                   onSubmit={(e) => void handleSendContactForm(e)}
-                  className="mt-4 space-y-3"
+                  className="mt-5 flex flex-1 flex-col gap-4"
                 >
-                  {/* Hidden anti-spam honeypot field */}
                   <input
                     type="text"
                     name="_honey"
@@ -805,11 +941,11 @@ export function InfoPageView({
                     aria-hidden="true"
                   />
 
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
                       <label
                         htmlFor="koma-contact-name"
-                        className="mb-1 block text-xs font-medium text-[#181715]"
+                        className="mb-1.5 block text-xs font-medium text-[#181715]"
                       >
                         Your name (optional)
                       </label>
@@ -820,14 +956,14 @@ export function InfoPageView({
                         onChange={(e) => setSenderName(e.target.value)}
                         disabled={submitStatus === 'sending'}
                         placeholder="e.g. Alex"
-                        className="w-full rounded-[12px] border border-[#181715]/12 bg-[#FAF9F6] px-3.5 py-2.5 text-sm text-[#181715] placeholder:text-[#57534C]/55 focus:border-[#181715] focus:outline-none disabled:opacity-60"
+                        className="h-11 w-full rounded-[12px] border border-[#181715]/14 bg-[#F4F1EA]/55 px-3.5 text-sm text-[#181715] placeholder:text-[#57534C]/55 transition-colors focus:border-[#181715] focus:bg-[#FAF9F6] focus:outline-none disabled:opacity-60"
                       />
                     </div>
 
                     <div>
                       <label
                         htmlFor="koma-contact-email"
-                        className="mb-1 block text-xs font-medium text-[#181715]"
+                        className="mb-1.5 block text-xs font-medium text-[#181715]"
                       >
                         Your email (for reply)
                       </label>
@@ -841,21 +977,21 @@ export function InfoPageView({
                         }}
                         disabled={submitStatus === 'sending'}
                         placeholder="you@example.com"
-                        className="w-full rounded-[12px] border border-[#181715]/12 bg-[#FAF9F6] px-3.5 py-2.5 text-sm text-[#181715] placeholder:text-[#57534C]/55 focus:border-[#181715] focus:outline-none disabled:opacity-60"
+                        className="h-11 w-full rounded-[12px] border border-[#181715]/14 bg-[#F4F1EA]/55 px-3.5 text-sm text-[#181715] placeholder:text-[#57534C]/55 transition-colors focus:border-[#181715] focus:bg-[#FAF9F6] focus:outline-none disabled:opacity-60"
                       />
                     </div>
                   </div>
 
-                  <div>
+                  <div className="flex flex-1 flex-col">
                     <label
                       htmlFor="koma-contact-message"
-                      className="mb-1 block text-xs font-medium text-[#181715]"
+                      className="mb-1.5 block text-xs font-medium text-[#181715]"
                     >
                       Message
                     </label>
                     <textarea
                       id="koma-contact-message"
-                      rows={4}
+                      rows={5}
                       required
                       value={messageText}
                       onChange={(e) => {
@@ -864,7 +1000,7 @@ export function InfoPageView({
                       }}
                       disabled={submitStatus === 'sending'}
                       placeholder="Tell us your frame idea, device/browser details for a bug report, or collaboration details…"
-                      className="w-full resize-y rounded-[12px] border border-[#181715]/12 bg-[#FAF9F6] px-3.5 py-2.5 text-sm text-[#181715] placeholder:text-[#57534C]/55 focus:border-[#181715] focus:outline-none disabled:opacity-60"
+                      className="min-h-[140px] w-full flex-1 resize-y rounded-[12px] border border-[#181715]/14 bg-[#F4F1EA]/55 px-3.5 py-3 text-sm text-[#181715] placeholder:text-[#57534C]/55 transition-colors focus:border-[#181715] focus:bg-[#FAF9F6] focus:outline-none disabled:opacity-60"
                     />
                   </div>
 
@@ -880,7 +1016,7 @@ export function InfoPageView({
                       disabled={
                         submitStatus === 'sending' || !messageText.trim()
                       }
-                      className="tactile-btn inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#181715] bg-[#181715] px-6 text-xs font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+                      className="tactile-btn inline-flex h-11 items-center justify-center gap-2 rounded-full border border-[#181715] bg-[#181715] px-6 text-xs font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {submitStatus === 'sending' ? (
                         <>
@@ -893,7 +1029,7 @@ export function InfoPageView({
                       ) : (
                         <>
                           <Send className="h-3.5 w-3.5" strokeWidth={1.75} />
-                          <span>Send email</span>
+                          <span>Send message</span>
                         </>
                       )}
                     </button>
@@ -901,7 +1037,7 @@ export function InfoPageView({
                     {submitStatus === 'error' && (
                       <a
                         href={buildContactMailto()}
-                        className="tactile-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#181715]/14 bg-[#F4F1EA] px-5 text-xs font-medium text-[#181715] hover:border-[#181715]/45"
+                        className="tactile-btn inline-flex h-11 items-center justify-center gap-1.5 rounded-full border border-[#181715]/14 bg-[#F4F1EA] px-5 text-xs font-medium text-[#181715] hover:border-[#181715]"
                       >
                         <Mail className="h-3.5 w-3.5" strokeWidth={1.75} />
                         <span>Open mail app</span>
@@ -912,100 +1048,200 @@ export function InfoPageView({
               )}
             </section>
           </div>
-        )}
+          );
+        })()}
 
         {/* ===================== 5. PRIVACY POLICY ===================== */}
         {pageId === 'privacy' && (
-          <div className="mt-8 space-y-8">
-            <div className="divide-y divide-[#181715]/10">
-              {PRIVACY_SECTIONS.map((sec) => (
-                <section key={sec.number} className="pt-8 pb-5 first:pt-0">
-                  <div className="flex items-baseline gap-3">
-                    <span className="font-mono text-xs font-medium text-[#57534C] tabular-nums">
-                      {sec.number}
-                    </span>
-                    <h2 className="font-editorial text-2xl text-[#181715]">
+          <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-12">
+            <aside className="lg:col-span-4 lg:sticky lg:top-24 lg:self-start">
+              <div className="rounded-[20px] border border-[#181715]/10 bg-[#EAE5DA]/60 p-5">
+                <div className="flex items-center justify-between gap-2 border-b border-[#181715]/10 pb-3">
+                  <span className="text-xs font-medium text-[#181715]">
+                    Contents
+                  </span>
+                  <span className="font-mono text-[10px] tracking-[0.08em] text-[#57534C] uppercase">
+                    {LEGAL_EFFECTIVE_DATE}
+                  </span>
+                </div>
+                <nav
+                  aria-label="Privacy policy sections"
+                  className="mt-3 space-y-1"
+                >
+                  {PRIVACY_SECTIONS.map((sec) => (
+                    <button
+                      key={sec.number}
+                      type="button"
+                      onClick={() => jumpToId(`privacy-${sec.number}`)}
+                      className="block w-full rounded-[10px] px-2.5 py-2 text-left text-xs font-medium text-[#57534C] transition-colors hover:bg-[#FAF9F6]/80 hover:text-[#181715] cursor-pointer"
+                    >
+                      {sec.title}
+                    </button>
+                  ))}
+                </nav>
+              </div>
+            </aside>
+
+            <div className="space-y-4 lg:col-span-8">
+              <div className="divide-y divide-[#181715]/10 rounded-[24px] border border-[#181715]/10 bg-[#FAF9F6] px-6 py-2 sm:px-8">
+                {PRIVACY_SECTIONS.map((sec) => (
+                  <section
+                    key={sec.number}
+                    id={`privacy-${sec.number}`}
+                    className="scroll-mt-24 py-7"
+                  >
+                    <h2 className="font-editorial text-[24px] leading-snug text-[#181715]">
                       {sec.title}
                     </h2>
-                  </div>
-                  <p className="mt-2.5 pl-0 text-sm leading-relaxed text-[#57534C] sm:pl-7 sm:text-[15px]">
-                    {sec.body}
-                  </p>
-                </section>
-              ))}
-            </div>
+                    <p className="mt-3 text-sm leading-[1.72] text-[#57534C] sm:text-[15px]">
+                      {sec.body}
+                    </p>
+                  </section>
+                ))}
+              </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-[#181715]/10 bg-[#FAF9F6] px-5 py-4 text-xs text-[#57534C]">
-              <span>Questions about privacy or data handling?</span>
-              <button
-                type="button"
-                onClick={() => {
-                  playToggleClick(false);
-                  onSelectPage('contact');
-                }}
-                className="font-medium text-[#181715] underline decoration-[#181715]/40 decoration-[1px] underline-offset-[0.22em] transition-[transform,opacity] duration-150 hover:decoration-[#181715] hover:opacity-75 active:scale-[0.97] cursor-pointer"
-              >
-                Contact KOMA Booth
-              </button>
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-[#181715]/10 bg-[#FAF9F6] px-5 py-4 text-xs text-[#57534C]">
+                <span>Questions about privacy or data handling?</span>
+                <button
+                  type="button"
+                  onClick={() => onSelectPage('contact')}
+                  className="tactile-btn inline-flex h-9 items-center justify-center rounded-full border border-[#181715]/14 bg-[#F4F1EA] px-4 text-xs font-medium text-[#181715] hover:border-[#181715] cursor-pointer"
+                >
+                  <span>Contact KOMA Booth</span>
+                </button>
+              </div>
             </div>
           </div>
         )}
 
         {/* ===================== 6. TERMS OF SERVICE ===================== */}
         {pageId === 'terms' && (
-          <div className="mt-8 space-y-8">
-            <div className="divide-y divide-[#181715]/10">
-              {TERMS_SECTIONS.map((sec) => (
-                <section key={sec.number} className="pt-8 pb-5 first:pt-0">
-                  <div className="flex items-baseline gap-3">
-                    <span className="font-mono text-xs font-medium text-[#57534C] tabular-nums">
-                      {sec.number}
-                    </span>
-                    <h2 className="font-editorial text-2xl text-[#181715]">
+          <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-12">
+            <aside className="lg:col-span-4 lg:sticky lg:top-24 lg:self-start">
+              <div className="rounded-[20px] border border-[#181715]/10 bg-[#EAE5DA]/60 p-5">
+                <div className="flex items-center justify-between gap-2 border-b border-[#181715]/10 pb-3">
+                  <span className="text-xs font-medium text-[#181715]">
+                    Contents
+                  </span>
+                  <span className="font-mono text-[10px] tracking-[0.08em] text-[#57534C] uppercase">
+                    {LEGAL_EFFECTIVE_DATE}
+                  </span>
+                </div>
+                <nav
+                  aria-label="Terms of service sections"
+                  className="mt-3 space-y-1"
+                >
+                  {TERMS_SECTIONS.map((sec) => (
+                    <button
+                      key={sec.number}
+                      type="button"
+                      onClick={() => jumpToId(`terms-${sec.number}`)}
+                      className="block w-full rounded-[10px] px-2.5 py-2 text-left text-xs font-medium text-[#57534C] transition-colors hover:bg-[#FAF9F6]/80 hover:text-[#181715] cursor-pointer"
+                    >
+                      {sec.title}
+                    </button>
+                  ))}
+                </nav>
+              </div>
+            </aside>
+
+            <div className="space-y-4 lg:col-span-8">
+              <div className="divide-y divide-[#181715]/10 rounded-[24px] border border-[#181715]/10 bg-[#FAF9F6] px-6 py-2 sm:px-8">
+                {TERMS_SECTIONS.map((sec) => (
+                  <section
+                    key={sec.number}
+                    id={`terms-${sec.number}`}
+                    className="scroll-mt-24 py-7"
+                  >
+                    <h2 className="font-editorial text-[24px] leading-snug text-[#181715]">
                       {sec.title}
                     </h2>
-                  </div>
-                  <p className="mt-2.5 pl-0 text-sm leading-relaxed text-[#57534C] sm:pl-7 sm:text-[15px]">
-                    {sec.body}
-                  </p>
-                </section>
-              ))}
-            </div>
+                    <p className="mt-3 text-sm leading-[1.72] text-[#57534C] sm:text-[15px]">
+                      {sec.body}
+                    </p>
+                  </section>
+                ))}
+              </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-[#181715]/10 bg-[#FAF9F6] px-5 py-4 text-xs text-[#57534C]">
-              <span>Also review how KOMA Booth protects your media locally.</span>
-              <div className="flex items-center gap-4">
-                <button
-                  type="button"
-                  onClick={() => {
-                    playToggleClick(false);
-                    onSelectPage('privacy');
-                  }}
-                  className="font-medium text-[#181715] underline decoration-[#181715]/40 decoration-[1px] underline-offset-[0.22em] transition-[transform,opacity] duration-150 hover:decoration-[#181715] hover:opacity-75 active:scale-[0.97] cursor-pointer"
-                >
-                  Privacy Policy
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    playToggleClick(false);
-                    onSelectPage('contact');
-                  }}
-                  className="font-medium text-[#181715] underline decoration-[#181715]/40 decoration-[1px] underline-offset-[0.22em] transition-[transform,opacity] duration-150 hover:decoration-[#181715] hover:opacity-75 active:scale-[0.97] cursor-pointer"
-                >
-                  Contact us
-                </button>
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-[#181715]/10 bg-[#FAF9F6] px-5 py-4 text-xs text-[#57534C]">
+                <span>
+                  Also review how KOMA Booth protects your media locally.
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onSelectPage('privacy')}
+                    className="tactile-btn inline-flex h-9 items-center justify-center rounded-full border border-[#181715]/14 bg-[#F4F1EA] px-4 text-xs font-medium text-[#181715] hover:border-[#181715] cursor-pointer"
+                  >
+                    <span>Privacy Policy</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onSelectPage('contact')}
+                    className="tactile-btn inline-flex h-9 items-center justify-center rounded-full border border-[#181715]/14 bg-[#F4F1EA] px-4 text-xs font-medium text-[#181715] hover:border-[#181715] cursor-pointer"
+                  >
+                    <span>Contact us</span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
         )}
+
+        {/* Seamless Page-to-Page Editorial Pagination */}
+        <nav
+          aria-label="Adjacent pages"
+          className="mt-14 grid grid-cols-1 gap-3 border-t border-[#181715]/10 pt-8 sm:grid-cols-2"
+        >
+          {prevPage ? (
+            <button
+              type="button"
+              onClick={() => onSelectPage(prevPage.id)}
+              className="group flex items-center justify-between gap-4 rounded-[18px] border border-[#181715]/10 bg-[#FAF9F6] px-5 py-4 text-left transition-[border-color,background-color] duration-150 hover:border-[#181715]/40 cursor-pointer"
+            >
+              <span className="inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-[#181715]/12 bg-[#F4F1EA] text-[#181715] transition-transform duration-200 group-hover:scale-105">
+                <ArrowLeft className="h-4 w-4" strokeWidth={1.75} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-mono text-[10px] tracking-[0.12em] text-[#57534C] uppercase">
+                  Previous
+                </span>
+                <span className="mt-0.5 block truncate font-editorial text-xl text-[#181715]">
+                  {prevPage.label}
+                </span>
+              </span>
+            </button>
+          ) : (
+            <div className="hidden sm:block" />
+          )}
+
+          {nextPage && (
+            <button
+              type="button"
+              onClick={() => onSelectPage(nextPage.id)}
+              className="group flex items-center justify-between gap-4 rounded-[18px] border border-[#181715]/10 bg-[#FAF9F6] px-5 py-4 text-right transition-[border-color,background-color] duration-150 hover:border-[#181715]/40 cursor-pointer"
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block font-mono text-[10px] tracking-[0.12em] text-[#57534C] uppercase">
+                  Next
+                </span>
+                <span className="mt-0.5 block truncate font-editorial text-xl text-[#181715]">
+                  {nextPage.label}
+                </span>
+              </span>
+              <span className="inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-[#181715]/12 bg-[#F4F1EA] text-[#181715] transition-transform duration-200 group-hover:scale-105">
+                <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
+              </span>
+            </button>
+          )}
+        </nav>
       </main>
 
       {/* Shared Darkroom Footer */}
       <SiteFooter
         activePage={pageId}
         onOpenInfoPage={onSelectPage}
-        onEnterBooth={onEnterBooth}
+        onEnterBooth={() => onEnterBooth()}
         onGoHome={onGoHome}
       />
     </div>

@@ -4,7 +4,7 @@ import { computeFittedSize, useMeasuredSize } from '../../hooks/useMeasuredSize'
 import type { DecodedPreviewStore } from '../../lib/animatedExporter';
 import { BURST_INTERVAL_MS } from '../../lib/burstBuffer';
 import { getEffectiveLayout } from '../../lib/layouts';
-import { playDispenserFeed, playToggleClick } from '../../lib/sound';
+import { playDispenserFeed } from '../../lib/sound';
 import { STICKERS } from '../../lib/stickers';
 import { renderStripToCanvas, type StripFrameInput } from '../../lib/stripRenderer';
 import type {
@@ -580,7 +580,6 @@ export const PrintStage = memo(function PrintStage({
       const now = Date.now();
       if (now - lastTapRef.current < 280) {
         lastTapRef.current = 0;
-        playToggleClick(muted);
         if (zoomRef.current > 1.15) {
           setZoom(1);
           setPan({ x: 0, y: 0 });
@@ -737,8 +736,41 @@ export const PrintStage = memo(function PrintStage({
 
   const invZoomScale = zoom > 1 ? Number((1 / zoom).toFixed(3)) : 1;
 
+  // Non-remounting paper settle when swapping cardstock finishes on the Print Desk
+  const prevFinishRef = useRef<PaperFinishId>(finish);
+  useEffect(() => {
+    if (prevFinishRef.current === finish) return;
+    prevFinishRef.current = finish;
+    if (isDispensing) return;
+    const el = cardSurfaceRef.current;
+    if (!el) return;
+    el.classList.remove('animate-duo-paper-settle');
+    void el.offsetWidth;
+    el.classList.add('animate-duo-paper-settle');
+  }, [cardSurfaceRef, finish, isDispensing]);
+
   return (
-    <section className="relative flex min-h-[250px] flex-1 flex-col items-center overflow-hidden bg-[#EAE5DA]/80 px-3 pt-3 pb-3 sm:pt-5 sm:pb-5 lg:px-8 lg:pt-6 lg:pb-6">
+    <section className="relative flex min-h-[250px] flex-1 flex-col items-center overflow-hidden bg-[#EAE5DA] px-3 pt-3 pb-3 sm:pt-5 sm:pb-5 lg:px-8 lg:pt-6 lg:pb-6">
+      {/* Studio contact-sheet grid + warm enlarger spotlight */}
+      <div
+        aria-hidden="true"
+        className="contact-sheet-grid pointer-events-none absolute inset-0 opacity-70"
+        style={{
+          maskImage:
+            'radial-gradient(ellipse 76% 74% at 50% 52%, black 18%, transparent 86%)',
+          WebkitMaskImage:
+            'radial-gradient(ellipse 76% 74% at 50% 52%, black 18%, transparent 86%)',
+        }}
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute top-[52%] left-1/2 h-[480px] w-[480px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl"
+        style={{
+          background:
+            'radial-gradient(circle, rgba(250, 248, 242, 0.78) 0%, rgba(250, 248, 242, 0) 70%)',
+        }}
+      />
+
       {/* LAYER 3 (z-20, IN FRONT of card): Upper printer hood & top slot lip */}
       <PhotoDispenserUpper
         layoutId={layoutId}
@@ -774,11 +806,18 @@ export const PrintStage = memo(function PrintStage({
           }`}
           style={{ touchAction: 'none' }}
         >
-          {/* GPU Pan + Scale Transform Layer (zero layout thrash during zoom/pinch!) */}
+          {/* GPU Pan + Scale Transform Layer (only promoted when zoomed/panned so resting card stays tack-sharp) */}
           <div
-            className="flex flex-shrink-0 items-center justify-center will-change-transform"
+            className={`flex flex-shrink-0 items-center justify-center ${
+              zoom !== 1 || pan.x !== 0 || pan.y !== 0 || isPanning
+                ? 'will-change-transform'
+                : ''
+            }`}
             style={{
-              transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
+              transform:
+                zoom !== 1 || pan.x !== 0 || pan.y !== 0 || isPanning
+                  ? `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`
+                  : undefined,
               transformOrigin: 'center center',
               transition: isPanning || isDispensing ? 'none' : 'transform 140ms ease-out',
             }}
@@ -801,6 +840,11 @@ export const PrintStage = memo(function PrintStage({
               {/* Physical Card Surface sized at fitted base dimensions */}
               <div
                 ref={cardSurfaceRef}
+                onAnimationEnd={() =>
+                  cardSurfaceRef.current?.classList.remove(
+                    'animate-duo-paper-settle',
+                  )
+                }
                 className={`strip-paper-lift relative flex-shrink-0 rounded-[2px] bg-[#FAF9F6] ${
                   libraryDragActive
                     ? libraryDragOverCard
@@ -909,17 +953,14 @@ export const PrintStage = memo(function PrintStage({
 
       {/* Bottom-Left Pill Zoom & Replay Toolbar */}
       <div className="absolute bottom-3 left-3 z-20 flex flex-col items-center gap-1.5 sm:bottom-5 sm:left-5 sm:flex-row">
-        <div className="inline-flex flex-col-reverse items-center rounded-full border border-[#D6D0C4] bg-[#F4F1EA]/95 p-0.5 sm:flex-row">
+        <div className="inline-flex flex-col-reverse items-center rounded-full border border-[#181715]/14 bg-[#F4F1EA]/95 p-0.5 backdrop-blur-sm sm:flex-row">
           <HoverTip text="Zoom out">
             <button
               type="button"
-              onClick={() => {
-                playToggleClick(muted);
-                setZoomSmooth(zoom - 0.35);
-              }}
+              onClick={() => setZoomSmooth(zoom - 0.35)}
               disabled={zoom <= 1}
               aria-label="Zoom out"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#181715] transition-[transform,colors] duration-150 hover:bg-[#EAE5DA] active:scale-[0.97] cursor-pointer disabled:opacity-35"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#181715] transition-[transform,colors] duration-150 hover:bg-[#EAE5DA] active:scale-[0.95] cursor-pointer disabled:opacity-35"
             >
               <Minus className="h-3.5 w-3.5" />
             </button>
@@ -929,7 +970,6 @@ export const PrintStage = memo(function PrintStage({
             <button
               type="button"
               onClick={() => {
-                playToggleClick(muted);
                 setZoom(1);
                 setPan({ x: 0, y: 0 });
               }}
@@ -942,13 +982,10 @@ export const PrintStage = memo(function PrintStage({
           <HoverTip text="Zoom in to inspect details (or pinch / scroll)">
             <button
               type="button"
-              onClick={() => {
-                playToggleClick(muted);
-                setZoomSmooth(zoom + 0.35);
-              }}
+              onClick={() => setZoomSmooth(zoom + 0.35)}
               disabled={zoom >= 3}
               aria-label="Zoom in"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#181715] transition-[transform,colors] duration-150 hover:bg-[#EAE5DA] active:scale-[0.97] cursor-pointer disabled:opacity-35"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#181715] transition-[transform,colors] duration-150 hover:bg-[#EAE5DA] active:scale-[0.95] cursor-pointer disabled:opacity-35"
             >
               <Plus className="h-3.5 w-3.5" />
             </button>
@@ -960,40 +997,38 @@ export const PrintStage = memo(function PrintStage({
             type="button"
             onClick={handleReplayDispense}
             aria-label="Replay print dispensing"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#181715]/14 bg-[#F4F1EA]/95 text-[#181715] transition-[transform,colors] duration-150 hover:border-[#181715] active:scale-[0.97] cursor-pointer"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#181715]/14 bg-[#F4F1EA]/95 text-[#181715] backdrop-blur-sm transition-[transform,colors] duration-150 hover:border-[#181715] active:scale-[0.95] cursor-pointer"
           >
-            <Printer className="h-4 w-4" />
+            <Printer className="h-4 w-4" strokeWidth={1.75} />
           </button>
         </HoverTip>
       </div>
 
-      {/* Bottom-Right Live Photo Toggle Button */}
+      {/* Bottom-Right Live Photo Toggle Pill */}
       {liveAvailable && (
         <HoverTip
           text={
             playLive
               ? 'Live Photo is on — click to switch to Still mode'
-              : 'Still mode — click to play 1.5s Live Photo motion'
+              : 'Still mode — click to play Live Photo motion'
           }
           className="absolute right-3 bottom-3 z-20 sm:right-5 sm:bottom-5"
         >
           <button
             type="button"
-            onClick={() => {
-              playToggleClick(muted);
-              setPlayLive((p) => !p);
-            }}
+            onClick={() => setPlayLive((p) => !p)}
             aria-label={
               playLive ? 'Turn Live Photo off (Still mode)' : 'Turn Live Photo on'
             }
             aria-pressed={playLive}
-            className={`inline-flex h-9 w-9 items-center justify-center rounded-full border transition-[transform,colors] duration-150 active:scale-[0.97] cursor-pointer ${
+            className={`tactile-btn inline-flex h-9 items-center justify-center gap-1.5 rounded-full border px-2.5 text-xs font-medium backdrop-blur-sm cursor-pointer sm:px-3.5 ${
               playLive
                 ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
                 : 'border-[#181715]/14 bg-[#F4F1EA]/95 text-[#57534C] hover:border-[#181715] hover:text-[#181715]'
             }`}
           >
-            <LivePhotoIcon active={playLive} className="h-5 w-5" />
+            <LivePhotoIcon active={playLive} className="h-4 w-4 flex-shrink-0" />
+            <span className="hidden sm:inline">Live Photo</span>
           </button>
         </HoverTip>
       )}

@@ -1,15 +1,61 @@
-import { Camera } from 'lucide-react';
+import { ArrowUp, Camera, Users } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { useSlidingIndicator } from '../hooks/useSlidingIndicator';
 import { FOOTER_LINK_GROUPS, INFO_PAGE_NAV } from '../lib/infoPageRoutes';
-import { playToggleClick } from '../lib/sound';
+import { smoothScrollToY } from '../lib/smoothScroll';
 import type { InfoPageId } from '../types/booth';
+import { SlidingPill } from './SlidingIndicator';
 
 interface SiteFooterProps {
   activePage?: InfoPageId | null;
   onOpenInfoPage: (page: InfoPageId) => void;
   onEnterBooth?: () => void;
+  onEnterDuo?: () => void;
   onGoHome?: () => void;
 }
+
+type DarkroomMoodId = 'charcoal' | 'safelight' | 'tungsten';
+
+interface DarkroomMoodSpec {
+  id: DarkroomMoodId;
+  label: string;
+  bgHex: string;
+  ambientCss: string;
+  needleHex: string;
+  tickHex: string;
+}
+
+const DARKROOM_MOODS: Record<DarkroomMoodId, DarkroomMoodSpec> = {
+  charcoal: {
+    id: 'charcoal',
+    label: 'Charcoal',
+    bgHex: '#161513',
+    ambientCss:
+      'radial-gradient(ellipse 68% 58% at 50% 56%, rgba(244, 241, 234, 0.05) 0%, transparent 72%)',
+    needleHex: '#D9381E',
+    tickHex: 'rgba(217, 56, 30, 0.85)',
+  },
+  safelight: {
+    id: 'safelight',
+    label: 'Safelight',
+    bgHex: '#1C1110',
+    ambientCss:
+      'radial-gradient(ellipse 72% 62% at 50% 56%, rgba(217, 56, 30, 0.22) 0%, rgba(168, 36, 18, 0.08) 46%, transparent 76%)',
+    needleHex: '#EE5034',
+    tickHex: 'rgba(238, 80, 52, 0.9)',
+  },
+  tungsten: {
+    id: 'tungsten',
+    label: 'Tungsten',
+    bgHex: '#11171B',
+    ambientCss:
+      'radial-gradient(ellipse 72% 62% at 50% 56%, rgba(56, 136, 164, 0.22) 0%, rgba(229, 196, 120, 0.09) 48%, transparent 76%)',
+    needleHex: '#E5C478',
+    tickHex: 'rgba(229, 196, 120, 0.9)',
+  },
+};
+
+const MOOD_ORDER: DarkroomMoodId[] = ['charcoal', 'safelight', 'tungsten'];
 
 const FRAME_CODES = ['01A', '02A', '03A'];
 const FOCUS_SCALE_MARKS = [
@@ -30,20 +76,27 @@ function clamp(v: number, min: number, max: number): number {
 }
 
 /**
- * Compact darkroom editorial footer pairing a scroll-velocity-reactive horizontal
- * 35mm filmstrip marquee of KOMA Booth with a live Leica rangefinder focus-pull
- * animation: scrolling (even at the very bottom of the page) winds the film reel,
- * glides the distance scale under the vermilion needle, splits the amber/vermilion
- * rangefinder ghosts with soft optical blur, and racks cleanly back into sharp focus
- * as momentum settles.
+ * Elevated darkroom editorial footer inspired by footer.design, Atmos, Nothin',
+ * and Tactile UI: pairs a standalone curtain-call CTA header and 3-column studio
+ * directory with an interactive Darkroom Mood lighting switch, the scroll-reactive
+ * 35mm Leica rangefinder focus-pull marquee, and a tactile Rewind-to-top button.
  */
 export function SiteFooter({
   activePage = null,
   onOpenInfoPage,
   onEnterBooth,
+  onEnterDuo,
   onGoHome,
 }: SiteFooterProps) {
   const [reducedMotion, setReducedMotion] = useState(false);
+  const [moodId, setMoodId] = useState<DarkroomMoodId>('charcoal');
+  const [backToTopState, setBackToTopState] = useState({
+    visible: false,
+    onDark: false,
+  });
+  const moodTrackRef = useRef<HTMLDivElement | null>(null);
+  const moodPillRect = useSlidingIndicator(moodTrackRef, moodId);
+  const mood = DARKROOM_MOODS[moodId];
 
   const footerRef = useRef<HTMLElement | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
@@ -55,6 +108,56 @@ export function SiteFooter({
   const bracketsRef = useRef<HTMLDivElement | null>(null);
   const focusScaleRef = useRef<HTMLDivElement | null>(null);
   const focusNotchRef = useRef<HTMLSpanElement | null>(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    let rafId: number | null = null;
+    let darkEls: HTMLElement[] = Array.from(
+      document.querySelectorAll<HTMLElement>('[data-nav-theme="dark"]'),
+    );
+
+    const refreshTargets = () => {
+      darkEls = Array.from(
+        document.querySelectorAll<HTMLElement>('[data-nav-theme="dark"]'),
+      );
+      schedule();
+    };
+
+    const updateBackToTop = () => {
+      rafId = null;
+      const visible = window.scrollY > 320;
+      const sampleY = Math.max(1, window.innerHeight - 36);
+      let onDark = false;
+      for (let i = 0; i < darkEls.length; i++) {
+        const rect = darkEls[i].getBoundingClientRect();
+        if (rect.top <= sampleY && rect.bottom >= sampleY) {
+          onDark = true;
+          break;
+        }
+      }
+
+      setBackToTopState((prev) =>
+        prev.visible === visible && prev.onDark === onDark
+          ? prev
+          : { visible, onDark },
+      );
+    };
+
+    const schedule = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(updateBackToTop);
+    };
+
+    updateBackToTop();
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', refreshTargets, { passive: true });
+
+    return () => {
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', refreshTargets);
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+    };
+  }, [activePage]);
 
   useEffect(() => {
     const footerEl = footerRef.current;
@@ -73,9 +176,9 @@ export function SiteFooter({
     let halfWidth = Math.max(320, firstHalfEl.getBoundingClientRect().width);
     const focusLoopWidth = FOCUS_SCALE_MARKS.length * FOCUS_MARK_PITCH_PX;
     let offsetX = 0;
-    let direction = -1; // -1 glides left (scroll down), +1 glides right (scroll up)
-    const baseSpeed = 28; // calm ambient 35mm reel drift (px/sec)
-    let boostVelocity = 0; // inertial scroll-impulse velocity (px/sec)
+    let direction = -1;
+    const baseSpeed = 28;
+    let boostVelocity = 0;
     let smoothedSkew = 0;
     let smoothedDefocus = 0;
     let lastTime = performance.now();
@@ -88,7 +191,6 @@ export function SiteFooter({
     let inView = false;
     let lastFilterCss = 'none';
 
-    // Cached layout geometry — updated only on resize/RO, NEVER inside rAF ticks
     let footerTop = 0;
     let footerHeight = 320;
     let viewportH = window.innerHeight || 800;
@@ -112,7 +214,10 @@ export function SiteFooter({
       const rectTop = footerTop - currentScrollY;
       const entered = viewportH - rectTop;
       if (entered <= 0) return 1;
-      const revealSpan = Math.max(120, Math.min(footerHeight * 0.85, viewportH * 0.55));
+      const revealSpan = Math.max(
+        120,
+        Math.min(footerHeight * 0.85, viewportH * 0.55),
+      );
       if (currentScrollY + viewportH >= docHeight - 6) return 0;
       return clamp(1 - entered / revealSpan, 0, 1);
     };
@@ -232,29 +337,24 @@ export function SiteFooter({
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
 
-      // Frame-rate-independent exponential damping
       boostVelocity *= Math.exp(-dt * 3.4);
       if (Math.abs(boostVelocity) < 0.5) boostVelocity = 0;
 
       const totalVelocity = direction * baseSpeed + boostVelocity;
       offsetX += totalVelocity * dt;
 
-      // Seamless infinite horizontal loop wrap
       while (offsetX <= -halfWidth) offsetX += halfWidth;
       while (offsetX > 0) offsetX -= halfWidth;
 
-      // Combine entry focus-reveal defocus + live scroll-burst velocity defocus
       const velocityDefocus = clamp(Math.abs(boostVelocity) / 420, 0, 1);
       const entryDefocus = getFooterVisibilityDefocus();
       const targetDefocus = Math.max(velocityDefocus, entryDefocus);
       smoothedDefocus +=
         (targetDefocus - smoothedDefocus) * Math.min(1, dt * 11);
 
-      // Subtle kinetic film-reel slant proportional to burst speed
       const targetSkew = clamp(boostVelocity * 0.007, -6.5, 6.5);
       smoothedSkew += (targetSkew - smoothedSkew) * Math.min(1, dt * 14);
 
-      // 1. Primary wordmark track (racks softly into tack-sharp 0px focus as speed settles)
       const blurPx = smoothedDefocus * 3.2;
       trackEl.style.transform = `translate3d(${offsetX.toFixed(
         2,
@@ -266,7 +366,6 @@ export function SiteFooter({
         trackEl.style.filter = nextFilterCss;
       }
 
-      // 2. Dual Leica rangefinder split-image ghost tracks (amber + vermilion)
       const splitPx = smoothedDefocus * 26;
       const splitY = smoothedDefocus * 5;
       const ghostOpacity = smoothedDefocus * 0.52;
@@ -294,7 +393,6 @@ export function SiteFooter({
           ghostOpacity < 0.01 ? '0' : (ghostOpacity * 0.92).toFixed(3);
       }
 
-      // 3. Synchronized 35mm film sprocket wrap
       let sprocketX = offsetX % SPROCKET_PITCH_PX;
       if (sprocketX > 0) sprocketX -= SPROCKET_PITCH_PX;
       const sprocketTransform = `translate3d(${sprocketX.toFixed(2)}px, 0, 0)`;
@@ -305,7 +403,6 @@ export function SiteFooter({
         bottomSprocketsRef.current.style.transform = sprocketTransform;
       }
 
-      // 4. Leica lens distance scale gliding in lockstep under center vermilion needle
       if (focusScaleRef.current) {
         let scaleX = (offsetX * 0.55) % focusLoopWidth;
         if (scaleX > 0) scaleX -= focusLoopWidth;
@@ -314,7 +411,6 @@ export function SiteFooter({
         )}px, 0, 0)`;
       }
 
-      // 5. Corner L-brackets tighten crisply into focus lock + telemetry status flips
       const focusLock = 1 - smoothedDefocus;
       if (bracketsRef.current) {
         const bScale = 1 + smoothedDefocus * 0.032;
@@ -373,13 +469,17 @@ export function SiteFooter({
           >
             KOMA <span className="italic">Booth</span>
           </span>
+          {/* Vertical hairline registration tick + frame code (zero dot motifs) */}
           <span
             aria-hidden="true"
-            className={`flex flex-col items-center gap-1.5 px-2 sm:px-3 ${
+            className={`flex flex-col items-center gap-2 px-2 sm:px-3 ${
               ghostColorClass ? 'opacity-0' : ''
             }`}
           >
-            <span className="h-2 w-2 rounded-full bg-[#D9381E]" />
+            <span
+              className="h-4 w-px transition-colors duration-400"
+              style={{ backgroundColor: mood.tickHex }}
+            />
             <span className="font-mono text-[9px] tracking-[0.16em] text-[#8E8980] tabular-nums sm:text-[10px]">
               {code}
             </span>
@@ -425,7 +525,7 @@ export function SiteFooter({
           </div>
         ) : (
           <div className="relative py-3 sm:py-4">
-            {/* Viewfinder Corner L-Brackets (tighten smoothly onto focus lock) */}
+            {/* Viewfinder Corner L-Brackets */}
             <div
               ref={bracketsRef}
               aria-hidden="true"
@@ -510,13 +610,13 @@ export function SiteFooter({
         </div>
       </div>
 
-      {/* Compact Leica Focus Distance Ring Gliding Under Vermilion Center Needle */}
+      {/* Leica Focus Distance Ring Gliding Under Center Needle */}
       {!reducedMotion && (
         <div aria-hidden="true" className="mt-3.5 flex flex-col items-center">
           <span
             ref={focusNotchRef}
-            className="mb-1 block h-[2px] w-9 rounded-full bg-[#D9381E] will-change-transform"
-            style={{ opacity: 0.95 }}
+            className="mb-1 block h-[2px] w-9 rounded-full transition-colors duration-400 will-change-transform"
+            style={{ opacity: 0.95, backgroundColor: mood.needleHex }}
           />
           <div
             className="relative w-full max-w-md overflow-hidden"
@@ -555,31 +655,57 @@ export function SiteFooter({
   return (
     <footer
       ref={footerRef}
-      className="overflow-hidden border-t border-[#181715] bg-[#161513] text-[#F4F1EA]"
+      data-nav-theme="dark"
+      className="relative overflow-hidden border-t border-[#F4F1EA]/12 text-[#F4F1EA] transition-colors duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+      style={{ backgroundColor: mood.bgHex }}
     >
-      <div className="mx-auto w-full max-w-5xl px-5 pt-9 pb-6 sm:px-8 sm:pt-11 sm:pb-7">
-        {/* Top Row: Open Booth Action + Clean 3-Column Studio Link Directory */}
-        <div className="grid grid-cols-1 items-start gap-7 border-b border-[#F4F1EA]/12 pb-7 sm:gap-8 lg:grid-cols-12 lg:pb-9">
+      {/* Subtle interactive darkroom enlarger ambient sheen */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 transition-opacity duration-500"
+        style={{ background: mood.ambientCss }}
+      />
+
+      <div className="relative mx-auto w-full max-w-6xl px-5 pt-12 pb-7 sm:px-8 sm:pt-16 sm:pb-8">
+        {/* Top Row: Standalone Editorial Closing Heading + CTAs & 3-Column Directory */}
+        <div className="grid grid-cols-1 items-start gap-10 border-b border-[#F4F1EA]/12 pb-10 lg:grid-cols-12 lg:pb-12">
           {onEnterBooth && (
-            <div className="lg:col-span-4">
-              <button
-                type="button"
-                onClick={() => {
-                  playToggleClick(false);
-                  onEnterBooth();
-                }}
-                className="tactile-btn inline-flex min-h-[40px] items-center gap-2 rounded-full border border-[#F4F1EA]/28 bg-transparent px-4 text-xs font-medium text-[#F4F1EA] transition-colors hover:border-[#F4F1EA] hover:bg-[#F4F1EA] hover:text-[#181715] cursor-pointer sm:min-h-[42px] sm:px-5"
-              >
-                <Camera className="h-3.5 w-3.5" strokeWidth={1.75} />
-                <span>Open the booth</span>
-              </button>
+            <div className="lg:col-span-5">
+              <h2 className="font-editorial text-[clamp(2.15rem,4vw,3.1rem)] leading-[1.03] tracking-[-0.02em] text-[#F4F1EA]">
+                Step behind the curtain.
+              </h2>
+              <div className="mt-6 flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onEnterBooth();
+                  }}
+                  className="tactile-btn inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#F4F1EA] bg-[#F4F1EA] px-5 text-xs font-medium text-[#181715] transition-colors hover:bg-[#EAE5DA] cursor-pointer sm:text-[13px]"
+                >
+                  <Camera className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  <span>Open booth</span>
+                </button>
+
+                {onEnterDuo && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onEnterDuo();
+                    }}
+                    className="tactile-btn inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#F4F1EA]/28 bg-transparent px-5 text-xs font-medium text-[#F4F1EA] transition-colors hover:border-[#F4F1EA] hover:bg-[#F4F1EA]/10 cursor-pointer sm:text-[13px]"
+                  >
+                    <Users className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    <span>Start Duo Booth</span>
+                  </button>
+                )}
+              </div>
             </div>
           )}
 
           <nav
             aria-label="Footer navigation"
-            className={`grid grid-cols-3 gap-x-4 gap-y-5 sm:gap-x-6 ${
-              onEnterBooth ? 'lg:col-span-8' : 'lg:col-span-12'
+            className={`grid grid-cols-3 gap-x-4 gap-y-6 sm:gap-x-8 ${
+              onEnterBooth ? 'lg:col-span-7 lg:pt-1' : 'lg:col-span-12'
             }`}
           >
             {FOOTER_LINK_GROUPS.map((group) => (
@@ -587,7 +713,7 @@ export function SiteFooter({
                 <h3 className="font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-[#A8A298]">
                   {group.heading}
                 </h3>
-                <ul className="mt-2.5 space-y-2">
+                <ul className="mt-3 space-y-2.5">
                   {group.pages.map((pageId) => {
                     const meta = INFO_PAGE_NAV[pageId];
                     const isActive = activePage === pageId;
@@ -597,23 +723,16 @@ export function SiteFooter({
                           href={meta.hash}
                           onClick={(e) => {
                             e.preventDefault();
-                            playToggleClick(false);
                             onOpenInfoPage(pageId);
                           }}
                           aria-current={isActive ? 'page' : undefined}
-                          className={`inline-flex items-center gap-1.5 text-xs font-medium transition-colors cursor-pointer sm:text-sm ${
+                          className={`inline-flex items-center text-xs font-medium transition-colors cursor-pointer sm:text-sm ${
                             isActive
-                              ? 'text-[#F4F1EA]'
+                              ? 'text-[#F4F1EA] underline decoration-[#F4F1EA]/70 underline-offset-[0.24em]'
                               : 'text-[#C4BEB4] hover:text-[#F4F1EA]'
                           }`}
                         >
-                          {isActive && (
-                            <span
-                              aria-hidden="true"
-                              className="h-1.5 w-1.5 flex-shrink-0 rounded-full bg-[#D9381E]"
-                            />
-                          )}
-                          <span>{meta.label}</span>
+                          {meta.label}
                         </a>
                       </li>
                     );
@@ -622,6 +741,41 @@ export function SiteFooter({
               </div>
             ))}
           </nav>
+        </div>
+
+        {/* Interactive Darkroom Mood Switcher */}
+        <div className="flex justify-end pt-6">
+          <div
+            ref={moodTrackRef}
+            role="radiogroup"
+            aria-label="Darkroom footer lighting mood"
+            className="relative inline-flex items-center rounded-full border border-[#F4F1EA]/14 bg-[#F4F1EA]/[0.05] p-0.5"
+          >
+            <SlidingPill rect={moodPillRect} className="bg-[#F4F1EA]" />
+            {MOOD_ORDER.map((id) => {
+              const item = DARKROOM_MOODS[id];
+              const active = moodId === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  data-pill-key={id}
+                  onClick={() => {
+                    setMoodId(id);
+                  }}
+                  className={`relative z-10 inline-flex min-h-[28px] items-center rounded-full px-3 text-[11px] font-medium transition-colors duration-200 cursor-pointer ${
+                    active
+                      ? 'text-[#181715]'
+                      : 'text-[#C4BEB4] hover:text-[#F4F1EA]'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {/* Scroll-Reactive Horizontal 35mm Marquee + Leica Rangefinder Focus Pull */}
@@ -639,12 +793,37 @@ export function SiteFooter({
         )}
 
         {/* Minimal Copyright Line */}
-        <div className="border-t border-[#F4F1EA]/12 pt-4">
+        <div className="border-t border-[#F4F1EA]/12 pt-5">
           <p className="font-mono text-[11px] tracking-[0.12em] text-[#8E8980]">
             © {new Date().getFullYear()} KOMA BOOTH
           </p>
         </div>
       </div>
+
+      {/* Floating Circular Back-to-Top Arrow at Bottom-Right of the Page */}
+      <button
+        type="button"
+        onClick={() => {
+          smoothScrollToY(0);
+        }}
+        aria-label="Back to top"
+        title="Back to top"
+        tabIndex={backToTopState.visible ? 0 : -1}
+        className={`group fixed right-5 bottom-5 z-30 inline-flex h-11 w-11 items-center justify-center rounded-full border backdrop-blur-md transition-[opacity,transform,background-color,border-color,color] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.95] cursor-pointer sm:right-7 sm:bottom-7 ${
+          backToTopState.visible
+            ? 'pointer-events-auto scale-100 opacity-100'
+            : 'pointer-events-none translate-y-2 scale-95 opacity-0'
+        } ${
+          backToTopState.onDark
+            ? 'border-[#F4F1EA]/24 bg-[#161513]/72 text-[#F4F1EA] hover:border-[#F4F1EA] hover:bg-[#F4F1EA] hover:text-[#181715]'
+            : 'border-[#181715]/16 bg-[#F4F1EA]/85 text-[#181715] hover:border-[#181715] hover:bg-[#181715] hover:text-[#F4F1EA]'
+        }`}
+      >
+        <ArrowUp
+          className="h-4 w-4 transition-transform duration-150 group-hover:-translate-y-0.5"
+          strokeWidth={1.75}
+        />
+      </button>
     </footer>
   );
 }

@@ -33,6 +33,12 @@ export interface CylinderRenderState {
   hoveredVirtualSlot: number | null;
   /** Subtle overall opacity fade-in (0..1) */
   globalAlpha: number;
+  /** Dynamic kinetic motion-blur strength during spins/drags/scroll (0..1) */
+  motionBlur?: number;
+  /** Signed direction of film travel for directional blur & lens fringe (-1..1) */
+  motionDir?: number;
+  /** Elapsed time in seconds for subtle living celluloid sheen */
+  timeSec?: number;
 }
 
 export interface CylinderRendererBackend {
@@ -313,6 +319,9 @@ const FRAGMENT_SHADER_SRC = `
   uniform float uGlobalAlpha;
   uniform float uFragShadowPass;
   uniform vec3 uActiveBorderColor;
+  uniform float uMotionBlur;
+  uniform float uMotionDir;
+  uniform float uTime;
 
   varying vec2 vUv;
   varying float vAngle;
@@ -323,8 +332,9 @@ const FRAGMENT_SHADER_SRC = `
       discard;
     }
 
-    // Crisp horizon anti-aliased edge
-    float horizonAlpha = 1.0 - smoothstep(uHorizon - 0.055, uHorizon, absAngle);
+    float angleRatio = clamp(absAngle / max(0.001, uHorizon), 0.0, 1.0);
+    // Soft feathered horizon roll-off
+    float horizonAlpha = 1.0 - smoothstep(uHorizon - 0.14, uHorizon, absAngle);
 
     // Analytical rounded-rectangle SDF in aspect-normalized card space
     vec2 halfSize = vec2(uCardAspect * 0.5, 0.5);
@@ -334,8 +344,8 @@ const FRAGMENT_SHADER_SRC = `
     float sdf = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;
 
     if (uFragShadowPass > 0.5) {
-      float softShadow = 1.0 - smoothstep(-0.045, 0.015, sdf);
-      float shadowOpacity = mix(0.11, 0.20, uFocus) * softShadow * horizonAlpha * uGlobalAlpha;
+      float softShadow = 1.0 - smoothstep(-0.055, 0.02, sdf);
+      float shadowOpacity = mix(0.09, 0.22, uFocus) * softShadow * horizonAlpha * uGlobalAlpha;
       gl_FragColor = vec4(0.094, 0.090, 0.082, shadowOpacity);
       return;
     }
@@ -345,18 +355,63 @@ const FRAGMENT_SHADER_SRC = `
       discard;
     }
 
-    vec4 tex = texture2D(uTexture, vUv);
+    // Optical shallow depth-of-field on receding curved side frames (hover racks back toward focus)
+    float peripheralDepth = smoothstep(0.14, 0.92, angleRatio);
+    float hoverRack = 1.0 - uHover * 0.68;
+    float dofBlur = clamp(pow(1.0 - uFocus, 1.3) * 0.62 + peripheralDepth * 0.64, 0.0, 1.0) * hoverRack;
+    float spinBlur = clamp(uMotionBlur, 0.0, 1.0);
+    float totalBlur = clamp(dofBlur + spinBlur * 0.85, 0.0, 1.35);
 
-    // Subtle atmospheric depth & hover responsiveness
-    float lumaFactor = mix(0.86, 1.0, max(uFocus, uHover * 0.65));
+    // Hardware mipmap LOD bias + 5-tap optical bokeh / directional motion-blur kernel
+    float lodBias = totalBlur * 2.35;
+    float spreadX = dofBlur * 0.0115 + spinBlur * 0.028;
+    float spreadY = dofBlur * 0.0075 + spinBlur * 0.0025;
+
+    vec4 c0 = texture2D(uTexture, vUv, lodBias);
+    vec4 tex = c0;
+    if (totalBlur > 0.03) {
+      vec2 uvL = clamp(vUv + vec2(-spreadX, spreadY * 0.35), 0.002, 0.998);
+      vec2 uvR = clamp(vUv + vec2(spreadX, -spreadY * 0.35), 0.002, 0.998);
+      vec2 uvT = clamp(vUv + vec2(spreadX * 0.25, -spreadY), 0.002, 0.998);
+      vec2 uvB = clamp(vUv + vec2(-spreadX * 0.25, spreadY), 0.002, 0.998);
+
+      vec4 cL = texture2D(uTexture, uvL, lodBias + 0.35);
+      vec4 cR = texture2D(uTexture, uvR, lodBias + 0.35);
+      vec4 cT = texture2D(uTexture, uvT, lodBias + 0.35);
+      vec4 cB = texture2D(uTexture, uvB, lodBias + 0.35);
+
+      tex = c0 * 0.36 + (cL + cR) * 0.21 + (cT + cB) * 0.11;
+
+      // Subtle 35mm optical chromatic edge separation during spin & deep peripheral defocus
+      float chromaAmt = spinBlur * 0.0068 + peripheralDepth * 0.0026 * hoverRack;
+      if (chromaAmt > 0.0006) {
+        float dir = abs(uMotionDir) > 0.05 ? sign(uMotionDir) : 1.0;
+        vec2 cShift = vec2(chromaAmt * dir, 0.0);
+        float rCh = texture2D(uTexture, clamp(vUv + cShift, 0.002, 0.998), lodBias).r;
+        float bCh = texture2D(uTexture, clamp(vUv - cShift, 0.002, 0.998), lodBias).b;
+        float chromaMix = clamp(spinBlur * 0.72 + peripheralDepth * 0.32, 0.0, 0.78);
+        tex.r = mix(tex.r, rCh, chromaMix);
+        tex.b = mix(tex.b, bCh, chromaMix);
+      }
+    }
+
+    // Atmospheric depth luminance & warm stone mist dissolve toward far curved edges
+    float lumaFactor = mix(0.84, 1.0, max(uFocus, uHover * 0.72));
     vec3 color = tex.rgb * lumaFactor;
 
-    // Gentle warm darkroom top-center sheen on the active center frame
-    if (uFocus > 0.05) {
-      float distSheen = length((vUv - vec2(0.5, 0.2)) * vec2(1.0, 1.25));
-      float sheen = (1.0 - smoothstep(0.0, 0.68, distSheen)) * 0.075 * uFocus;
+    // Soft living projector sheen sweeping gently across the active 35mm glossy celluloid
+    if (uFocus > 0.04) {
+      float sweepX = 0.5 + sin(uTime * 0.65) * 0.16;
+      float sweepY = 0.24 + cos(uTime * 0.45) * 0.06;
+      float distSheen = length((vUv - vec2(sweepX, sweepY)) * vec2(0.95, 1.3));
+      float sheen = (1.0 - smoothstep(0.0, 0.72, distSheen)) * 0.095 * uFocus;
       color += vec3(1.0, 0.955, 0.84) * sheen;
     }
+
+    // Blend far-curving outer edges gently toward warm matte stone (#EAE5DA)
+    vec3 stoneMist = vec3(0.918, 0.898, 0.855);
+    float mistWeight = smoothstep(0.54, 0.98, angleRatio) * 0.42 * hoverRack;
+    color = mix(color, stoneMist, mistWeight);
 
     // Crisp hairline active border accent when card sits in the center spotlight
     float borderThickness = 0.0075;
@@ -364,7 +419,8 @@ const FRAGMENT_SHADER_SRC = `
     float borderWeight = clamp(uFocus * 0.88 + uHover * 0.45, 0.0, 1.0);
     color = mix(color, uActiveBorderColor, borderBand * borderWeight);
 
-    float alpha = tex.a * cornerAlpha * horizonAlpha * uGlobalAlpha;
+    float depthFade = mix(0.76, 1.0, max(uFocus, uHover * 0.82));
+    float alpha = tex.a * cornerAlpha * horizonAlpha * depthFade * uGlobalAlpha;
     gl_FragColor = vec4(color, alpha);
   }
 `;
@@ -498,6 +554,9 @@ function createWebGLBackend(
     uHover: gl.getUniformLocation(program, 'uHover'),
     uGlobalAlpha: gl.getUniformLocation(program, 'uGlobalAlpha'),
     uActiveBorderColor: gl.getUniformLocation(program, 'uActiveBorderColor'),
+    uMotionBlur: gl.getUniformLocation(program, 'uMotionBlur'),
+    uMotionDir: gl.getUniformLocation(program, 'uMotionDir'),
+    uTime: gl.getUniformLocation(program, 'uTime'),
   };
 
   const textures: WebGLTexture[] = [];
@@ -608,6 +667,9 @@ function createWebGLBackend(
       gl.uniform1f(loc.uCardAspect, CARD_ASPECT);
       gl.uniform1f(loc.uAaWidth, aaWidth);
       gl.uniform1f(loc.uGlobalAlpha, state.globalAlpha);
+      gl.uniform1f(loc.uMotionBlur, state.motionBlur ?? 0);
+      gl.uniform1f(loc.uMotionDir, state.motionDir ?? 0);
+      gl.uniform1f(loc.uTime, state.timeSec ?? 0);
       gl.uniform1i(loc.uTexture, 0);
 
       const slotStep = getSlotStep(config.slotCount);
@@ -737,6 +799,9 @@ function createCanvas2DBackend(
         const src = cardCanvases[item.eraIdx];
         if (!src) continue;
         const srcSliceW = src.width / sliceCount;
+        const focus = Math.max(0, 1 - Math.abs(item.theta) / (slotStep * 0.85));
+        const depthAlpha = (0.68 + focus * 0.32) * state.globalAlpha;
+        ctx.globalAlpha = depthAlpha;
 
         for (let s = 0; s < sliceCount; s++) {
           const u0 = s / sliceCount;

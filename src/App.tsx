@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { KioskEntrance } from './components/KioskEntrance';
+import { KioskEntrance, type BoothLaunchPreset } from './components/KioskEntrance';
 import { StartupPrinterLoader } from './components/StartupPrinterLoader';
 import { StudioHeader } from './components/StudioHeader';
 
@@ -27,6 +27,7 @@ import { parseRoomCodeFromUrl } from './lib/duoProtocol';
 import { normalizeDuoPlacement } from './lib/duoPlacement';
 import { getInfoPageHash, parseInfoPageHash } from './lib/infoPageRoutes';
 import { LAYOUTS } from './lib/layouts';
+import { STUDIO_LIGHT_MODES, type StudioLightMode } from './lib/studioLight';
 import type {
   AppState,
   CapturedShot,
@@ -118,6 +119,8 @@ export function App() {
     DEFAULT_CUSTOMIZATION,
   );
   const [muted, setMuted] = useState(false);
+  const [studioLightMode, setStudioLightMode] =
+    useState<StudioLightMode>('studio');
   const [studioBusy, setStudioBusy] = useState(false);
   const [duoTimerMode, setDuoTimerMode] = useState<TimerMode>(3);
   const [duoLiveBurst, setDuoLiveBurst] = useState(true);
@@ -391,15 +394,27 @@ export function App() {
     }
   }, [duoGateActive, duoIsConnected, duoRole]);
 
-  const handleEnterBooth = useCallback(() => {
-    setActiveInfoPage(null);
-    clearInfoHashIfPresent();
-    if (duoIsConnected) {
-      setAppState(duoRole === 'guest' ? 'capture' : 'select-card');
-      return;
-    }
-    setModeChooserOpen(true);
-  }, [clearInfoHashIfPresent, duoIsConnected, duoRole]);
+  const handleEnterBooth = useCallback(
+    (preset?: BoothLaunchPreset) => {
+      if (preset && (preset.finish || preset.filter)) {
+        setOptions((prev) => ({
+          ...prev,
+          ...(preset.finish ? { finish: preset.finish } : {}),
+          ...(preset.filter
+            ? { filter: preset.filter, applyFilterToAll: false }
+            : {}),
+        }));
+      }
+      setActiveInfoPage(null);
+      clearInfoHashIfPresent();
+      if (duoIsConnected) {
+        setAppState(duoRole === 'guest' ? 'capture' : 'select-card');
+        return;
+      }
+      setModeChooserOpen(true);
+    },
+    [clearInfoHashIfPresent, duoIsConnected, duoRole],
+  );
 
   const handleChooseSolo = useCallback(() => {
     setModeChooserOpen(false);
@@ -541,7 +556,7 @@ export function App() {
 
       {appState === 'entrance' ? (
         activeInfoPage ? (
-          <div key="info-reader" className="animate-view-enter">
+          <div key="info-reader" className="animate-page-fade">
             <Suspense
               fallback={
                 <div className="flex min-h-[100dvh] items-center justify-center bg-[#F4F1EA] font-mono text-xs uppercase tracking-[0.16em] text-[#57534C]">
@@ -559,7 +574,7 @@ export function App() {
             </Suspense>
           </div>
         ) : (
-          <div key="entrance" className="animate-view-enter">
+          <div key="entrance" className="animate-page-fade">
             <KioskEntrance
               onEnter={handleEnterBooth}
               onEnterDuo={handleChooseDuo}
@@ -568,85 +583,100 @@ export function App() {
           </div>
         )
       ) : (
-        <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden bg-[#F4F1EA] text-[#181715]">
-          <StudioHeader
-            activeStep={appState}
-            canAccessPrint={canAccessPrint && !studioBusy}
-            disabled={studioBusy}
-            muted={muted}
-            duoStatus={duo.status}
-            onOpenDuo={handleOpenDuoFromStudio}
-            onReplayHints={studioHints.resetAll}
-            onToggleMute={handleToggleMute}
-            onGoHome={handleHeaderGoHome}
-            onSelectStep={handleSelectStudioStep}
-          />
-
-          <div
-            key={appState}
-            className="animate-view-enter flex min-h-0 flex-1 flex-col"
-          >
-            <Suspense
-              fallback={
-                <div className="flex flex-1 items-center justify-center bg-[#EAE5DA]/60 font-mono text-xs uppercase tracking-[0.16em] text-[#57534C]">
-                  Opening studio…
-                </div>
-              }
+        (() => {
+          const activeHeaderLightMode: StudioLightMode =
+            appState === 'capture' ? studioLightMode : 'studio';
+          const activeLightTokens = STUDIO_LIGHT_MODES[activeHeaderLightMode];
+          return (
+            <div
+              className={`relative flex h-[100dvh] w-full flex-col overflow-hidden transition-[background-color,color] duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                activeLightTokens.isDark ? 'text-[#F4F1EA]' : 'text-[#181715]'
+              }`}
+              style={{ backgroundColor: activeLightTokens.stageBg }}
             >
-              {appState === 'select-card' && (
-                <CardStudio
-                  layoutId={layoutId}
-                  onLayoutChange={handleLayoutChange}
-                  finishId={options.finish}
-                  onFinishChange={handleFinishChange}
-                  filterId={options.filter}
-                  muted={muted}
-                  hints={studioHints}
-                  onStartShooting={handleStartShooting}
-                />
-              )}
+              <StudioHeader
+                activeStep={appState}
+                lightMode={activeHeaderLightMode}
+                canAccessPrint={canAccessPrint && !studioBusy}
+                disabled={studioBusy}
+                muted={muted}
+                duoStatus={duo.status}
+                onOpenDuo={handleOpenDuoFromStudio}
+                onReplayHints={studioHints.resetAll}
+                onToggleMute={handleToggleMute}
+                onGoHome={handleHeaderGoHome}
+                onSelectStep={handleSelectStudioStep}
+              />
 
-              {appState === 'capture' && (
-                <CaptureBooth
-                  layoutId={layoutId}
-                  finishId={options.finish}
-                  filterId={options.filter}
-                  onFilterChange={handleFilterChange}
-                  shots={shots}
-                  onSetSlotShot={handleSetSlotShot}
-                  onSwapSlots={handleSwapSlotsWithSync}
-                  onClearAllShots={handleClearAllWithSync}
-                  muted={muted}
-                  onBusyChange={setStudioBusy}
-                  onProceedToDispenser={handleProceedToDispenser}
-                  duo={duo}
-                  remoteCountdown={remoteCountdown}
-                  remoteFlashTick={remoteFlashTick}
-                  onOpenDuoModal={handleOpenDuoFromStudio}
-                  onTimerModeSync={setDuoTimerMode}
-                  onLiveBurstSync={setDuoLiveBurst}
-                  duoPlacement={duoPlacement}
-                  onDuoPlacementChange={setDuoPlacementRaw}
-                  hints={studioHints}
-                />
-              )}
+              <div
+                key={appState}
+                className="animate-studio-stage flex min-h-0 flex-1 flex-col"
+              >
+                <Suspense
+                  fallback={
+                    <div className="flex flex-1 items-center justify-center bg-[#EAE5DA]/60 font-mono text-xs uppercase tracking-[0.16em] text-[#57534C]">
+                      Opening studio…
+                    </div>
+                  }
+                >
+                  {appState === 'select-card' && (
+                    <CardStudio
+                      layoutId={layoutId}
+                      onLayoutChange={handleLayoutChange}
+                      finishId={options.finish}
+                      onFinishChange={handleFinishChange}
+                      filterId={options.filter}
+                      muted={muted}
+                      hints={studioHints}
+                      onStartShooting={handleStartShooting}
+                    />
+                  )}
 
-              {appState === 'dispenser' && (
-                <PrintDispenser
-                  layoutId={layoutId}
-                  shots={shots}
-                  options={options}
-                  onChangeOptions={handleChangeOptions}
-                  onSwapSlots={handleSwapSlotsWithSync}
-                  muted={muted}
-                  onBusyChange={setStudioBusy}
-                  onStartNewSession={handleStartNewSession}
-                  hints={studioHints}
-                />
-              )}
-            </Suspense>
-          </div>
-        </div>
+                  {appState === 'capture' && (
+                    <CaptureBooth
+                      layoutId={layoutId}
+                      finishId={options.finish}
+                      filterId={options.filter}
+                      onFilterChange={handleFilterChange}
+                      lightMode={studioLightMode}
+                      onLightModeChange={setStudioLightMode}
+                      shots={shots}
+                      onSetSlotShot={handleSetSlotShot}
+                      onSwapSlots={handleSwapSlotsWithSync}
+                      onClearAllShots={handleClearAllWithSync}
+                      muted={muted}
+                      onBusyChange={setStudioBusy}
+                      onProceedToDispenser={handleProceedToDispenser}
+                      duo={duo}
+                      remoteCountdown={remoteCountdown}
+                      remoteFlashTick={remoteFlashTick}
+                      onOpenDuoModal={handleOpenDuoFromStudio}
+                      onTimerModeSync={setDuoTimerMode}
+                      onLiveBurstSync={setDuoLiveBurst}
+                      duoPlacement={duoPlacement}
+                      onDuoPlacementChange={setDuoPlacementRaw}
+                      hints={studioHints}
+                    />
+                  )}
+
+                  {appState === 'dispenser' && (
+                    <PrintDispenser
+                      layoutId={layoutId}
+                      shots={shots}
+                      options={options}
+                      onChangeOptions={handleChangeOptions}
+                      onSwapSlots={handleSwapSlotsWithSync}
+                      muted={muted}
+                      onBusyChange={setStudioBusy}
+                      onStartNewSession={handleStartNewSession}
+                      hints={studioHints}
+                    />
+                  )}
+                </Suspense>
+              </div>
+            </div>
+          );
+        })()
       )}
 
       {modeChooserOpen && (

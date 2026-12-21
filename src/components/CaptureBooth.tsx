@@ -24,10 +24,10 @@ import {
   type DuoSlotOwner,
 } from '../lib/duoPlacement';
 import { LAYOUTS } from '../lib/layouts';
+import { STUDIO_LIGHT_MODES, type StudioLightMode } from '../lib/studioLight';
 import {
   playCountdownTick,
   playShutterClick,
-  playToggleClick,
 } from '../lib/sound';
 import type {
   CapturedShot,
@@ -49,6 +49,8 @@ interface CaptureBoothProps {
   finishId: PaperFinishId;
   filterId: FilterId;
   onFilterChange: (filterId: FilterId) => void;
+  lightMode: StudioLightMode;
+  onLightModeChange: (mode: StudioLightMode) => void;
   shots: (CapturedShot | null)[];
   onSetSlotShot: (index: number, shot: CapturedShot | null) => void;
   onSwapSlots?: (fromIndex: number, toIndex: number) => void;
@@ -89,6 +91,8 @@ export function CaptureBooth({
   finishId,
   filterId,
   onFilterChange,
+  lightMode,
+  onLightModeChange,
   shots,
   onSetSlotShot,
   onSwapSlots,
@@ -125,6 +129,7 @@ export function CaptureBooth({
   const [liveBurstEnabled, setLiveBurstEnabled] = useState(true);
   const [faceFilterId, setFaceFilterId] = useState<FaceFilterId>('none');
   const [faceTrayOpen, setFaceTrayOpen] = useState(false);
+  const [lightTrayOpen, setLightTrayOpen] = useState(false);
   const [isSpacePressed, setIsSpacePressed] = useState(false);
 
   const [isCapturing, setIsCapturing] = useState(false);
@@ -849,6 +854,7 @@ export function CaptureBooth({
     }
 
     setFaceTrayOpen(false);
+    setLightTrayOpen(false);
     setTurnAlertBanner(null);
 
     if (targetedRetakeIdx !== null) {
@@ -919,14 +925,19 @@ export function CaptureBooth({
   }, []);
 
   const handleToggleMirror = useCallback(() => {
-    playToggleClick(mutedRef.current);
     setIsMirrored((m) => !m);
   }, []);
 
   const handleToggleFaceTray = useCallback(() => {
-    playToggleClick(mutedRef.current);
     hints?.markSeen('shoot-tools');
+    setLightTrayOpen(false);
     setFaceTrayOpen((open) => !open);
+  }, [hints]);
+
+  const handleToggleLightTray = useCallback(() => {
+    hints?.markSeen('shoot-tools');
+    setFaceTrayOpen(false);
+    setLightTrayOpen((open) => !open);
   }, [hints]);
 
   const handleToggleLiveBurst = useCallback(() => {
@@ -965,6 +976,7 @@ export function CaptureBooth({
       if (targetedRetakeIdx === index) {
         if (cameraStatus === 'ready' && (!isDuoConnected || isMyDuoTurn)) {
           setFaceTrayOpen(false);
+          setLightTrayOpen(false);
           setTurnAlertBanner(null);
           void runCaptureForSlots([index]);
         } else {
@@ -972,7 +984,6 @@ export function CaptureBooth({
         }
         return;
       }
-      playToggleClick(mutedRef.current);
       setTargetedRetakeIdx(index);
     },
     [cameraStatus, hints, isDuoConnected, isMyDuoTurn, runCaptureForSlots, targetedRetakeIdx],
@@ -985,16 +996,13 @@ export function CaptureBooth({
       setTargetedRetakeIdx(null);
       if (swapSourceIdx === null) {
         if (!shots[index]) return;
-        playToggleClick(mutedRef.current);
         setSwapSourceIdx(index);
         return;
       }
       if (swapSourceIdx === index) {
-        playToggleClick(mutedRef.current);
         setSwapSourceIdx(null);
         return;
       }
-      playToggleClick(mutedRef.current);
       onSwapSlots(swapSourceIdx, index);
       setSwapSourceIdx(null);
     },
@@ -1140,6 +1148,7 @@ export function CaptureBooth({
     effectiveCountdown === null &&
     cameraStatus === 'ready' &&
     !faceTrayOpen &&
+    !lightTrayOpen &&
     !turnAlertBanner &&
     !isWaitingForFriendTurn &&
     !viewfinderStatus &&
@@ -1170,7 +1179,7 @@ export function CaptureBooth({
         <div
           key={flashKey}
           aria-hidden="true"
-          className="animate-shutter-flash pointer-events-none fixed inset-0 z-50 bg-[#FAF9F6]"
+          className="animate-shutter-flash pointer-events-none fixed inset-0 z-50 bg-[#FFFFFF]"
         />
       )}
 
@@ -1180,8 +1189,10 @@ export function CaptureBooth({
             layoutId={layoutId}
             finishId={finishId}
             filterId={filterId}
+            lightMode={lightMode}
             faceFilterId={faceFilterId}
             faceTrayOpen={faceTrayOpen}
+            lightTrayOpen={lightTrayOpen}
             cameraStatus={cameraStatus}
             errorMessage={errorMessage}
             isMirrored={isMirrored}
@@ -1220,6 +1231,8 @@ export function CaptureBooth({
             onProceedToPrint={handleProceed}
             onToggleFaceTray={handleToggleFaceTray}
             onSelectFaceFilter={setFaceFilterId}
+            onToggleLightTray={handleToggleLightTray}
+            onSelectLightMode={onLightModeChange}
             onToggleMirror={handleToggleMirror}
             onToggleFacing={handleToggleFacing}
             onDuoPlacementChange={onDuoPlacementChange}
@@ -1235,11 +1248,19 @@ export function CaptureBooth({
 
           {/* Mount ONLY active viewport controls (halves DOM & observers) */}
           {!isDesktop ? (
-            <div className="flex flex-shrink-0 flex-col border-t border-[#181715]/10 bg-[#F4F1EA]">
+            <div
+              className={`flex flex-shrink-0 flex-col border-t transition-[background-color,border-color] duration-350 ${
+                STUDIO_LIGHT_MODES[lightMode].isDark
+                  ? 'border-[#F4F1EA]/10'
+                  : 'border-[#181715]/10'
+              }`}
+              style={{ backgroundColor: STUDIO_LIGHT_MODES[lightMode].deckBg }}
+            >
               <ContactSheetMobile
                 layoutId={layoutId}
                 finishId={finishId}
                 filterId={filterId}
+                lightMode={lightMode}
                 shots={shots}
                 filledCount={filledCount}
                 isCapturing={isCapturing}
@@ -1258,6 +1279,10 @@ export function CaptureBooth({
                 layoutId={layoutId}
                 finishId={finishId}
                 filterId={filterId}
+                lightMode={lightMode}
+                videoRef={videoRef}
+                cameraStatus={cameraStatus}
+                isMirrored={isMirrored}
                 timerMode={timerMode}
                 liveBurstEnabled={liveBurstEnabled}
                 isCapturing={isCapturing}
@@ -1289,6 +1314,10 @@ export function CaptureBooth({
               layoutId={layoutId}
               finishId={finishId}
               filterId={filterId}
+              lightMode={lightMode}
+              videoRef={videoRef}
+              cameraStatus={cameraStatus}
+              isMirrored={isMirrored}
               timerMode={timerMode}
               liveBurstEnabled={liveBurstEnabled}
               isCapturing={isCapturing}
@@ -1321,6 +1350,7 @@ export function CaptureBooth({
             layoutId={layoutId}
             finishId={finishId}
             filterId={filterId}
+            lightMode={lightMode}
             shots={shots}
             filledCount={filledCount}
             isComplete={isComplete}

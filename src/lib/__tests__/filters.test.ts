@@ -29,9 +29,9 @@ function createMockContext(pixels: number[]) {
 }
 
 describe('FILM_FILTERS, PAPER_FINISHES, and container fitting', () => {
-  it('registers all 10 film stocks, 9 studio classics, 10 theme/seasonal editions, and 70 stickers', () => {
-    expect(FILTER_ORDER).toHaveLength(10);
-    expect(Object.keys(FILM_FILTERS)).toHaveLength(10);
+  it('registers all 15 film stocks, 9 studio classics, 10 theme/seasonal editions, and 70 stickers', () => {
+    expect(FILTER_ORDER).toHaveLength(15);
+    expect(Object.keys(FILM_FILTERS)).toHaveLength(15);
     expect(STUDIO_FINISH_ORDER).toHaveLength(9);
     expect(SEASONAL_FINISH_ORDER).toHaveLength(10);
     expect(FINISH_ORDER).toHaveLength(19);
@@ -79,7 +79,7 @@ describe('FILM_FILTERS, PAPER_FINISHES, and container fitting', () => {
       const mockPlain = createMockContext([120, 140, 160, 255]);
       applyFilmFilterToRegion(mockPlain.ctx, 0, 0, 1, 1, id, false, 7);
       expect(mockPlain.data[3]).toBe(255);
-      if (id === 'ilford-bw') {
+      if (id === 'ilford-bw' || id === 'tri-x-noir') {
         expect(mockPlain.data[0]).toBe(mockPlain.data[1]);
         expect(mockPlain.data[1]).toBe(mockPlain.data[2]);
       }
@@ -88,7 +88,7 @@ describe('FILM_FILTERS, PAPER_FINISHES, and container fitting', () => {
       applyFilmFilterToRegion(mockGrain.ctx, 0, 0, 1, 1, id, true, 7);
       expect(mockGrain.wasPutCalled()).toBe(true);
       expect(mockGrain.data[3]).toBe(255);
-      if (id === 'ilford-bw') {
+      if (id === 'ilford-bw' || id === 'tri-x-noir') {
         expect(mockGrain.data[0]).toBe(mockGrain.data[1]);
         expect(mockGrain.data[1]).toBe(mockGrain.data[2]);
       }

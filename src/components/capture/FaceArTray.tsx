@@ -1,19 +1,19 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { FACE_FILTERS, FACE_FILTER_ORDER } from '../../lib/faceFilterMeta';
-import { playToggleClick } from '../../lib/sound';
 import type { FaceFilterId } from '../../types/booth';
 import { HoverTip } from '../HoverTip';
 
 interface FaceArTrayProps {
   faceFilterId: FaceFilterId;
+  isDark?: boolean;
   muted: boolean;
   onSelectFilter: (id: FaceFilterId) => void;
 }
 
 export const FaceArTray = memo(function FaceArTray({
   faceFilterId,
-  muted,
+  isDark = false,
   onSelectFilter,
 }: FaceArTrayProps) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -60,7 +60,13 @@ export const FaceArTray = memo(function FaceArTray({
 
   return (
     <div className="animate-panel-swap mx-auto w-full max-w-2xl">
-      <div className="flex items-center gap-1 rounded-full border border-[#F4F1EA]/18 bg-[#201E1B] p-1">
+      <div
+        className={`flex items-center gap-1 rounded-full border p-1 transition-[background-color,border-color] duration-300 ${
+          isDark
+            ? 'border-[#F4F1EA]/18 bg-[#201E1B]'
+            : 'border-[#181715]/12 bg-[#FAF9F6]/90 shadow-[0_6px_18px_-12px_rgba(24,23,21,0.18)]'
+        }`}
+      >
         {edges.left && (
           <button
             type="button"
@@ -68,7 +74,11 @@ export const FaceArTray = memo(function FaceArTray({
               scrollRef.current?.scrollBy({ left: -220, behavior: 'smooth' });
             }}
             aria-label="Scroll face filters left"
-            className="hidden h-8 w-8 flex-shrink-0 items-center justify-center rounded-full border border-[#F4F1EA]/14 bg-[#161513] text-[#F4F1EA]/85 transition-[transform,colors] duration-150 hover:border-[#F4F1EA]/50 hover:text-[#FAF9F6] active:scale-[0.97] cursor-pointer sm:inline-flex"
+            className={`hidden h-8 w-8 flex-shrink-0 items-center justify-center rounded-full border transition-[transform,colors] duration-150 active:scale-[0.97] cursor-pointer sm:inline-flex ${
+              isDark
+                ? 'border-[#F4F1EA]/14 bg-[#161513] text-[#F4F1EA]/85 hover:border-[#F4F1EA]/50 hover:text-[#FAF9F6]'
+                : 'border-[#181715]/12 bg-[#F4F1EA] text-[#57534C] hover:border-[#181715]/45 hover:text-[#181715]'
+            }`}
           >
             <ChevronLeft className="h-4 w-4" strokeWidth={1.75} />
           </button>
@@ -144,7 +154,6 @@ export const FaceArTray = memo(function FaceArTray({
                     dragRef.current.dragged = false;
                     return;
                   }
-                  playToggleClick(muted);
                   onSelectFilter(id);
                   e.currentTarget.scrollIntoView({
                     behavior: 'smooth',
@@ -154,8 +163,12 @@ export const FaceArTray = memo(function FaceArTray({
                 }}
                 className={`inline-flex min-h-[32px] flex-shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-medium transition-colors cursor-pointer ${
                   active
-                    ? 'border-[#F4F1EA] bg-[#F4F1EA] text-[#181715]'
-                    : 'border-[#F4F1EA]/12 bg-[#161513] text-[#F4F1EA]/90 hover:border-[#F4F1EA]/50'
+                    ? isDark
+                      ? 'border-[#F4F1EA] bg-[#F4F1EA] text-[#181715]'
+                      : 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
+                    : isDark
+                      ? 'border-[#F4F1EA]/12 bg-[#161513] text-[#F4F1EA]/90 hover:border-[#F4F1EA]/50'
+                      : 'border-[#181715]/10 bg-[#F4F1EA] text-[#181715]/85 hover:border-[#181715]/40'
                 }`}
               >
                 <svg
@@ -170,7 +183,13 @@ export const FaceArTray = memo(function FaceArTray({
                 {preset.is3D && (
                   <span
                     className={`font-mono text-[9px] font-semibold tracking-wider ${
-                      active ? 'text-[#57534C]' : 'text-[#E8C478]'
+                      active
+                        ? isDark
+                          ? 'text-[#57534C]'
+                          : 'text-[#E5C478]'
+                        : isDark
+                          ? 'text-[#E8C478]'
+                          : 'text-[#B45309]'
                     }`}
                   >
                     3D
@@ -198,7 +217,11 @@ export const FaceArTray = memo(function FaceArTray({
               scrollRef.current?.scrollBy({ left: 220, behavior: 'smooth' });
             }}
             aria-label="Scroll face filters right"
-            className="hidden h-8 w-8 flex-shrink-0 items-center justify-center rounded-full border border-[#F4F1EA]/14 bg-[#161513] text-[#F4F1EA]/85 transition-[transform,colors] duration-150 hover:border-[#F4F1EA]/50 hover:text-[#FAF9F6] active:scale-[0.97] cursor-pointer sm:inline-flex"
+            className={`hidden h-8 w-8 flex-shrink-0 items-center justify-center rounded-full border transition-[transform,colors] duration-150 active:scale-[0.97] cursor-pointer sm:inline-flex ${
+              isDark
+                ? 'border-[#F4F1EA]/14 bg-[#161513] text-[#F4F1EA]/85 hover:border-[#F4F1EA]/50 hover:text-[#FAF9F6]'
+                : 'border-[#181715]/12 bg-[#F4F1EA] text-[#57534C] hover:border-[#181715]/45 hover:text-[#181715]'
+            }`}
           >
             <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
           </button>

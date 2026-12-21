@@ -22,11 +22,16 @@ export type FilterId =
   | 'ilford-bw'
   | 'kodak-gold'
   | 'seoul-soft'
+  | 'kodak-portra'
+  | 'tokyo-mint'
   | 'cam-1998'
   | 'fuji-pro'
   | 'cinestill-800t'
+  | 'velvia-vivid'
   | 'peach-milk'
+  | 'amber-sunset'
   | 'sepia-noir'
+  | 'tri-x-noir'
   | 'y2k-digicam';
 
 export type PaperFinishId =

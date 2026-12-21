@@ -1,6 +1,5 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { PAPER_FINISHES } from '../lib/finishes';
-import { playToggleClick } from '../lib/sound';
 import type { PaperFinishId } from '../types/booth';
 
 const LazySeasonalDepthOverlay = lazy(() =>
@@ -9,22 +8,22 @@ const LazySeasonalDepthOverlay = lazy(() =>
   })),
 );
 
-const SAMPLE_FINISHES: PaperFinishId[] = [
+export const SAMPLE_FINISHES: PaperFinishId[] = [
   'seoul-white',
   'edition-cinema',
+  'edition-midnight',
+  'season-spring',
   'edition-cafe',
+  'olive-contact',
   'edition-valentine',
   'edition-y2k',
   'edition-press',
-  'edition-midnight',
   'season-christmas',
   'season-autumn',
-  'season-spring',
   'season-summer',
   'matcha-sage',
   'blush-rose',
   'espresso-walnut',
-  'olive-contact',
   'obsidian',
 ];
 
@@ -35,14 +34,24 @@ const SAMPLE_PHOTOS = [
   { code: '04A', src: '/sample/pose-4.jpg', alt: 'Celebratory pose frame' },
 ];
 
+interface SampleStripProps {
+  /** Optional controlled finish id synced with external cardstock selectors */
+  finishId?: PaperFinishId;
+  /** Called whenever the user taps the strip to cycle to the next finish */
+  onSelectFinish?: (nextFinishId: PaperFinishId) => void;
+}
+
 /**
  * Interactive tilted archival 4-cut sample strip pinned with translucent matte tape.
- * Separates outer hover-tilt motion from inner click-press & theme transitions so
- * hovering, clicking, and cycling themes stay silky smooth with zero transform conflicts.
+ * Attaches hover lift to a stationary outer parent so hovering, clicking, and cycling
+ * finishes stay silky smooth with zero transform jitter.
  */
-export function SampleStrip() {
-  const [finishIdx, setFinishIdx] = useState(0);
-  const [hasInteracted, setHasInteracted] = useState(false);
+export function SampleStrip({
+  finishId: controlledFinishId,
+  onSelectFinish,
+}: SampleStripProps = {}) {
+  const [internalFinishId, setInternalFinishId] =
+    useState<PaperFinishId>('seoul-white');
   const [quartzDate] = useState(() => {
     const now = new Date();
     const yy = String(now.getFullYear()).slice(-2);
@@ -51,7 +60,7 @@ export function SampleStrip() {
     return `'${yy} ${mm} ${dd}`;
   });
 
-  const finishId = SAMPLE_FINISHES[finishIdx];
+  const finishId = controlledFinishId ?? internalFinishId;
   const finish = PAPER_FINISHES[finishId];
   const stripBtnRef = useRef<HTMLButtonElement | null>(null);
   const [stripBox, setStripBox] = useState({ width: 240, height: 784 });
@@ -85,34 +94,38 @@ export function SampleStrip() {
   );
 
   const cycleFinish = () => {
-    playToggleClick(false, true);
-    setHasInteracted(true);
-    setFinishIdx((i) => (i + 1) % SAMPLE_FINISHES.length);
+    const idx = SAMPLE_FINISHES.indexOf(finishId);
+    const nextId =
+      SAMPLE_FINISHES[(idx >= 0 ? idx + 1 : 0) % SAMPLE_FINISHES.length];
+    if (controlledFinishId === undefined) {
+      setInternalFinishId(nextId);
+    }
+    onSelectFinish?.(nextId);
   };
 
   return (
-    <div className="relative flex flex-col items-center select-none">
-      {/* Outer Tilt & Smooth Desktop Hover Layer (separate from button active scale!) */}
-      <div className="group relative flex flex-col items-center -rotate-2 transition-transform duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-rotate-[0.75deg] hover:-translate-y-1.5 will-change-transform">
+    <div className="group relative flex flex-col items-center select-none">
+      {/* Inner moving layer driven by stationary outer hover parent (prevents edge jitter) */}
+      <div className="relative flex flex-col items-center -rotate-2 transition-transform duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-rotate-[0.6deg] group-hover:-translate-y-1.5">
         {/* Translucent matte masking tape pinned neatly across top edge */}
         <div
           aria-hidden="true"
           className="matte-tape pointer-events-none relative z-20 -mb-2.5 h-5 w-20 sm:h-6 sm:w-24"
         />
 
-        {/* Inner Interactive Photocard Surface (smooth press scale + cardstock color crossfade) */}
+        {/* Inner Interactive Photocard Surface */}
         <button
           ref={stripBtnRef}
           type="button"
           onClick={cycleFinish}
           aria-label={`Tap to preview photocard finish (currently ${finish.label})`}
-          className="strip-paper-lift relative z-10 w-[184px] sm:w-[222px] lg:w-[240px] rounded-[2px] p-2.5 pb-3.5 sm:p-3 sm:pb-4 text-left transition-[transform,background-color,color] duration-300 ease-[cubic-bezier(0.22,1.12,0.36,1)] active:scale-[0.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#181715] cursor-pointer"
+          className="strip-paper-lift relative z-10 w-[166px] sm:w-[184px] lg:w-[194px] rounded-[2px] p-2 pb-3 sm:p-2.5 sm:pb-3.5 text-left transition-[transform,background-color,color] duration-300 ease-[cubic-bezier(0.22,1.12,0.36,1)] active:scale-[0.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#181715] cursor-pointer"
           style={{
             backgroundColor: finish.paperHex,
             color: finish.inkHex,
           }}
         >
-          {/* Olive Contact Sheet sprocket strip (smooth opacity crossfade instead of abrupt pop) */}
+          {/* Olive Contact Sheet sprocket strip */}
           <div
             aria-hidden="true"
             className={`pointer-events-none absolute inset-y-3 left-1 right-1 flex justify-between transition-opacity duration-300 ease-out ${
@@ -137,7 +150,7 @@ export function SampleStrip() {
             </div>
           </div>
 
-          {/* 3D Foreground Seasonal Depth Overlay with smooth in-place fade & micro-scale */}
+          {/* 3D Foreground Seasonal Depth Overlay */}
           {finish.seasonalMotif && (
             <div
               key={finish.seasonalMotif}
@@ -224,54 +237,6 @@ export function SampleStrip() {
             </p>
           </div>
         </button>
-      </div>
-
-      {/* Hand-drawn doodle clicking hand hint centered over the photocard */}
-      <div
-        aria-hidden="true"
-        className={`pointer-events-none absolute top-1/2 left-1/2 z-30 -translate-x-1/2 -translate-y-1/2 transition-opacity duration-500 ${
-          hasInteracted ? 'opacity-0' : 'opacity-100'
-        }`}
-      >
-        <div className="relative h-14 w-14 sm:h-16 sm:w-16">
-          {/* Comic click-burst rays pulsing on tap */}
-          <svg
-            viewBox="0 0 64 64"
-            className="animate-doodle-spark absolute -top-2 -left-2 h-8 w-8"
-          >
-            <g
-              stroke="#181715"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-              fill="none"
-            >
-              <path d="M18 14 L10 6" />
-              <path d="M27 10 L27 2" />
-              <path d="M12 24 L3 24" />
-            </g>
-          </svg>
-
-          {/* Sketchy ink-doodle pointing hand */}
-          <svg
-            viewBox="0 0 72 72"
-            className="animate-doodle-tap h-full w-full drop-shadow-[0_2px_0_rgba(24,23,21,0.14)]"
-          >
-            <g
-              fill="#FAF8F2"
-              stroke="#181715"
-              strokeWidth="2.6"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              {/* Pointing index finger + rounded sketchy palm */}
-              <path d="M24 14 C24 9, 32 9, 32 14 L32 30 C35 28, 41 29, 41 34 C44 32, 49 34, 49 39 C52 38, 56 41, 56 46 L55 54 C54 62, 46 66, 36 66 C26 66, 20 60, 18 52 L14 41 C12 36, 17 32, 21 35 L24 38 Z" />
-              {/* Knuckle sketch creases */}
-              <path d="M32 30 L32 40" fill="none" strokeWidth="2.1" />
-              <path d="M41 34 L41 42" fill="none" strokeWidth="2.1" />
-              <path d="M49 39 L48 45" fill="none" strokeWidth="2.1" />
-            </g>
-          </svg>
-        </div>
       </div>
     </div>
   );

@@ -49,7 +49,7 @@ export const INFO_PAGES: Record<InfoPageId, InfoPageMeta> = {
     titlePrefix: 'An analog darkroom,',
     titleItalic: 'built for your browser.',
     subtitle:
-      'In Japanese, koma (コマ) means a single exposed frame on a roll of 35mm film—one small, deliberate slice of time.',
+      'The craft, street-booth heritage, and local-first philosophy behind KOMA Booth.',
     group: 'studio',
   },
   contact: {
@@ -111,7 +111,7 @@ export const STUDIO_TIPS: StudioTipItem[] = [
   {
     number: '01',
     title: 'Face soft, even light',
-    body: 'Sit facing a window or warm desk lamp instead of placing bright light behind you. Front-facing light keeps skin tones clean across all 10 film stocks and avoids harsh shadows during Ilford B&W or CineStill 800T grading.',
+    body: 'Sit facing a window or warm desk lamp, or tap Lighting inside the camera toolbar to switch the screen into Softbox white or Warm glow fill light. Even front lighting keeps skin tones clean across all 15 film stocks.',
   },
   {
     number: '02',
@@ -121,12 +121,12 @@ export const STUDIO_TIPS: StudioTipItem[] = [
   {
     number: '03',
     title: 'Match timer to your crowd',
-    body: 'Use 3s for crisp solo energy, 5s when coordinating group poses with friends, or Manual (and Space on desktop) to shoot at your own rhythm. Blink on one frame? Tap any single thumbnail in the tray to retake just that shot without restarting.',
+    body: 'Use 3s for crisp solo energy, 5s when coordinating group poses with friends, or Manual (and Space on desktop) to shoot at your own rhythm. Blink on one frame? Tap any single thumbnail in the contact sheet to retake just that shot without restarting.',
   },
   {
     number: '04',
-    title: 'Move naturally for Live 1.5s',
-    body: 'When Live is turned on, KOMA Booth buffers a rolling 1.5-second motion burst right before the shutter clicks. Start smiling, waving, or leaning in during the final second of the countdown so your Live GIF and 9:16 Story exports feel candid and alive.',
+    title: 'Move naturally for Live Photo',
+    body: 'When Live Photo is active, KOMA Booth buffers a rolling 1.5-second motion burst right before the shutter clicks. Start smiling, waving, or leaning in during the final second of the countdown so your Live GIF and 9:16 Story exports feel candid and alive.',
   },
   {
     number: '05',
@@ -142,6 +142,11 @@ export const STUDIO_TIPS: StudioTipItem[] = [
     number: '07',
     title: 'Shoot anywhere—or upload gallery photos',
     body: 'No webcam handy or already have favorite snapshots from a trip? Tap Upload in the viewfinder (or drag-and-drop images on desktop) to format existing JPG, PNG, or WebP photos into any KOMA Booth theme and film stock.',
+  },
+  {
+    number: '08',
+    title: 'Shoot together in Duo Booth',
+    body: 'Open Duo from the studio header to pair two phones or laptops with a 6-character code or invite link. Take turns or shoot split-frame together—every photo and Live burst syncs straight onto one shared photocard.',
   },
 ];
 
@@ -205,11 +210,11 @@ export const HOW_TO_STEPS: GuideStepItem[] = [
     badge: 'CARD',
     title: 'Choose your photocard',
     summary:
-      'Start by picking the physical mood and format of your strip before stepping into the darkroom.',
+      'Pick the physical cardstock theme and cut before stepping up to the shutter.',
     bullets: [
       'Choose from 9 Studio Classics (Seoul White, Obsidian, Cream, Powder Blue, Cherry Red, Contact 35mm, Matcha Sage, Blush Rose, Espresso Walnut) or 10 Collector & Seasonal Editions (Cinema Ticket, Midnight Film, Café Memo, Love Letter, Silver Y2K, Daily Press, Christmas, Autumn, Spring, Summer).',
       'Select your layout cut: 4-Cut (1×4), 3-Cut (1×3), 6-Cut (2×3), 2×2 Studio Grid, or Single Polaroid.',
-      'Toggle Live Preview to test your chosen card with your camera before shooting.',
+      'Toggle Camera preview in the corner to see your live framing inside your chosen photocard before shooting.',
     ],
   },
   {
@@ -217,11 +222,11 @@ export const HOW_TO_STEPS: GuideStepItem[] = [
     badge: 'SHOOT',
     title: 'Pose, filter & capture',
     summary:
-      'Set your film look, optional live face filter, and countdown pace, then press the mechanical Leica shutter.',
+      'Dial in screen lighting, live film thumbnails, optional Face AR props, and countdown pace, then press the Leica shutter.',
     bullets: [
-      'Swipe across 10 live film stocks, choose a 3s, 5s, or Manual timer, and toggle Live to record a 1.5-second motion clip before every snap.',
-      'Use the bottom-right viewfinder controls to open 10 live Face AR Filters (visible automatically when a face is detected), toggle Mirror, switch front/rear cameras, or Upload photos.',
-      'Press the concave red shutter button (or Space on desktop) to shoot. Tap any taken thumbnail in the tray to retake a single frame.',
+      'Preview all 15 live film stocks as real-time thumbnails, choose a 3s, 5s, or Manual timer, and toggle Live Photo to buffer a 1.5-second motion clip before every snap.',
+      'Use the viewfinder toolbar to switch Screen Lighting (Studio, Softbox, Warm, Darkroom), open 10 live Face AR Filters, toggle Mirror, flip cameras, or Upload photos.',
+      'Press the concave red shutter button (or Space on desktop) to shoot. Tap any captured frame in your photocard preview to retake it individually.',
     ],
   },
   {
@@ -229,11 +234,11 @@ export const HOW_TO_STEPS: GuideStepItem[] = [
     badge: 'PRINT',
     title: 'Customize at the print desk',
     summary:
-      'Watch your finished card feed out of its layout-specific dispenser, then make it unmistakably yours.',
+      'Watch your finished card feed out of its dispenser, then add stickers, dates, and finishing details.',
     bullets: [
       'Stickers: Browse 70 vector stickers across 7 categories. Tap or hold-and-drag onto your card, then pinch & twist (mobile) or drag the handle (desktop).',
-      'Details: Write a custom footer note (up to 28 characters) or tap a quick preset, switch the 90s quartz date stamp (Off / Orange / Mono), and toggle Frame #, Grain, Dust, or Ink Stamps.',
-      'Swap & Live Toggle: Switch paper themes or film stocks non-destructively even after shooting, and toggle the circular Live button to preview still vs. moving clips.',
+      'Finish: Add a custom footer note (up to 28 characters), set the quartz date stamp (Off, Orange, Mono), toggle Frame #, Grain, Dust, or Ink Stamps, and drag frames to reorder.',
+      'Card & Film: Switch cardstock themes or film stocks non-destructively even after shooting, and toggle Live Photo on the print stage to preview motion clips.',
     ],
   },
   {

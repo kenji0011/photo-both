@@ -1,175 +1,196 @@
-import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { modIndex } from '../lib/cylinderMath';
 import {
-  DEFAULT_CYLINDER_CONFIG,
-  computeViewportScale,
-  getSlotStep,
-  hitTestCylinderPanel,
-  modIndex,
-  nearestVirtualSlot,
-} from '../lib/cylinderMath';
-import {
-  createCylinderRenderer,
-  renderEraCardCanvas,
-  type CylinderCardSpec,
-  type CylinderRendererBackend,
-} from '../lib/cylinderRenderer';
+  computeDescriptionFocus,
+  computeFolioPose,
+} from '../lib/heritageFolioMath';
 
-interface HeritageEra extends CylinderCardSpec {
+interface HeritageEraFolio {
+  id: string;
+  year: string;
+  city: string;
+  issueNumber: string;
+  stockLabel: string;
+  photo: string;
   headline: string;
   caption: string;
+  /** Subtle outer paper sleeve margin around the full-bleed cover photography */
+  coverFrameBg: string;
+  spineBg: string;
+  spineInk: string;
+  backBg: string;
+  backInk: string;
+  backMuted: string;
+  pageEdgeBg: string;
   spotlightCss: string;
 }
 
-const HERITAGE_ERAS: HeritageEra[] = [
+const HERITAGE_ERAS: HeritageEraFolio[] = [
   {
     id: '1925',
     year: '1925',
     city: 'New York',
-    frameCode: '01A',
-    stockLabel: 'Silver B&W',
+    issueNumber: '01',
+    stockLabel: 'Silver Halide B&W',
     photo: '/heritage/era-1925.jpg',
     headline: 'The Curtain Ritual Begins',
     caption:
-      'Anatol Josepho patents the Photomaton, bringing instant portrait strips to street corners.',
-    cardBgHex: '#201A13',
-    cardBorderHex: 'rgba(214, 186, 138, 0.28)',
-    activeBorderHex: '#C9A467',
-    innerBorderHex: 'rgba(214, 186, 138, 0.35)',
-    sprocketColor: 'rgba(222, 200, 162, 0.22)',
-    sprocketActiveColor: 'rgba(222, 200, 162, 0.36)',
-    yearColor: '#D9B67C',
-    cityColor: '#F2E7D3',
-    stockColor: '#B5A286',
+      'Anatol Josepho patents the Photomaton on Broadway, bringing eight-minute chemical portrait strips to street corners.',
+    coverFrameBg: '#ECE7DD',
+    spineBg: '#E4DED2',
+    spineInk: '#181715',
+    backBg: '#E9E4DA',
+    backInk: '#181715',
+    backMuted: '#57534C',
+    pageEdgeBg: '#DDD6C9',
     spotlightCss:
-      'radial-gradient(ellipse at center, rgba(196, 166, 118, 0.36) 0%, rgba(164, 134, 88, 0.12) 46%, transparent 72%)',
+      'radial-gradient(ellipse at center, rgba(186, 162, 126, 0.34) 0%, rgba(164, 138, 102, 0.1) 48%, transparent 72%)',
   },
   {
     id: '1990s',
     year: '1990s',
     city: 'Tokyo',
-    frameCode: '02A',
+    issueNumber: '02',
     stockLabel: '1998 Cam',
     photo: '/heritage/era-1990s.jpg',
     headline: 'Print-Club Keepsakes',
     caption:
-      'Compact Tokyo booths turn playful multi-cut strips and stickers into souvenirs traded among friends.',
-    cardBgHex: '#152124',
-    cardBorderHex: 'rgba(164, 206, 208, 0.28)',
-    activeBorderHex: '#E5B964',
-    innerBorderHex: 'rgba(164, 206, 208, 0.32)',
-    sprocketColor: 'rgba(186, 222, 224, 0.2)',
-    sprocketActiveColor: 'rgba(186, 222, 224, 0.34)',
-    yearColor: '#E5B964',
-    cityColor: '#EAF2F2',
-    stockColor: '#8FB0B3',
+      'Compact Tokyo booths turn playful multi-cut strips, candid poses, and pocket stickers into souvenirs traded among friends.',
+    coverFrameBg: '#E6E4DD',
+    spineBg: '#DFDDD5',
+    spineInk: '#181715',
+    backBg: '#E6E4DD',
+    backInk: '#181715',
+    backMuted: '#57534C',
+    pageEdgeBg: '#D8D5CC',
     spotlightCss:
-      'radial-gradient(ellipse at center, rgba(218, 174, 98, 0.34) 0%, rgba(68, 138, 136, 0.14) 48%, transparent 74%)',
+      'radial-gradient(ellipse at center, rgba(168, 188, 184, 0.34) 0%, rgba(92, 134, 130, 0.12) 48%, transparent 74%)',
   },
   {
     id: '2020s',
     year: '2020s',
     city: 'Seoul',
-    frameCode: '03A',
+    issueNumber: '03',
     stockLabel: 'Seoul Soft',
     photo: '/heritage/era-2020s.jpg',
     headline: 'Minimalist 4-Cut Studios',
     caption:
-      'Clean matte paper borders, warm archival color science, and curated seasonal frames take over.',
-    cardBgHex: '#EAE3D8',
-    cardBorderHex: 'rgba(24, 23, 21, 0.18)',
-    activeBorderHex: '#8E7D68',
-    innerBorderHex: 'rgba(24, 23, 21, 0.16)',
-    sprocketColor: 'rgba(24, 23, 21, 0.14)',
-    sprocketActiveColor: 'rgba(24, 23, 21, 0.24)',
-    yearColor: '#8C6239',
-    cityColor: '#181715',
-    stockColor: '#6D655B',
+      'Clean matte paper borders, airy pastel skin tones, and curated seasonal frames turn self-portrait rooms into everyday ritual.',
+    coverFrameBg: '#F4EFE6',
+    spineBg: '#EBE5DA',
+    spineInk: '#181715',
+    backBg: '#F0EBE2',
+    backInk: '#181715',
+    backMuted: '#57534C',
+    pageEdgeBg: '#E2DBCE',
     spotlightCss:
-      'radial-gradient(ellipse at center, rgba(226, 194, 158, 0.42) 0%, rgba(226, 194, 158, 0.14) 46%, transparent 72%)',
+      'radial-gradient(ellipse at center, rgba(226, 198, 166, 0.42) 0%, rgba(226, 198, 166, 0.12) 48%, transparent 72%)',
   },
   {
     id: 'today',
     year: 'Today',
     city: 'KOMA Booth',
-    frameCode: '04A',
+    issueNumber: '04',
     stockLabel: 'Kodak Gold',
     photo: '/heritage/era-today.jpg',
     headline: 'Right Inside Your Browser',
     caption:
-      'The same tactile darkroom ritual on desktop and mobile—zero apps, zero cloud uploads.',
-    cardBgHex: '#FAF9F6',
-    cardBorderHex: 'rgba(24, 23, 21, 0.16)',
-    activeBorderHex: '#181715',
-    innerBorderHex: 'rgba(24, 23, 21, 0.14)',
-    sprocketColor: 'rgba(24, 23, 21, 0.12)',
-    sprocketActiveColor: 'rgba(24, 23, 21, 0.22)',
-    yearColor: '#D9381E',
-    cityColor: '#181715',
-    stockColor: '#57534C',
+      'In Japanese, koma (コマ) means one exposed frame on 35mm film. We rebuilt the tactile darkroom ritual locally on your device—zero uploads.',
+    coverFrameBg: '#F6F3EC',
+    spineBg: '#EDE8DD',
+    spineInk: '#181715',
+    backBg: '#F1ECE3',
+    backInk: '#181715',
+    backMuted: '#57534C',
+    pageEdgeBg: '#E3DDD0',
     spotlightCss:
-      'radial-gradient(ellipse at center, rgba(229, 196, 120, 0.36) 0%, rgba(229, 196, 120, 0.12) 45%, transparent 72%)',
+      'radial-gradient(ellipse at center, rgba(228, 198, 134, 0.36) 0%, rgba(217, 56, 30, 0.08) 46%, transparent 72%)',
   },
 ];
 
 const ERA_COUNT = HERITAGE_ERAS.length;
 const INITIAL_SLOT = 3; // Today · KOMA Booth
-const SLOT_STEP = getSlotStep(DEFAULT_CYLINDER_CONFIG.slotCount);
+const VISIBLE_OFFSETS = [-2, -1, 0, 1, 2] as const;
+
+interface FolioDimensions {
+  width: number;
+  height: number;
+  depth: number;
+  spacing: number;
+}
+
+function getFolioDimensions(viewportWidth: number): FolioDimensions {
+  if (viewportWidth >= 1440) {
+    return {
+      width: 378,
+      height: 492,
+      depth: 34,
+      spacing: Math.round(viewportWidth * 0.46),
+    };
+  }
+  if (viewportWidth >= 1024) {
+    return {
+      width: 336,
+      height: 438,
+      depth: 30,
+      spacing: Math.round(viewportWidth * 0.47),
+    };
+  }
+  if (viewportWidth >= 640) {
+    return {
+      width: 280,
+      height: 366,
+      depth: 26,
+      spacing: Math.round(viewportWidth * 0.56),
+    };
+  }
+  return {
+    width: 244,
+    height: 318,
+    depth: 22,
+    spacing: Math.round(viewportWidth * 0.74),
+  };
+}
 
 /**
- * Interactive 3D Cylinder Carousel for the Origin & Craft section.
- * Projects KOMA's 35mm heritage film frames along a truly curved panoramic drum
- * (zero-dependency WebGL with automatic Canvas 2D slice fallback) over KOMA's
- * warm stone archival surface, staying synchronized with the editorial era card.
+ * Full-screen (`100dvh`) modern 3D Editorial Monograph Showcase inspired by Atmos:
+ * three museum-grade physical print volumes (front full-bleed cover, vertical
+ * printed spine, minimalist archival back cover, layered paper edge) that turn
+ * smoothly through 180° across their spine while the active era's description
+ * fades cleanly in underneath.
  */
 export function HeritageShowcase() {
-  const [eraState, setEraState] = useState<{
-    currentIdx: number;
-    prevIdx: number | null;
-    seq: number;
-  }>({
-    currentIdx: INITIAL_SLOT,
-    prevIdx: null,
-    seq: 0,
-  });
-  const [cursorStyle, setCursorStyle] = useState<'grab' | 'grabbing' | 'pointer'>('grab');
-
-  const current = HERITAGE_ERAS[eraState.currentIdx];
-  const previous =
-    eraState.prevIdx !== null ? HERITAGE_ERAS[eraState.prevIdx] : null;
-  const exitTimerRef = useRef<number | null>(null);
+  const [centerSlot, setCenterSlot] = useState<number>(INITIAL_SLOT);
+  const [dims, setDims] = useState<FolioDimensions>(() =>
+    getFolioDimensions(
+      typeof window !== 'undefined' ? window.innerWidth : 1440,
+    ),
+  );
+  const [cursorStyle, setCursorStyle] = useState<'grab' | 'grabbing'>('grab');
 
   const stageRef = useRef<HTMLDivElement | null>(null);
-  const canvasHostRef = useRef<HTMLDivElement | null>(null);
-  const rendererRef = useRef<CylinderRendererBackend | null>(null);
-  const cardCanvasesRef = useRef<HTMLCanvasElement[]>([]);
-  const loadedImagesRef = useRef<(HTMLImageElement | null)[]>(
-    HERITAGE_ERAS.map(() => null),
-  );
+  const captionBoxRef = useRef<HTMLDivElement | null>(null);
+  const slotElsRef = useRef<Record<number, HTMLDivElement | null>>({});
 
-  // Mutable animation & physics state (kept outside React state for 60fps zero-re-render loops)
+  const activeEraIdx = modIndex(centerSlot, ERA_COUNT);
+  const current = HERITAGE_ERAS[activeEraIdx];
+
   const animRef = useRef({
-    rotation: INITIAL_SLOT * SLOT_STEP,
-    targetRotation: INITIAL_SLOT * SLOT_STEP,
-    leanX: 0,
-    targetLeanX: 0,
-    leanY: 0,
-    targetLeanY: 0,
-    hoveredVirtualSlot: null as number | null,
-    globalAlpha: 1,
-    hasEntered: false,
+    position: INITIAL_SLOT,
+    targetPosition: INITIAL_SLOT,
+    pointerYaw: 0,
+    targetPointerYaw: 0,
+    pointerPitch: 0,
+    targetPointerPitch: 0,
+    centerSlot: INITIAL_SLOT,
     inView: true,
     rafId: null as number | null,
     lastFrameMs: 0,
-    lastReportedVirtualSlot: INITIAL_SLOT,
-    lastReportedEraIdx: INITIAL_SLOT,
-    programmaticLock: false,
     reducedMotion: false,
-    cssWidth: 1024,
-    cssHeight: 380,
+    spacing: dims.spacing,
   });
+  animRef.current.spacing = dims.spacing;
 
-  // Pointer drag state
   const dragRef = useRef({
     pointerId: null as number | null,
     pointerType: 'mouse',
@@ -177,7 +198,7 @@ export function HeritageShowcase() {
     startY: 0,
     lastX: 0,
     lastTime: 0,
-    startRotation: INITIAL_SLOT * SLOT_STEP,
+    startPosition: INITIAL_SLOT,
     velocity: 0,
     isDragging: false,
     scrollLocked: false,
@@ -187,61 +208,71 @@ export function HeritageShowcase() {
   const wheelSnapTimerRef = useRef<number | null>(null);
   const wakeLoopRef = useRef<() => void>(() => {});
 
-  const commitActiveSlot = useCallback((nextVirtualSlot: number) => {
+  const applyFrameStyles = useCallback(() => {
     const anim = animRef.current;
-    const nextEraIdx = modIndex(nextVirtualSlot, ERA_COUNT);
-    if (nextEraIdx === anim.lastReportedEraIdx) {
-      anim.lastReportedVirtualSlot = nextVirtualSlot;
-      return;
+    const baseSlot = anim.centerSlot;
+    const spacing = anim.spacing;
+
+    for (const offset of VISIBLE_OFFSETS) {
+      const virtualSlot = baseSlot + offset;
+      const el = slotElsRef.current[virtualSlot];
+      if (!el) continue;
+
+      const d = virtualSlot - anim.position;
+      const pose = computeFolioPose(d, spacing, anim.pointerYaw);
+      const centerWeight = Math.max(0, 1 - Math.abs(d) * 1.4);
+      const pitchDeg = anim.pointerPitch * centerWeight;
+
+      el.style.transform = `translate3d(${pose.xPx.toFixed(1)}px, ${pose.yPx.toFixed(
+        1,
+      )}px, ${pose.zPx.toFixed(1)}px) rotateX(${pitchDeg.toFixed(
+        2,
+      )}deg) rotateY(${pose.rotateYDeg.toFixed(2)}deg) scale(${pose.scale.toFixed(
+        4,
+      )})`;
+      el.style.visibility = pose.opacity > 0.5 ? 'visible' : 'hidden';
+      el.style.zIndex = String(pose.zIndex);
+      el.style.pointerEvents = pose.opacity > 0.5 ? 'auto' : 'none';
+
+      // Explicit front/back culling toggle prevents Chromium Blink backface bleed past 90deg
+      const showingBack = pose.rotateYDeg > 90;
+      el.style.setProperty('--front-vis', showingBack ? 'hidden' : 'visible');
+      el.style.setProperty('--back-vis', showingBack ? 'visible' : 'hidden');
     }
 
-    anim.lastReportedVirtualSlot = nextVirtualSlot;
-    anim.lastReportedEraIdx = nextEraIdx;
-
-    setEraState((prev) => ({
-      currentIdx: nextEraIdx,
-      prevIdx: prev.currentIdx,
-      seq: prev.seq + 1,
-    }));
-
-    if (exitTimerRef.current !== null) {
-      window.clearTimeout(exitTimerRef.current);
+    // Smoothly fade the bottom editorial description in as each folio settles in center focus
+    if (captionBoxRef.current) {
+      const focus = anim.reducedMotion
+        ? 1
+        : computeDescriptionFocus(anim.position);
+      const yOffset = (1 - focus) * 10;
+      captionBoxRef.current.style.opacity = focus.toFixed(3);
+      captionBoxRef.current.style.transform = `translate3d(0, ${yOffset.toFixed(
+        2,
+      )}px, 0)`;
     }
-    exitTimerRef.current = window.setTimeout(() => {
-      exitTimerRef.current = null;
-      setEraState((prev) =>
-        prev.prevIdx === null ? prev : { ...prev, prevIdx: null },
-      );
-    }, 260);
   }, []);
 
-  // Rotate cylinder smoothly by an integer slot delta (silent switching)
-  const stepBy = useCallback(
-    (deltaSlots: number) => {
-      if (deltaSlots === 0) return;
-      const anim = animRef.current;
-      const baseSlot = nearestVirtualSlot(
-        anim.targetRotation,
-        DEFAULT_CYLINDER_CONFIG.slotCount,
-      );
-      const nextSlot = baseSlot + deltaSlots;
-      anim.targetRotation = nextSlot * SLOT_STEP;
-      anim.programmaticLock = true;
-      if (anim.reducedMotion) {
-        anim.rotation = anim.targetRotation;
-        anim.programmaticLock = false;
-      }
-      commitActiveSlot(nextSlot);
-      wakeLoopRef.current();
-    },
-    [commitActiveSlot],
-  );
+  useEffect(() => {
+    applyFrameStyles();
+  }, [applyFrameStyles, centerSlot, dims]);
 
-  // Initialize renderer, textures, ResizeObserver, IntersectionObserver, and on-demand rAF loop
+  const stepBy = useCallback((deltaSlots: number) => {
+    if (deltaSlots === 0) return;
+    const anim = animRef.current;
+    const nextSlot = Math.round(anim.targetPosition) + deltaSlots;
+    anim.targetPosition = nextSlot;
+    if (anim.reducedMotion) {
+      anim.position = nextSlot;
+      anim.centerSlot = nextSlot;
+      setCenterSlot(nextSlot);
+    }
+    wakeLoopRef.current();
+  }, []);
+
   useEffect(() => {
     const stageEl = stageRef.current;
-    const canvasHost = canvasHostRef.current;
-    if (!stageEl || !canvasHost) return;
+    if (!stageEl || typeof window === 'undefined') return;
 
     const anim = animRef.current;
     const reducedQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -249,150 +280,76 @@ export function HeritageShowcase() {
     const onReducedChange = (e: MediaQueryListEvent) => {
       anim.reducedMotion = e.matches;
       if (e.matches) {
-        anim.leanX = 0;
-        anim.targetLeanX = 0;
-        anim.leanY = 0;
-        anim.targetLeanY = 0;
-        anim.globalAlpha = 1;
-        anim.rotation = anim.targetRotation;
+        anim.pointerYaw = 0;
+        anim.targetPointerYaw = 0;
+        anim.pointerPitch = 0;
+        anim.targetPointerPitch = 0;
+        anim.position = anim.targetPosition;
         wakeLoopRef.current();
       }
     };
     reducedQuery.addEventListener?.('change', onReducedChange);
 
-    // Helper to build/refresh the 4 era offscreen canvases and push to GPU
-    const rebuildAllCardCanvases = () => {
-      const canvases = HERITAGE_ERAS.map((era, idx) =>
-        renderEraCardCanvas(era, loadedImagesRef.current[idx]),
+    const onResize = () => {
+      const next = getFolioDimensions(window.innerWidth);
+      anim.spacing = next.spacing;
+      setDims((prev) =>
+        prev.width === next.width &&
+        prev.height === next.height &&
+        prev.spacing === next.spacing
+          ? prev
+          : next,
       );
-      cardCanvasesRef.current = canvases;
-      rendererRef.current?.setCardTextures(canvases);
       wakeLoopRef.current();
     };
+    window.addEventListener('resize', onResize, { passive: true });
 
-    let activeCanvasEl: HTMLCanvasElement | null = null;
-    const onContextLost = (e: Event) => {
-      e.preventDefault();
-      if (anim.rafId !== null) {
-        window.cancelAnimationFrame(anim.rafId);
-        anim.rafId = null;
-      }
-    };
-    const onContextRestored = () => {
-      initBackend();
-      wakeLoopRef.current();
-    };
-
-    const detachCanvasListeners = () => {
-      if (!activeCanvasEl) return;
-      activeCanvasEl.removeEventListener('webglcontextlost', onContextLost);
-      activeCanvasEl.removeEventListener('webglcontextrestored', onContextRestored);
-      activeCanvasEl = null;
-    };
-
-    const initBackend = () => {
-      rendererRef.current?.destroy();
-      detachCanvasListeners();
-
-      const freshCanvas = document.createElement('canvas');
-      freshCanvas.className = 'block h-full w-full';
-      canvasHost.replaceChildren(freshCanvas);
-
-      const backend = createCylinderRenderer(
-        freshCanvas,
-        DEFAULT_CYLINDER_CONFIG,
-        HERITAGE_ERAS,
-      );
-      rendererRef.current = backend;
-
-      const mountedCanvas = canvasHost.querySelector('canvas');
-      if (mountedCanvas && backend?.mode === 'webgl') {
-        activeCanvasEl = mountedCanvas;
-        mountedCanvas.addEventListener('webglcontextlost', onContextLost);
-        mountedCanvas.addEventListener('webglcontextrestored', onContextRestored);
-      }
-
-      if (backend) {
-        const rect = stageEl.getBoundingClientRect();
-        anim.cssWidth = Math.max(1, rect.width);
-        anim.cssHeight = Math.max(1, rect.height);
-        backend.resize(anim.cssWidth, anim.cssHeight, window.devicePixelRatio || 1);
-        if (cardCanvasesRef.current.length > 0) {
-          backend.setCardTextures(cardCanvasesRef.current);
-        }
-      }
-    };
-
-    // Draw frame & decide whether another animation frame is needed
     const tick = (now: number) => {
       anim.rafId = null;
       if (!anim.inView || document.hidden) return;
 
-      const dt = anim.lastFrameMs > 0
-        ? Math.min(0.05, Math.max(0.001, (now - anim.lastFrameMs) / 1000))
-        : 1 / 60;
+      const dt =
+        anim.lastFrameMs > 0
+          ? Math.min(0.05, Math.max(0.001, (now - anim.lastFrameMs) / 1000))
+          : 1 / 60;
       anim.lastFrameMs = now;
 
       const dragging = dragRef.current.isDragging;
+
       if (anim.reducedMotion) {
-        anim.rotation = anim.targetRotation;
-        anim.leanX = 0;
-        anim.leanY = 0;
-        anim.globalAlpha = 1;
+        anim.position = anim.targetPosition;
+        anim.pointerYaw = 0;
+        anim.pointerPitch = 0;
       } else {
-        const rotFollowS = dragging ? 0.045 : 0.135;
-        const rotAlpha = 1 - Math.exp(-dt / rotFollowS);
-        anim.rotation += (anim.targetRotation - anim.rotation) * rotAlpha;
+        const posTau = dragging ? 0.045 : 0.165;
+        const posAlpha = 1 - Math.exp(-dt / posTau);
+        anim.position += (anim.targetPosition - anim.position) * posAlpha;
 
-        const leanAlpha = 1 - Math.exp(-dt / 0.16);
-        anim.leanX += (anim.targetLeanX - anim.leanX) * leanAlpha;
-        anim.leanY += (anim.targetLeanY - anim.leanY) * leanAlpha;
-
-        if (anim.globalAlpha < 1) {
-          anim.globalAlpha = Math.min(1, anim.globalAlpha + dt / 0.48);
-        }
+        const tiltAlpha = 1 - Math.exp(-dt / 0.16);
+        anim.pointerYaw += (anim.targetPointerYaw - anim.pointerYaw) * tiltAlpha;
+        anim.pointerPitch +=
+          (anim.targetPointerPitch - anim.pointerPitch) * tiltAlpha;
       }
 
-      // Keep the editorial era card synced live during manual drags/swipes,
-      // while avoiding a reverse double-flicker during programmatic clicks
-      if (dragging || !anim.programmaticLock) {
-        const liveVirtualSlot = nearestVirtualSlot(
-          anim.rotation,
-          DEFAULT_CYLINDER_CONFIG.slotCount,
-        );
-        if (liveVirtualSlot !== anim.lastReportedVirtualSlot) {
-          commitActiveSlot(liveVirtualSlot);
-        }
+      const nearest = Math.round(anim.position);
+      if (nearest !== anim.centerSlot) {
+        anim.centerSlot = nearest;
+        setCenterSlot(nearest);
       }
 
-      const effectiveRotation = anim.rotation + anim.leanX;
-      rendererRef.current?.render({
-        rotation: effectiveRotation,
-        tiltOffset: anim.leanY,
-        hoveredVirtualSlot: anim.hoveredVirtualSlot,
-        globalAlpha: anim.globalAlpha,
-      });
+      applyFrameStyles();
 
       const settled =
         !dragging &&
-        Math.abs(anim.targetRotation - anim.rotation) < 0.00025 &&
-        Math.abs(anim.targetLeanX - anim.leanX) < 0.00025 &&
-        Math.abs(anim.targetLeanY - anim.leanY) < 0.00025 &&
-        anim.globalAlpha >= 0.999;
+        Math.abs(anim.targetPosition - anim.position) < 0.0006 &&
+        Math.abs(anim.targetPointerYaw - anim.pointerYaw) < 0.01 &&
+        Math.abs(anim.targetPointerPitch - anim.pointerPitch) < 0.01;
 
       if (settled) {
-        anim.rotation = anim.targetRotation;
-        anim.leanX = anim.targetLeanX;
-        anim.leanY = anim.targetLeanY;
-        anim.globalAlpha = 1;
-        anim.programmaticLock = false;
-        // One final snapped render, then sleep cleanly at 0% idle GPU usage
-        rendererRef.current?.render({
-          rotation: anim.rotation + anim.leanX,
-          tiltOffset: anim.leanY,
-          hoveredVirtualSlot: anim.hoveredVirtualSlot,
-          globalAlpha: 1,
-        });
+        anim.position = anim.targetPosition;
+        anim.pointerYaw = anim.targetPointerYaw;
+        anim.pointerPitch = anim.targetPointerPitch;
+        applyFrameStyles();
         anim.lastFrameMs = 0;
         return;
       }
@@ -409,70 +366,21 @@ export function HeritageShowcase() {
     };
     wakeLoopRef.current = wakeLoop;
 
-    initBackend();
-    rebuildAllCardCanvases();
-
-    // Load all 4 heritage photos progressively and upload each card texture as soon as ready
-    let cancelled = false;
-    HERITAGE_ERAS.forEach((era, idx) => {
-      const img = new Image();
-      img.decoding = 'async';
-      img.onload = () => {
-        if (cancelled) return;
-        loadedImagesRef.current[idx] = img;
-        cardCanvasesRef.current[idx] = renderEraCardCanvas(era, img);
-        rendererRef.current?.setCardTextures(cardCanvasesRef.current);
-        wakeLoop();
-      };
-      img.src = era.photo;
-    });
-
-    // Repaint once custom web fonts (IBM Plex Mono / Inter) finish loading
-    if (document.fonts && typeof document.fonts.ready?.then === 'function') {
-      void document.fonts.ready.then(() => {
-        if (!cancelled) {
-          rebuildAllCardCanvases();
-        }
-      });
-    }
-
-    // ResizeObserver for crisp HiDPI canvas sizing
-    const resizeObserver = new ResizeObserver((entries) => {
-      const entry = entries[0];
-      if (!entry) return;
-      const w = Math.max(1, entry.contentRect.width);
-      const h = Math.max(1, entry.contentRect.height);
-      anim.cssWidth = w;
-      anim.cssHeight = h;
-      rendererRef.current?.resize(w, h, window.devicePixelRatio || 1);
-      wakeLoop();
-    });
-    resizeObserver.observe(stageEl);
-
-    // Pause completely when scrolled offscreen; trigger subtle entry sweep on first reveal
     const io = new IntersectionObserver(
       (entries) => {
         const visible = entries[0]?.isIntersecting ?? true;
         anim.inView = visible;
         if (visible) {
-          if (!anim.hasEntered) {
-            anim.hasEntered = true;
-            if (!anim.reducedMotion) {
-              anim.rotation = anim.targetRotation - 0.19;
-              anim.globalAlpha = 0.05;
-            }
-          }
           wakeLoop();
         } else if (anim.rafId !== null) {
           window.cancelAnimationFrame(anim.rafId);
           anim.rafId = null;
         }
       },
-      { threshold: 0.06 },
+      { threshold: 0.05 },
     );
     io.observe(stageEl);
 
-    // Pause on background tab
     const onVisibility = () => {
       if (document.hidden) {
         if (anim.rafId !== null) {
@@ -485,21 +393,13 @@ export function HeritageShowcase() {
     };
     document.addEventListener('visibilitychange', onVisibility);
 
-    // Non-blocking horizontal wheel / trackpad swipe (never hijacks vertical page scroll)
     const onWheel = (e: WheelEvent) => {
       const absX = Math.abs(e.deltaX);
       const absY = Math.abs(e.deltaY);
       if (absX <= 4 || absX < absY * 1.25) return;
 
       e.preventDefault();
-      anim.programmaticLock = false;
-      const vp = computeViewportScale(
-        anim.cssWidth,
-        anim.cssHeight,
-        DEFAULT_CYLINDER_CONFIG,
-      );
-      const radPerPx = 1 / Math.max(180, vp.pxPerUnit * DEFAULT_CYLINDER_CONFIG.radius * 0.95);
-      anim.targetRotation += e.deltaX * radPerPx * 0.85;
+      anim.targetPosition += e.deltaX / Math.max(280, anim.spacing * 0.9);
       wakeLoop();
 
       if (wheelSnapTimerRef.current !== null) {
@@ -507,20 +407,16 @@ export function HeritageShowcase() {
       }
       wheelSnapTimerRef.current = window.setTimeout(() => {
         wheelSnapTimerRef.current = null;
-        const snappedSlot = nearestVirtualSlot(
-          anim.targetRotation,
-          DEFAULT_CYLINDER_CONFIG.slotCount,
-        );
-        anim.targetRotation = snappedSlot * SLOT_STEP;
+        anim.targetPosition = Math.round(anim.targetPosition);
         wakeLoop();
       }, 150);
     };
     stageEl.addEventListener('wheel', onWheel, { passive: false });
 
+    applyFrameStyles();
     wakeLoop();
 
     return () => {
-      cancelled = true;
       if (anim.rafId !== null) {
         window.cancelAnimationFrame(anim.rafId);
         anim.rafId = null;
@@ -529,21 +425,13 @@ export function HeritageShowcase() {
         window.clearTimeout(wheelSnapTimerRef.current);
         wheelSnapTimerRef.current = null;
       }
-      if (exitTimerRef.current !== null) {
-        window.clearTimeout(exitTimerRef.current);
-        exitTimerRef.current = null;
-      }
       reducedQuery.removeEventListener?.('change', onReducedChange);
-      detachCanvasListeners();
+      window.removeEventListener('resize', onResize);
       stageEl.removeEventListener('wheel', onWheel);
       document.removeEventListener('visibilitychange', onVisibility);
-      resizeObserver.disconnect();
       io.disconnect();
-      rendererRef.current?.destroy();
-      rendererRef.current = null;
-      canvasHost.replaceChildren();
     };
-  }, [commitActiveSlot]);
+  }, [applyFrameStyles]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
@@ -556,7 +444,7 @@ export function HeritageShowcase() {
     drag.startY = e.clientY;
     drag.lastX = e.clientX;
     drag.lastTime = performance.now();
-    drag.startRotation = anim.targetRotation;
+    drag.startPosition = anim.targetPosition;
     drag.velocity = 0;
     drag.isDragging = false;
     drag.scrollLocked = false;
@@ -570,89 +458,60 @@ export function HeritageShowcase() {
     const drag = dragRef.current;
     const rect = stageEl.getBoundingClientRect();
 
-    // Active pointer press -> drag rotation with touch-scroll guard
     if (drag.pointerId === e.pointerId) {
       const dx = e.clientX - drag.startX;
       const dy = e.clientY - drag.startY;
 
       if (!drag.isDragging && !drag.scrollLocked) {
-        if (drag.pointerType !== 'mouse' && Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) {
-          // User is scrolling the page vertically on touch -> step aside cleanly
+        if (
+          drag.pointerType !== 'mouse' &&
+          Math.abs(dy) > 10 &&
+          Math.abs(dy) > Math.abs(dx)
+        ) {
           drag.scrollLocked = true;
           return;
         }
-        if (Math.abs(dx) > 6) {
+        if (Math.abs(dx) > 7) {
           drag.isDragging = true;
           drag.hasMoved = true;
-          anim.programmaticLock = false;
-          anim.hoveredVirtualSlot = null;
           setCursorStyle('grabbing');
           try {
             stageEl.setPointerCapture(e.pointerId);
           } catch {
-            // Pointer capture optional
+            // Optional capture
           }
         }
       }
 
       if (drag.isDragging) {
-        const vp = computeViewportScale(
-          rect.width,
-          rect.height,
-          DEFAULT_CYLINDER_CONFIG,
-        );
-        const radPerPx =
-          1 / Math.max(160, vp.pxPerUnit * DEFAULT_CYLINDER_CONFIG.radius * 0.92);
+        const pxPerSlot = Math.max(240, anim.spacing * 0.78);
         const now = performance.now();
         const dtSec = Math.max(0.004, (now - drag.lastTime) / 1000);
         const stepDx = e.clientX - drag.lastX;
-        const instantVel = (-stepDx * radPerPx) / dtSec;
+        const instantVel = -stepDx / pxPerSlot / dtSec;
         drag.velocity = drag.velocity * 0.55 + instantVel * 0.45;
         drag.lastX = e.clientX;
         drag.lastTime = now;
 
-        anim.targetRotation = drag.startRotation - dx * radPerPx;
+        anim.targetPosition = drag.startPosition - dx / pxPerSlot;
         wakeLoopRef.current();
       }
       return;
     }
 
-    // Desktop hover: subtle Outpace-style pointer lean + curved panel hit-test
-    if (e.pointerType === 'mouse') {
-      const localX = e.clientX - rect.left;
-      const localY = e.clientY - rect.top;
-      const normX = (localX / Math.max(1, rect.width)) * 2 - 1;
-      const normY = (localY / Math.max(1, rect.height)) * 2 - 1;
-
-      if (!anim.reducedMotion) {
-        anim.targetLeanX = normX * 0.022;
-        anim.targetLeanY = normY * 0.024;
-      }
-
-      const hit = hitTestCylinderPanel(
-        localX,
-        localY,
-        rect.width,
-        rect.height,
-        anim.rotation + anim.leanX,
-        DEFAULT_CYLINDER_CONFIG,
-        anim.leanY,
-      );
-
-      const centerVirtual = nearestVirtualSlot(
-        anim.rotation,
-        DEFAULT_CYLINDER_CONFIG.slotCount,
-      );
-      const nextHovered = hit ? centerVirtual + hit.slotOffset : null;
-      if (nextHovered !== anim.hoveredVirtualSlot) {
-        anim.hoveredVirtualSlot = nextHovered;
-      }
-      setCursorStyle(hit && hit.slotOffset !== 0 ? 'pointer' : 'grab');
+    if (e.pointerType === 'mouse' && !anim.reducedMotion) {
+      const normX = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
+      const normY = ((e.clientY - rect.top) / Math.max(1, rect.height)) * 2 - 1;
+      anim.targetPointerYaw = normX * 11;
+      anim.targetPointerPitch = -normY * 3.2;
       wakeLoopRef.current();
     }
   };
 
-  const finishPointer = (e: React.PointerEvent<HTMLDivElement>, cancelled: boolean) => {
+  const finishPointer = (
+    e: React.PointerEvent<HTMLDivElement>,
+    cancelled: boolean,
+  ) => {
     const stageEl = stageRef.current;
     const anim = animRef.current;
     const drag = dragRef.current;
@@ -660,7 +519,6 @@ export function HeritageShowcase() {
 
     const wasDragging = drag.isDragging;
     const velocity = drag.velocity;
-    const wasScrollLocked = drag.scrollLocked;
 
     drag.pointerId = null;
     drag.isDragging = false;
@@ -673,57 +531,27 @@ export function HeritageShowcase() {
           stageEl.releasePointerCapture(e.pointerId);
         }
       } catch {
-        // Ignore if not captured
+        // Ignore
       }
     }
 
     setCursorStyle('grab');
 
     if (wasDragging) {
-      // Flick momentum + magnetic snap to nearest 35mm era slot
-      const clampedInertia = Math.max(
-        -SLOT_STEP * 1.65,
-        Math.min(SLOT_STEP * 1.65, velocity * 0.16),
-      );
-      const projected = anim.targetRotation + (cancelled ? 0 : clampedInertia);
-      const snappedSlot = nearestVirtualSlot(
-        projected,
-        DEFAULT_CYLINDER_CONFIG.slotCount,
-      );
-      anim.targetRotation = snappedSlot * SLOT_STEP;
-      anim.programmaticLock = true;
-      commitActiveSlot(snappedSlot);
+      const inertia = cancelled
+        ? 0
+        : Math.max(-1.4, Math.min(1.4, velocity * 0.16));
+      const targetSlot = Math.round(anim.targetPosition + inertia);
+      anim.targetPosition = targetSlot;
       wakeLoopRef.current();
-      return;
-    }
-
-    // Clean click/tap on a flanking curved card -> rotate smoothly to center
-    if (!cancelled && !wasScrollLocked && stageEl) {
-      const rect = stageEl.getBoundingClientRect();
-      const localX = e.clientX - rect.left;
-      const localY = e.clientY - rect.top;
-      const hit = hitTestCylinderPanel(
-        localX,
-        localY,
-        rect.width,
-        rect.height,
-        anim.rotation + anim.leanX,
-        DEFAULT_CYLINDER_CONFIG,
-        anim.leanY,
-      );
-      if (hit && hit.slotOffset !== 0) {
-        stepBy(hit.slotOffset);
-      }
     }
   };
 
   const handlePointerLeave = () => {
     const anim = animRef.current;
     if (dragRef.current.isDragging) return;
-    anim.targetLeanX = 0;
-    anim.targetLeanY = 0;
-    anim.hoveredVirtualSlot = null;
-    setCursorStyle('grab');
+    anim.targetPointerYaw = 0;
+    anim.targetPointerPitch = 0;
     wakeLoopRef.current();
   };
 
@@ -737,38 +565,23 @@ export function HeritageShowcase() {
     }
   };
 
-  return (
-    <div className="w-full">
-      {/* Top Concise Editorial Header */}
-      <div className="mx-auto w-full max-w-5xl px-6 lg:px-8">
-        <div className="grid grid-cols-1 items-end gap-6 lg:grid-cols-12 lg:gap-10">
-          <div className="lg:col-span-6">
-            <p className="font-mono text-xs uppercase tracking-[0.16em] text-[#57534C]">
-              Origin &amp; Craft
-            </p>
-            <h2 className="mt-2 font-editorial text-[clamp(2.1rem,4.2vw,3.05rem)] leading-tight text-[#181715]">
-              Named after a single 35mm frame.
-            </h2>
-          </div>
+  const halfDepth = dims.depth / 2;
 
-          <div className="lg:col-span-6">
-            <p className="text-[15px] leading-relaxed text-[#57534C]">
-              In Japanese,{' '}
-              <strong className="font-medium text-[#181715]">koma (コマ)</strong>{' '}
-              means one frame on a roll of film. Drag or tap any frame on the
-              curved 35mm drum below to trace a century of self-portrait
-              booths—rebuilt locally in your browser.
-            </p>
-          </div>
-        </div>
+  return (
+    <div className="relative flex min-h-[100dvh] w-full flex-col justify-between overflow-hidden py-12 sm:py-14 lg:py-16">
+      {/* Clean Centered Standalone Section Title (no controls, no eyebrow) */}
+      <div className="relative z-20 mx-auto w-full max-w-6xl px-5 text-center sm:px-8">
+        <h2 className="mx-auto font-editorial text-[clamp(2.2rem,4.4vw,3.35rem)] leading-[1.03] tracking-[-0.02em] text-[#181715]">
+          Named after a single 35mm frame.
+        </h2>
       </div>
 
-      {/* Full-Bleed Concave/Tilted 3D Cylinder Carousel on Warm Stone Archival Surface */}
+      {/* Full-Bleed Sculptural 3D Editorial Monograph Stage */}
       <div
         ref={stageRef}
         role="region"
         aria-roledescription="carousel"
-        aria-label="Photo booth heritage 35mm cylinder carousel"
+        aria-label="Photo booth heritage 35mm monograph showcase"
         tabIndex={0}
         onKeyDown={handleStageKeyDown}
         onPointerDown={handlePointerDown}
@@ -776,131 +589,289 @@ export function HeritageShowcase() {
         onPointerUp={(e) => finishPointer(e, false)}
         onPointerCancel={(e) => finishPointer(e, true)}
         onPointerLeave={handlePointerLeave}
-        className={`relative mt-6 h-[300px] w-full select-none overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-[#181715]/40 sm:mt-8 sm:h-[360px] lg:h-[400px] ${
-          cursorStyle === 'grabbing'
-            ? 'cursor-grabbing'
-            : cursorStyle === 'pointer'
-              ? 'cursor-pointer'
-              : 'cursor-grab'
+        className={`relative my-auto flex w-full flex-1 select-none items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-[#181715]/25 ${
+          cursorStyle === 'grabbing' ? 'cursor-grabbing' : 'cursor-grab'
         }`}
-        style={{ touchAction: 'pan-y' }}
+        style={{
+          minHeight: `${dims.height + 64}px`,
+          perspective: '1900px',
+          perspectiveOrigin: '50% 48%',
+          touchAction: 'pan-y',
+        }}
       >
-        {/* Warm Darkroom Projector Spotlight Behind Active Center Frame */}
+        {/* Subtle Warm Studio Ambient Halo */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-1/2 h-[310px] w-[360px] -translate-x-1/2 -translate-y-1/2 rounded-full transition-all duration-500 sm:h-[380px] sm:w-[480px]"
+          className="pointer-events-none absolute top-1/2 left-1/2 h-[420px] w-[500px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl transition-all duration-500 sm:h-[520px] sm:w-[660px]"
+          style={{ background: current.spotlightCss }}
+        />
+
+        {/* Grounded Perspective Floor Shadow Beneath Centered Monograph */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute left-1/2 -translate-x-1/2 rounded-full bg-[#181715]/24 blur-xl"
           style={{
-            background: current.spotlightCss,
+            top: `calc(50% + ${Math.round(dims.height * 0.505)}px)`,
+            width: `${Math.round(dims.width * 0.94)}px`,
+            height: '24px',
           }}
         />
 
-        {/* Curved 3D Cylinder Canvas Host (WebGL primary + automatic Canvas 2D slice fallback) */}
+        {/* Preserve-3D Volume Track */}
         <div
-          ref={canvasHostRef}
-          aria-hidden="true"
-          className="relative z-10 h-full w-full"
-        />
+          className="relative flex items-center justify-center"
+          style={{
+            width: `${dims.width}px`,
+            height: `${dims.height}px`,
+            transformStyle: 'preserve-3d',
+          }}
+        >
+          {VISIBLE_OFFSETS.map((offset) => {
+            const virtualSlot = centerSlot + offset;
+            const era = HERITAGE_ERAS[modIndex(virtualSlot, ERA_COUNT)];
+            const isFlank = offset !== 0;
 
-        {/* Screen-reader live announcement for current centered frame */}
+            return (
+              <div
+                key={virtualSlot}
+                ref={(el) => {
+                  slotElsRef.current[virtualSlot] = el;
+                }}
+                onClick={() => {
+                  if (dragRef.current.hasMoved) return;
+                  if (offset !== 0) {
+                    stepBy(offset);
+                  }
+                }}
+                className={`absolute inset-0 ${
+                  isFlank ? 'cursor-pointer' : ''
+                }`}
+                style={{
+                  width: `${dims.width}px`,
+                  height: `${dims.height}px`,
+                  transformStyle: 'preserve-3d',
+                  willChange: 'transform',
+                }}
+              >
+                {/* ===== FACE 1: MODERN FULL-BLEED EDITORIAL COVER ===== */}
+                <div
+                  className="absolute inset-0"
+                  style={{
+                    transform: `translateZ(${halfDepth}px)`,
+                    backfaceVisibility: 'hidden',
+                    WebkitBackfaceVisibility: 'hidden',
+                    visibility: 'var(--front-vis, visible)' as React.CSSProperties['visibility'],
+                  }}
+                >
+                  <div
+                    className="relative h-full w-full overflow-hidden border border-[#181715]/12 p-[11px] shadow-[0_28px_54px_-22px_rgba(24,23,21,0.46)]"
+                    style={{ backgroundColor: era.coverFrameBg }}
+                  >
+                    {/* Edge-to-edge full-bleed editorial photograph */}
+                    <div className="relative h-full w-full overflow-hidden bg-[#161513]">
+                      <img
+                        src={era.photo}
+                        alt={`${era.year} ${era.city} — ${era.headline}`}
+                        width={900}
+                        height={1160}
+                        draggable={false}
+                        decoding="async"
+                        className="h-full w-full object-cover"
+                      />
+
+                      {/* Subtle dark editorial vignette for crisp cover masthead contrast */}
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0"
+                        style={{
+                          background:
+                            'linear-gradient(to bottom, rgba(18,16,14,0.48) 0%, rgba(18,16,14,0.06) 32%, rgba(18,16,14,0.04) 68%, rgba(18,16,14,0.56) 100%)',
+                        }}
+                      />
+
+                      {/* Monumental Luxury Print Masthead across Top of Photograph */}
+                      <div className="pointer-events-none absolute inset-x-0 top-3.5 px-4 text-center sm:top-4">
+                        <span className="block font-editorial text-[clamp(2.5rem,4.4vw,3.85rem)] leading-[0.86] font-normal tracking-[0.04em] text-[#F8F5EE] drop-shadow-[0_2px_12px_rgba(16,14,12,0.38)]">
+                          KOMA
+                        </span>
+                      </div>
+
+                      {/* Minimal Editorial Imprint at Bottom of Cover */}
+                      <div className="pointer-events-none absolute inset-x-0 bottom-3.5 flex items-baseline justify-between px-4 text-[#F8F5EE]">
+                        <span className="font-editorial text-sm italic tracking-wide opacity-95 sm:text-[15px]">
+                          {era.city}
+                        </span>
+                        <span className="font-mono text-[10px] tracking-[0.18em] uppercase opacity-85 tabular-nums">
+                          {era.year}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* ===== FACE 2: MINIMALIST ARCHIVAL BACK COVER (Peeks from Right) ===== */}
+                <div
+                  className="absolute inset-0"
+                  style={{
+                    transform: `rotateY(180deg) translateZ(${halfDepth}px)`,
+                    backfaceVisibility: 'hidden',
+                    WebkitBackfaceVisibility: 'hidden',
+                    visibility: 'var(--back-vis, hidden)' as React.CSSProperties['visibility'],
+                  }}
+                >
+                  <div
+                    className="relative flex h-full w-full flex-col justify-between overflow-hidden border border-[#181715]/14 p-6 shadow-[0_28px_54px_-22px_rgba(24,23,21,0.34)]"
+                    style={{
+                      backgroundColor: era.backBg,
+                      color: era.backInk,
+                    }}
+                  >
+                    <div className="flex items-baseline justify-between">
+                      <span className="text-[13px] font-medium tracking-[-0.01em]">
+                        KOMA Archive
+                      </span>
+                      <span
+                        className="font-mono text-[10px] tracking-[0.16em] tabular-nums"
+                        style={{ color: era.backMuted }}
+                      >
+                        NO. {era.issueNumber}
+                      </span>
+                    </div>
+
+                    {/* Refined Gallery Back Plate */}
+                    <div className="my-auto flex flex-col items-center py-4">
+                      <div className="w-[76%] overflow-hidden border border-[#181715]/10 bg-[#181715]/10 shadow-[0_10px_22px_-12px_rgba(24,23,21,0.32)]">
+                        <img
+                          src={era.photo}
+                          alt=""
+                          aria-hidden="true"
+                          width={480}
+                          height={360}
+                          draggable={false}
+                          loading="lazy"
+                          decoding="async"
+                          className="aspect-[4/3] w-full object-cover saturate-[0.82]"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex items-baseline justify-between border-t border-[#181715]/10 pt-3">
+                      <span className="font-editorial text-lg italic leading-none">
+                        {era.city}
+                      </span>
+                      <span
+                        className="font-mono text-[10px] uppercase tracking-[0.14em]"
+                        style={{ color: era.backMuted }}
+                      >
+                        {era.stockLabel}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* ===== FACE 3: SCULPTURAL 3D PRINTED SPINE ===== */}
+                <div
+                  aria-hidden="true"
+                  className="absolute top-0 left-0 flex flex-col items-center justify-between border-y border-r border-[#181715]/14 py-6"
+                  style={{
+                    width: `${dims.depth}px`,
+                    height: `${dims.height}px`,
+                    transform: `translateX(${-halfDepth}px) rotateY(-90deg)`,
+                    backgroundColor: era.spineBg,
+                    color: era.spineInk,
+                    backgroundImage:
+                      'linear-gradient(90deg, rgba(255,255,255,0.22) 0%, rgba(24,23,21,0.03) 65%, rgba(24,23,21,0.12) 100%)',
+                  }}
+                >
+                  <span
+                    className="font-editorial text-[16px] tracking-[0.14em] uppercase"
+                    style={{
+                      writingMode: 'vertical-rl',
+                      transform: 'rotate(180deg)',
+                    }}
+                  >
+                    KOMA
+                  </span>
+                  <span
+                    className="font-mono text-[9.5px] tracking-[0.16em] uppercase opacity-70 tabular-nums"
+                    style={{
+                      writingMode: 'vertical-rl',
+                      transform: 'rotate(180deg)',
+                    }}
+                  >
+                    {era.year} {era.city}
+                  </span>
+                </div>
+
+                {/* ===== FACE 4: LAYERED ARCHIVAL PAPER EDGE ===== */}
+                <div
+                  aria-hidden="true"
+                  className="absolute top-0 right-0 border-y border-l border-[#181715]/12"
+                  style={{
+                    width: `${dims.depth}px`,
+                    height: `${dims.height}px`,
+                    transform: `translateX(${halfDepth}px) rotateY(90deg)`,
+                    backgroundColor: era.pageEdgeBg,
+                    backgroundImage:
+                      'repeating-linear-gradient(90deg, rgba(24,23,21,0.08) 0px, rgba(24,23,21,0.08) 1px, transparent 1px, transparent 3px)',
+                  }}
+                />
+
+                {/* ===== FACE 5 & 6: TOP & BOTTOM PAPER BLOCK CAPS ===== */}
+                <div
+                  aria-hidden="true"
+                  className="absolute top-0 left-0"
+                  style={{
+                    width: `${dims.width}px`,
+                    height: `${dims.depth}px`,
+                    transform: `translateY(${-halfDepth}px) rotateX(90deg)`,
+                    backgroundColor: era.spineBg,
+                  }}
+                />
+                <div
+                  aria-hidden="true"
+                  className="absolute bottom-0 left-0"
+                  style={{
+                    width: `${dims.width}px`,
+                    height: `${dims.depth}px`,
+                    transform: `translateY(${halfDepth}px) rotateX(-90deg)`,
+                    backgroundColor: era.pageEdgeBg,
+                  }}
+                />
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Screen-reader live announcement */}
         <span className="sr-only" aria-live="polite">
           {`${current.year} ${current.city} — ${current.headline}`}
         </span>
       </div>
 
-      {/* Focused Editorial Era Card with Directional Cross-Transition & Prev/Next Controls */}
-      <div className="mx-auto mt-3 w-full max-w-5xl px-6 sm:mt-4 lg:px-8">
-        <div className="relative overflow-hidden rounded-2xl border border-[#D6D0C4] bg-[#F4F1EA] p-4 shadow-[0_1px_2px_rgba(24,23,21,0.05),0_8px_20px_-14px_rgba(24,23,21,0.16)] sm:p-6">
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            {/* Overlapping Grid Stage prevents layout jump while outgoing & incoming eras cross-fade */}
-            <div className="grid min-w-0 flex-1 grid-cols-1 grid-rows-1">
-              {previous && (
-                <div
-                  key={`out-${eraState.seq - 1}-${previous.id}`}
-                  aria-hidden="true"
-                  className="animate-era-fade-out pointer-events-none col-start-1 row-start-1 max-w-xl"
-                >
-                  <div className="mb-2 flex items-center gap-2">
-                    <span className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#57534C]">
-                      {previous.year}
-                    </span>
-                    <span className="inline-flex items-center whitespace-nowrap rounded-full border border-[#D6D0C4] bg-[#EAE5DA]/80 px-2.5 py-0.5 text-[11px] font-medium text-[#181715] sm:px-3 sm:text-xs">
-                      {previous.city}
-                    </span>
-                  </div>
-                  <h3 className="font-editorial text-[30px] leading-tight text-[#181715] sm:text-[34px]">
-                    {previous.headline}
-                  </h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-[#57534C] sm:text-[15px]">
-                    {previous.caption}
-                  </p>
-                </div>
-              )}
-
-              <div
-                key={`in-${eraState.seq}-${current.id}`}
-                className={`col-start-1 row-start-1 max-w-xl ${
-                  eraState.seq > 0 ? 'animate-era-fade-in' : ''
-                }`}
-              >
-                <div className="mb-2 flex items-center gap-2">
-                  <span className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#57534C] tabular-nums">
-                    {current.year}
-                  </span>
-                  <span className="inline-flex items-center whitespace-nowrap rounded-full border border-[#D6D0C4] bg-[#EAE5DA]/80 px-2.5 py-0.5 text-[11px] font-medium text-[#181715] sm:px-3 sm:text-xs">
-                    {current.city}
-                  </span>
-                </div>
-                <h3 className="font-editorial text-[30px] leading-tight text-[#181715] sm:text-[34px]">
-                  {current.headline}
-                </h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-[#57534C] sm:text-[15px]">
-                  {current.caption}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex flex-shrink-0 items-center gap-3 self-end sm:self-auto">
-              {/* Quiet mono film-frame index (01 / 04) */}
-              <span className="font-mono text-[10px] tracking-[0.14em] text-[#57534C] tabular-nums">
-                0{eraState.currentIdx + 1} / 0{ERA_COUNT}
-              </span>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => stepBy(-1)}
-                  aria-label="Previous era"
-                  className="group inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#D6D0C4] bg-[#EAE5DA] text-[#181715] transition-[transform,colors] duration-150 hover:border-[#181715] active:scale-[0.97] cursor-pointer"
-                >
-                  <ArrowLeft className="h-4 w-4 transition-transform duration-150 group-hover:-translate-x-0.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => stepBy(1)}
-                  aria-label="Next era"
-                  className="group inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#181715] bg-[#181715] text-[#F4F1EA] transition-[transform,colors] duration-150 hover:bg-[#262421] active:scale-[0.97] cursor-pointer"
-                >
-                  <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5" />
-                </button>
-              </div>
-            </div>
+      {/* Bottom Centered Description Area (Fades In Synchronized to the Shown Volume) */}
+      <div className="relative z-20 mx-auto w-full max-w-2xl px-5 text-center sm:px-8">
+        <div
+          ref={captionBoxRef}
+          className="mx-auto flex flex-col items-center will-change-[transform,opacity]"
+        >
+          <div className="flex items-baseline justify-center gap-3">
+            <span className="font-mono text-xs font-medium uppercase tracking-[0.16em] text-[#57534C] tabular-nums">
+              {current.year}
+            </span>
+            <span className="h-3 w-px bg-[#181715]/20" aria-hidden="true" />
+            <span className="text-xs font-medium text-[#181715]">
+              {current.city}
+            </span>
           </div>
 
-          {/* Subtle 4-segment film index progress track along bottom edge */}
-          <div
-            aria-hidden="true"
-            className="absolute inset-x-0 bottom-0 grid grid-cols-4 gap-[2px] bg-[#D6D0C4]/45"
-          >
-            {HERITAGE_ERAS.map((era, idx) => (
-              <span
-                key={era.id}
-                className="block h-[2px] transition-colors duration-400 ease-out"
-                style={{
-                  backgroundColor:
-                    idx === eraState.currentIdx ? '#181715' : 'transparent',
-                }}
-              />
-            ))}
-          </div>
+          <h3 className="mt-2 font-editorial text-[clamp(1.75rem,3.1vw,2.4rem)] leading-[1.08] text-[#181715]">
+            {current.headline}
+          </h3>
+
+          <p className="mt-2.5 max-w-lg text-sm leading-relaxed text-[#57534C] sm:text-[15px]">
+            {current.caption}
+          </p>
         </div>
       </div>
     </div>

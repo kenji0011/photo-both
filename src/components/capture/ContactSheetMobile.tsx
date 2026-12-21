@@ -3,7 +3,7 @@ import { memo } from 'react';
 import { FILM_FILTERS } from '../../lib/filters';
 import { PAPER_FINISHES } from '../../lib/finishes';
 import { LAYOUTS } from '../../lib/layouts';
-import { playToggleClick } from '../../lib/sound';
+import { STUDIO_LIGHT_MODES, type StudioLightMode } from '../../lib/studioLight';
 import type {
   CapturedShot,
   FilterId,
@@ -15,6 +15,7 @@ interface ContactSheetMobileProps {
   layoutId: LayoutId;
   finishId: PaperFinishId;
   filterId: FilterId;
+  lightMode: StudioLightMode;
   shots: (CapturedShot | null)[];
   filledCount: number;
   isCapturing: boolean;
@@ -33,6 +34,7 @@ export const ContactSheetMobile = memo(function ContactSheetMobile({
   layoutId,
   finishId,
   filterId,
+  lightMode,
   shots,
   filledCount,
   isCapturing,
@@ -40,7 +42,6 @@ export const ContactSheetMobile = memo(function ContactSheetMobile({
   swapSourceIdx,
   highlightSlotIdx,
   hasSwapHandler,
-  muted,
   onSelectRetakeSlot,
   onTapSlotForSwap,
   onCancelSwap,
@@ -48,10 +49,23 @@ export const ContactSheetMobile = memo(function ContactSheetMobile({
 }: ContactSheetMobileProps) {
   const layout = LAYOUTS[layoutId];
   const finish = PAPER_FINISHES[finishId];
+  const lightTokens = STUDIO_LIGHT_MODES[lightMode];
+  const isDark = lightTokens.isDark;
 
   return (
-    <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-b border-[#181715]/10 bg-[#EAE5DA]/85 px-3.5 py-2">
-      <span className="justify-self-start font-mono text-[11px] font-medium text-[#57534C] tabular-nums">
+    <div
+      className={`grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-b px-3.5 py-2 transition-[background-color,border-color,color] duration-350 ${
+        isDark
+          ? 'border-[#F4F1EA]/10 text-[#F4F1EA]'
+          : 'border-[#181715]/10 text-[#181715]'
+      }`}
+      style={{ backgroundColor: lightTokens.deckBg }}
+    >
+      <span
+        className={`justify-self-start font-mono text-[11px] font-medium tabular-nums ${
+          isDark ? 'text-[#A8A298]' : 'text-[#57534C]'
+        }`}
+      >
         {filledCount}/{layout.slotCount}
       </span>
 
@@ -150,22 +164,24 @@ export const ContactSheetMobile = memo(function ContactSheetMobile({
         {swapSourceIdx !== null ? (
           <button
             type="button"
-            onClick={() => {
-              playToggleClick(muted);
-              onCancelSwap();
-            }}
-            className="rounded-full border border-[#D9381E]/35 bg-[#D9381E]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#B52D18] transition-transform duration-150 active:scale-[0.97] cursor-pointer"
+            onClick={onCancelSwap}
+            className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-transform duration-150 active:scale-[0.97] cursor-pointer ${
+              isDark
+                ? 'border-[#D9381E]/55 bg-[#D9381E]/20 text-[#FAF9F6]'
+                : 'border-[#D9381E]/40 bg-[#D9381E]/10 text-[#B52D18]'
+            }`}
           >
             Cancel swap
           </button>
         ) : targetedRetakeIdx !== null ? (
           <button
             type="button"
-            onClick={() => {
-              playToggleClick(muted);
-              onCancelRetake();
-            }}
-            className="rounded-full border border-[#D9381E]/35 bg-[#D9381E]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#B52D18] transition-transform duration-150 active:scale-[0.97] cursor-pointer"
+            onClick={onCancelRetake}
+            className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-transform duration-150 active:scale-[0.97] cursor-pointer ${
+              isDark
+                ? 'border-[#D9381E]/55 bg-[#D9381E]/20 text-[#FAF9F6]'
+                : 'border-[#D9381E]/40 bg-[#D9381E]/10 text-[#B52D18]'
+            }`}
           >
             Cancel
           </button>
@@ -176,17 +192,29 @@ export const ContactSheetMobile = memo(function ContactSheetMobile({
               const firstFilled = shots.findIndex(Boolean);
               if (firstFilled !== -1) onTapSlotForSwap(firstFilled);
             }}
-            className="inline-flex items-center gap-1 rounded-full border border-[#181715]/14 bg-[#F4F1EA] px-2.5 py-0.5 text-[11px] font-medium text-[#181715] transition-transform duration-150 active:scale-[0.97] cursor-pointer"
+            className={`tactile-btn inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium cursor-pointer ${
+              isDark
+                ? 'border-[#F4F1EA]/18 bg-[#24221F] text-[#F4F1EA]'
+                : 'border-[#181715]/14 bg-[#FAF9F6] text-[#181715]'
+            }`}
           >
             <ArrowLeftRight className="h-3 w-3" strokeWidth={1.75} />
             <span>Swap</span>
           </button>
         ) : filledCount > 0 && !isCapturing ? (
-          <span className="text-[11px] font-medium text-[#57534C]">
+          <span
+            className={`text-[11px] font-medium ${
+              isDark ? 'text-[#A8A298]' : 'text-[#57534C]'
+            }`}
+          >
             Tap to retake
           </span>
         ) : (
-          <span className="font-mono text-[10px] font-medium text-[#57534C]">
+          <span
+            className={`font-mono text-[10px] font-medium ${
+              isDark ? 'text-[#A8A298]' : 'text-[#57534C]'
+            }`}
+          >
             {layout.shortLabel}
           </span>
         )}

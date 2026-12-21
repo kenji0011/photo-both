@@ -1,6 +1,5 @@
 import { X } from 'lucide-react';
 import type { StudioHintDefinition } from '../lib/hints';
-import { playToggleClick } from '../lib/sound';
 
 interface StudioHintPillProps {
   hint: StudioHintDefinition | null;
@@ -25,7 +24,6 @@ export function StudioHintPill({
   tone = 'paper',
   variant = 'card',
   showHideAll = false,
-  muted = false,
   onDismiss,
   onDismissAll,
   className = '',
@@ -77,7 +75,6 @@ export function StudioHintPill({
           <button
             type="button"
             onClick={() => {
-              playToggleClick(muted);
               onDismissAll();
             }}
             className={`inline-flex min-h-[28px] items-center whitespace-nowrap rounded-full px-2.5 text-[11px] font-medium transition-[transform,colors] duration-150 active:scale-[0.97] cursor-pointer ${
@@ -93,7 +90,6 @@ export function StudioHintPill({
         <button
           type="button"
           onClick={() => {
-            playToggleClick(muted);
             onDismiss(hint.id);
           }}
           aria-label={`Dismiss tip: ${hint.title}`}

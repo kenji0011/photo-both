@@ -36,7 +36,7 @@ export const STUDIO_HINTS: Record<StudioHintId, StudioHintDefinition> = {
   'card-cam-preview': {
     id: 'card-cam-preview',
     stage: 'select-card',
-    title: 'Live preview controls',
+    title: 'Camera preview controls',
     body: 'Use the corner buttons to mirror, flip, or pause your camera preview.',
   },
   'shoot-film-live': {
@@ -48,8 +48,8 @@ export const STUDIO_HINTS: Record<StudioHintId, StudioHintDefinition> = {
   'shoot-tools': {
     id: 'shoot-tools',
     stage: 'capture',
-    title: 'More ways to shoot',
-    body: 'Try live Face Filters, Upload gallery photos, or open Duo to shoot with a friend.',
+    title: 'Lighting & camera tools',
+    body: 'Switch screen Lighting (Softbox, Warm, Darkroom), try Face Filters, or upload photos.',
   },
   'shoot-retake-reorder': {
     id: 'shoot-retake-reorder',

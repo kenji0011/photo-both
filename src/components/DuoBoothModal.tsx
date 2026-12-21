@@ -19,7 +19,6 @@ import {
   isValidRoomCode,
   normalizeRoomCode,
 } from '../lib/duoProtocol';
-import { playToggleClick } from '../lib/sound';
 import type { AppState } from '../types/booth';
 import { SlidingPill } from './SlidingIndicator';
 
@@ -42,7 +41,6 @@ export function DuoBoothModal({
   initialJoinCode = null,
   duo,
   appState,
-  muted,
   gateMode = false,
   onGateBack,
   onEnterBoothWhileWaiting,
@@ -56,6 +54,15 @@ export function DuoBoothModal({
     initialJoinCode ? formatRoomCode(initialJoinCode) : '',
   );
   const [copiedKind, setCopiedKind] = useState<'link' | 'code' | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
 
   const tabTrackRef = useRef<HTMLDivElement | null>(null);
   const tabPillRect = useSlidingIndicator(
@@ -102,11 +109,19 @@ export function DuoBoothModal({
   const handleCopy = async (kind: 'link' | 'code') => {
     if (!duo.roomCode) return;
     const text = kind === 'link' ? inviteUrl : duo.roomCode;
+    const scheduleReset = () => {
+      setCopiedKind(kind);
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = window.setTimeout(() => {
+        copyTimerRef.current = null;
+        setCopiedKind(null);
+      }, 1800);
+    };
     try {
       await navigator.clipboard.writeText(text);
-      playToggleClick(muted);
-      setCopiedKind(kind);
-      window.setTimeout(() => setCopiedKind(null), 1800);
+      scheduleReset();
     } catch {
       const input = document.createElement('input');
       input.value = text;
@@ -114,14 +129,12 @@ export function DuoBoothModal({
       input.select();
       document.execCommand('copy');
       document.body.removeChild(input);
-      setCopiedKind(kind);
-      window.setTimeout(() => setCopiedKind(null), 1800);
+      scheduleReset();
     }
   };
 
   const handleNativeShare = async () => {
     if (!inviteUrl || !canShareLink) return;
-    playToggleClick(muted);
     try {
       await navigator.share({
         title: 'Join my KOMA Duo Booth',
@@ -135,7 +148,6 @@ export function DuoBoothModal({
 
   const handleJoinSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    playToggleClick(muted);
     const ok = await duo.joinRoom(joinInput);
     if (ok && !gateMode) {
       onEnterCapture();
@@ -166,7 +178,6 @@ export function DuoBoothModal({
               <button
                 type="button"
                 onClick={() => {
-                  playToggleClick(muted);
                   onGateBack();
                 }}
                 className="mb-2 inline-flex items-center gap-1.5 text-xs font-medium text-[#57534C] transition-[transform,colors] duration-150 hover:text-[#181715] active:scale-[0.97] cursor-pointer"
@@ -191,7 +202,6 @@ export function DuoBoothModal({
           <button
             type="button"
             onClick={() => {
-              playToggleClick(muted);
               onClose();
             }}
             aria-label="Close Duo Booth modal"
@@ -254,7 +264,6 @@ export function DuoBoothModal({
                   <button
                     type="button"
                     onClick={() => {
-                      playToggleClick(muted);
                       onEnterCapture();
                       onClose();
                     }}
@@ -268,7 +277,6 @@ export function DuoBoothModal({
                   <button
                     type="button"
                     onClick={() => {
-                      playToggleClick(muted);
                       duo.leaveRoom();
                     }}
                     className="tactile-btn inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-full border border-[#D9381E]/30 bg-[#FAF9F6] px-4 text-xs font-medium text-[#B52D18] hover:border-[#D9381E] hover:bg-[#D9381E] hover:text-[#FAF9F6] cursor-pointer"
@@ -295,7 +303,6 @@ export function DuoBoothModal({
                   aria-selected={tab === 'create'}
                   data-pill-key="create"
                   onClick={() => {
-                    playToggleClick(muted);
                     setTab('create');
                   }}
                   className={`relative z-10 min-h-[36px] rounded-full text-xs font-medium transition-[transform,colors] duration-150 active:scale-[0.97] cursor-pointer ${
@@ -312,7 +319,6 @@ export function DuoBoothModal({
                   aria-selected={tab === 'join'}
                   data-pill-key="join"
                   onClick={() => {
-                    playToggleClick(muted);
                     setTab('join');
                   }}
                   className={`relative z-10 min-h-[36px] rounded-full text-xs font-medium transition-[transform,colors] duration-150 active:scale-[0.97] cursor-pointer ${
@@ -424,7 +430,6 @@ export function DuoBoothModal({
                         <button
                           type="button"
                           onClick={() => {
-                            playToggleClick(muted);
                             if (gateMode && onEnterBoothWhileWaiting) {
                               onEnterBoothWhileWaiting();
                               return;
@@ -441,7 +446,6 @@ export function DuoBoothModal({
                         <button
                           type="button"
                           onClick={() => {
-                            playToggleClick(muted);
                             duo.leaveRoom();
                           }}
                           className="py-1 text-xs font-medium text-[#57534C] transition-[transform,colors] duration-150 hover:text-[#D9381E] active:scale-[0.97] cursor-pointer"
@@ -461,7 +465,6 @@ export function DuoBoothModal({
                         type="button"
                         disabled={isBusy}
                         onClick={() => {
-                          playToggleClick(muted);
                           void duo.createRoom();
                         }}
                         className="tactile-btn inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-[#181715] bg-[#181715] px-5 text-sm font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer disabled:opacity-50"

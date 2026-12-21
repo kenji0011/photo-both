@@ -5,7 +5,6 @@ import {
   type DuoSlotOwner,
 } from '../lib/duoPlacement';
 import { LAYOUTS } from '../lib/layouts';
-import { playToggleClick } from '../lib/sound';
 import type { DuoPlacementId, LayoutId } from '../types/booth';
 import { HoverTip } from './HoverTip';
 
@@ -56,13 +55,14 @@ interface DuoPlacementPickerProps {
   swap: boolean;
   editable: boolean;
   disabled?: boolean;
+  isDark?: boolean;
   muted: boolean;
   onChange?: (placement: DuoPlacementId) => void;
   onToggleSwap?: () => void;
 }
 
 /**
- * Compact darkroom-styled picker that lets the Duo Booth host choose who appears in
+ * Compact lighting-adaptive picker that lets the Duo Booth host choose who appears in
  * each slot of the current card format (Alternate, Halves, Columns, Rows, Checker...).
  */
 export function DuoPlacementPicker({
@@ -71,7 +71,7 @@ export function DuoPlacementPicker({
   swap,
   editable,
   disabled = false,
-  muted,
+  isDark = false,
   onChange,
   onToggleSwap,
 }: DuoPlacementPickerProps) {
@@ -80,7 +80,13 @@ export function DuoPlacementPicker({
   if (!editable) {
     const active = options.find((o) => o.id === placement) ?? options[0];
     return (
-      <span className="inline-flex h-9 items-center gap-2 rounded-full border border-[#F4F1EA]/18 bg-[#201E1B] px-3 text-[11px] font-medium text-[#F4F1EA]/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
+      <span
+        className={`inline-flex h-9 items-center gap-2 rounded-full border px-3 text-[11px] font-medium ${
+          isDark
+            ? 'border-[#F4F1EA]/18 bg-[#201E1B] text-[#F4F1EA]/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
+            : 'border-[#181715]/14 bg-[#FAF9F6] text-[#181715]'
+        }`}
+      >
         <PlacementGlyph
           layoutId={layoutId}
           owners={getDuoSlotOwners(layoutId, placement, swap)}
@@ -92,7 +98,13 @@ export function DuoPlacementPicker({
 
   return (
     <div className="flex items-center gap-1.5">
-      <div className="inline-flex items-center gap-0.5 rounded-full border border-[#F4F1EA]/18 bg-[#201E1B] p-0.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
+      <div
+        className={`inline-flex items-center gap-0.5 rounded-full border p-0.5 ${
+          isDark
+            ? 'border-[#F4F1EA]/18 bg-[#201E1B] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
+            : 'border-[#181715]/14 bg-[#FAF9F6]'
+        }`}
+      >
         {options.map((opt) => {
           const active = opt.id === placement;
           return (
@@ -101,15 +113,18 @@ export function DuoPlacementPicker({
                 type="button"
                 onClick={() => {
                   if (active) return;
-                  playToggleClick(muted);
                   onChange?.(opt.id);
                 }}
                 disabled={disabled}
                 aria-pressed={active}
                 className={`inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[11px] font-medium transition-[transform,colors] duration-150 active:scale-[0.97] cursor-pointer disabled:opacity-40 ${
                   active
-                    ? 'bg-[#F4F1EA] text-[#181715]'
-                    : 'text-[#F4F1EA]/80 hover:text-[#F4F1EA]'
+                    ? isDark
+                      ? 'bg-[#F4F1EA] text-[#181715]'
+                      : 'bg-[#181715] text-[#F4F1EA]'
+                    : isDark
+                      ? 'text-[#F4F1EA]/80 hover:text-[#F4F1EA]'
+                      : 'text-[#57534C] hover:text-[#181715]'
                 }`}
               >
                 <PlacementGlyph
@@ -127,15 +142,18 @@ export function DuoPlacementPicker({
         <button
           type="button"
           onClick={() => {
-            playToggleClick(muted);
             onToggleSwap?.();
           }}
           disabled={disabled}
           aria-label="Swap who goes first"
-          className={`inline-flex h-9 w-9 items-center justify-center rounded-full border shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition-[transform,colors] duration-150 active:scale-[0.97] cursor-pointer disabled:opacity-40 ${
+          className={`inline-flex h-9 w-9 items-center justify-center rounded-full border transition-[transform,colors] duration-150 active:scale-[0.97] cursor-pointer disabled:opacity-40 ${
             swap
-              ? 'border-[#D9381E]/70 bg-[#D9381E]/20 text-[#F4F1EA]'
-              : 'border-[#F4F1EA]/18 bg-[#201E1B] text-[#F4F1EA] hover:border-[#F4F1EA]/55'
+              ? isDark
+                ? 'border-[#D9381E]/70 bg-[#D9381E]/20 text-[#F4F1EA]'
+                : 'border-[#D9381E]/55 bg-[#D9381E]/12 text-[#B52D18]'
+              : isDark
+                ? 'border-[#F4F1EA]/18 bg-[#201E1B] text-[#F4F1EA] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] hover:border-[#F4F1EA]/55'
+                : 'border-[#181715]/14 bg-[#FAF9F6] text-[#181715] hover:border-[#181715]/45'
           }`}
         >
           <ArrowLeftRight className="h-3.5 w-3.5" strokeWidth={1.75} />

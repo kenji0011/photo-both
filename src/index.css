@@ -29,6 +29,17 @@
     scroll-behavior: smooth;
   }
 
+  /* Gentle magnetic framing on desktop full-viewport exhibition stages only */
+  @media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-snap-type: y proximity;
+    }
+
+    .landing-snap-stage {
+      scroll-snap-align: start;
+    }
+  }
+
   html,
   body {
     background-color: #F4F1EA;
@@ -108,9 +119,176 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Architectural contact-sheet hairline grid backdrop (ultra-subtle paper studio geometry) */
+.contact-sheet-grid {
+  background-image:
+    linear-gradient(to right, rgba(24, 23, 21, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(24, 23, 21, 0.045) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+.contact-sheet-grid-dark {
+  background-image:
+    linear-gradient(to right, rgba(244, 241, 234, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(244, 241, 234, 0.04) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+/* Interactive Duo Booth viewfinder shutter flash & P2P wire transfer pulses (GPU-only) */
+@keyframes duo-cam-flash {
+  0% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes duo-wire-ltr {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(260%, 0, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes duo-wire-rtl {
+  0% {
+    transform: translate3d(260%, 0, 0);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(-100%, 0, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes duo-wire-ambient-ltr {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.45;
+  }
+  75% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: translate3d(320%, 0, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes duo-wire-ambient-rtl {
+  0% {
+    transform: translate3d(320%, 0, 0);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.45;
+  }
+  75% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: translate3d(-100%, 0, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes duo-paper-settle {
+  0% {
+    opacity: 0.88;
+    transform: translateY(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-duo-flash {
+  animation: duo-cam-flash 280ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-duo-paper-settle {
+  animation: duo-paper-settle 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-duo-wire-ltr {
+  animation: duo-wire-ltr 480ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-duo-wire-rtl {
+  animation: duo-wire-rtl 480ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-duo-ambient-ltr {
+  animation: duo-wire-ambient-ltr 3.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.animate-duo-ambient-rtl {
+  animation: duo-wire-ambient-rtl 3.4s cubic-bezier(0.4, 0, 0.2, 1) 1.7s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-duo-flash,
+  .animate-duo-paper-settle,
+  .animate-duo-wire-ltr,
+  .animate-duo-wire-rtl,
+  .animate-duo-ambient-ltr,
+  .animate-duo-ambient-rtl {
+    animation: none;
+    opacity: 0;
+  }
+
+  .animate-duo-paper-settle {
+    opacity: 1;
+  }
+}
+
 /* Tactile flat button press feedback (zero button shadows) */
 .tactile-btn {
   transition: transform 110ms ease, background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+/* Optical dead-level icon & label alignment on all single-line tactile pill buttons */
+.tactile-btn.rounded-full {
+  line-height: 1;
+}
+
+.tactile-btn.rounded-full > svg {
+  display: block;
+  flex-shrink: 0;
+}
+
+/* Lucide Camera's body & lens sit ~1.25/24 below viewBox center; nudge optically onto the text centerline */
+.tactile-btn.rounded-full svg.lucide-camera {
+  translate: 0 -0.75px;
+}
+
+@supports (text-box-trim: trim-both) {
+  .tactile-btn.rounded-full > span:not(:has(*)),
+  .tactile-btn.rounded-full .icon-swap-layer > span:not(:has(*)) {
+    text-box-trim: trim-both;
+    text-box-edge: cap alphabetic;
+  }
 }
 
 .tactile-btn:active:not(:disabled) {
@@ -461,13 +639,27 @@
   animation: turn-spotlight-pop 2100ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-/* Sliding pill & tab highlight motion (ease-in-out for already-visible moving UI) */
+/* Sliding pill & tab highlight motion (smooth architectural deceleration) */
 .sliding-indicator-active {
   transition:
-    transform 260ms cubic-bezier(0.4, 0, 0.2, 1),
-    width 260ms cubic-bezier(0.4, 0, 0.2, 1),
-    height 240ms cubic-bezier(0.4, 0, 0.2, 1),
-    background-color 200ms ease;
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 220ms ease;
+}
+
+/* Pure opacity page fade (never sets transform so fixed navbars stay viewport-anchored) */
+@keyframes page-fade {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.animate-page-fade {
+  animation: page-fade 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* View & panel editorial transitions */
@@ -555,8 +747,54 @@
 /* Subtle photo developing entrance when a fresh shot lands in a slot */
 @keyframes shot-develop {
   0% {
-    opacity: 0.15;
-    transform: scale(1.06);
+    opacity: 0.1;
+    transform: scale(1.045);
+    filter: brightness(1.32) contrast(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    filter: brightness(1) contrast(1);
+  }
+}
+
+.animate-shot-develop {
+  animation: shot-develop 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* 1-second circular aperture hairline countdown sweep */
+@keyframes studio-aperture-sweep {
+  0% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: 276.46;
+  }
+}
+
+.animate-aperture-sweep {
+  animation: studio-aperture-sweep 1000ms linear forwards;
+}
+
+/* Calm restrained studio step handoff (no persistent transform layer after finish) */
+@keyframes studio-stage-enter {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.animate-studio-stage {
+  animation: studio-stage-enter 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Smooth darkroom light-table card & tab transitions (backwards-only so sharp text never blurs at rest) */
+@keyframes table-card-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.96);
   }
   100% {
     opacity: 1;
@@ -564,8 +802,49 @@
   }
 }
 
-.animate-shot-develop {
-  animation: shot-develop 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+@keyframes table-card-out {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+@keyframes light-table-mode-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-table-card-in {
+  animation: table-card-in 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.animate-table-card-out {
+  animation: table-card-out 280ms cubic-bezier(0.4, 0, 0.6, 1) forwards;
+}
+
+.animate-light-table-mode {
+  animation: light-table-mode-in 360ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-shot-develop,
+  .animate-aperture-sweep,
+  .animate-studio-stage,
+  .animate-table-card-in,
+  .animate-table-card-out,
+  .animate-light-table-mode {
+    animation: none;
+  }
 }
 
 /* Origin-aware hover tooltip pop (never starts from scale 0) */
@@ -772,6 +1051,7 @@
   .animate-doodle-tap,
   .animate-doodle-spark,
   .animate-countdown-punch,
+  .animate-page-fade,
   .animate-view-enter,
   .animate-panel-swap,
   .animate-hero-rise,

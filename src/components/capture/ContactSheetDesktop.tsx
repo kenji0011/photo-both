@@ -4,7 +4,7 @@ import { resolveDuoSlotOwner } from '../../lib/duoPlacement';
 import { FILM_FILTERS } from '../../lib/filters';
 import { PAPER_FINISHES } from '../../lib/finishes';
 import { LAYOUTS } from '../../lib/layouts';
-import { playToggleClick } from '../../lib/sound';
+import { STUDIO_LIGHT_MODES, type StudioLightMode } from '../../lib/studioLight';
 import type {
   CapturedShot,
   DuoPlacementId,
@@ -18,6 +18,7 @@ interface ContactSheetDesktopProps {
   layoutId: LayoutId;
   finishId: PaperFinishId;
   filterId: FilterId;
+  lightMode: StudioLightMode;
   shots: (CapturedShot | null)[];
   filledCount: number;
   isComplete: boolean;
@@ -48,6 +49,7 @@ export const ContactSheetDesktop = memo(function ContactSheetDesktop({
   layoutId,
   finishId,
   filterId,
+  lightMode,
   shots,
   filledCount,
   isComplete,
@@ -62,7 +64,6 @@ export const ContactSheetDesktop = memo(function ContactSheetDesktop({
   swapSourceIdx,
   effectiveSlotIdx,
   nextEmptyIndex,
-  muted,
   onCancelSwap,
   onCancelRetake,
   onClearAll,
@@ -75,15 +76,30 @@ export const ContactSheetDesktop = memo(function ContactSheetDesktop({
 }: ContactSheetDesktopProps) {
   const layout = LAYOUTS[layoutId];
   const finish = PAPER_FINISHES[finishId];
+  const lightTokens = STUDIO_LIGHT_MODES[lightMode];
   const isTwoColGrid = layoutId === 'grid-2x2' || layoutId === 'grid-2x3';
 
   const [dragSlotIdx, setDragSlotIdx] = useState<number | null>(null);
   const [dragOverSlotIdx, setDragOverSlotIdx] = useState<number | null>(null);
 
   return (
-    <aside className="flex w-[32%] flex-col border-l border-[#181715]/10 bg-[#EAE5DA] lg:min-h-0">
-      <div className="flex items-center justify-between gap-2 border-b border-[#181715]/10 px-5 py-3">
-        <h2 className="text-sm font-medium text-[#181715]">Your photocard</h2>
+    <aside
+      className="relative flex w-[32%] flex-col border-l border-[#181715]/12 text-[#181715] transition-[background-color] duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] lg:min-h-0"
+      style={{ backgroundColor: lightTokens.sidebarBg }}
+    >
+      {lightTokens.showGrid && (
+        <div
+          aria-hidden="true"
+          className="contact-sheet-grid pointer-events-none absolute inset-0 opacity-65"
+        />
+      )}
+      <div
+        className="relative z-10 flex items-center justify-between gap-2 border-b border-[#181715]/10 px-5 py-3 backdrop-blur-xs transition-[background-color] duration-350"
+        style={{ backgroundColor: lightTokens.sidebarHeaderBg }}
+      >
+        <h2 className="font-editorial text-[20px] leading-none text-[#181715]">
+          Your photocard
+        </h2>
         <div className="flex items-center gap-2.5">
           {swapSourceIdx !== null ? (
             <button
@@ -98,7 +114,7 @@ export const ContactSheetDesktop = memo(function ContactSheetDesktop({
               type="button"
               onClick={onClearAll}
               disabled={isCapturing}
-              className="tactile-btn inline-flex items-center gap-1 rounded-full border border-[#181715]/12 bg-[#F4F1EA] px-2.5 py-0.5 text-[11px] font-medium text-[#57534C] hover:border-[#D9381E]/45 hover:text-[#B52D18] cursor-pointer disabled:opacity-40"
+              className="tactile-btn inline-flex items-center gap-1 rounded-full border border-[#181715]/12 bg-[#FAF9F6]/90 px-2.5 py-0.5 text-[11px] font-medium text-[#57534C] hover:border-[#D9381E]/45 hover:text-[#B52D18] cursor-pointer disabled:opacity-40"
             >
               <RotateCcw className="h-3 w-3" strokeWidth={1.75} />
               <span>Clear shots</span>
@@ -110,7 +126,7 @@ export const ContactSheetDesktop = memo(function ContactSheetDesktop({
         </div>
       </div>
 
-      <div className="flex flex-1 flex-col items-center justify-start overflow-y-auto p-5 koma-scroll">
+      <div className="relative z-10 flex flex-1 flex-col items-center justify-start overflow-y-auto p-5 koma-scroll">
         <div
           className="strip-paper-lift w-full max-w-[260px] rounded-[2px] p-3.5 pb-5"
           style={{
@@ -165,7 +181,6 @@ export const ContactSheetDesktop = memo(function ContactSheetDesktop({
                     setDragSlotIdx(null);
                     setDragOverSlotIdx(null);
                     if (from !== null && from !== slot.index && onSwapSlots) {
-                      playToggleClick(muted);
                       onMarkReorderSeen?.();
                       onSwapSlots(from, slot.index);
                     }
@@ -249,7 +264,6 @@ export const ContactSheetDesktop = memo(function ContactSheetDesktop({
                               type="button"
                               onClick={(e) => {
                                 e.stopPropagation();
-                                playToggleClick(muted);
                                 onCancelRetake();
                               }}
                               disabled={isCapturing}
@@ -344,7 +358,10 @@ export const ContactSheetDesktop = memo(function ContactSheetDesktop({
         )}
       </div>
 
-      <div className="flex items-center gap-2 border-t border-[#181715]/10 bg-[#F4F1EA] p-4">
+      <div
+        className="relative z-10 flex items-center gap-2 border-t border-[#181715]/10 p-4 transition-[background-color] duration-350"
+        style={{ backgroundColor: lightTokens.sidebarFooterBg }}
+      >
         {!isDuoGuest && (
           <HoverTip
             text={
@@ -365,7 +382,7 @@ export const ContactSheetDesktop = memo(function ContactSheetDesktop({
                   ? `Upload photo for slot ${targetedRetakeIdx + 1}`
                   : 'Upload photos from device'
               }
-              className="tactile-btn inline-flex h-11 flex-shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-[#181715]/14 bg-[#EAE5DA] px-4 text-xs font-medium text-[#181715] hover:border-[#181715]/45 hover:bg-[#E2DCD0] cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
+              className="tactile-btn inline-flex h-11 flex-shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-[#181715]/14 bg-[#181715]/[0.055] px-4 text-xs font-medium text-[#181715] hover:border-[#181715]/45 hover:bg-[#181715]/[0.09] cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
             >
               {isUploading ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.75} />
