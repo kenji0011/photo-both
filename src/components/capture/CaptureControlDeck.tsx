@@ -237,30 +237,34 @@ export const CaptureControlDeck = memo(function CaptureControlDeck({
               </button>
             )}
 
-            {/* Vertically Expandable Timer Capsule (expands upward away from shutter) */}
+            {/* Vertically Expandable Timer Circle (matches Upload & Live Photo circles when collapsed) */}
             <div
               ref={mobileTimerRef}
               className="relative inline-flex h-[38px] flex-shrink-0 items-center min-[390px]:h-[42px]"
             >
-              {/* Invisible width-reserver matching the collapsed active pill */}
+              {/* Invisible width-reserver matching the collapsed circle/pill */}
               <span
                 aria-hidden="true"
-                className="invisible inline-flex h-full items-center rounded-full border p-[3px] text-xs font-medium select-none"
+                className={`invisible inline-flex h-full items-center justify-center rounded-full border text-xs font-medium select-none ${
+                  activeTimerOption.value === 0
+                    ? 'px-3'
+                    : 'w-[38px] min-[390px]:w-[42px]'
+                }`}
               >
-                <span className="px-2.5">{activeTimerOption.label}</span>
+                {activeTimerOption.label}
               </span>
 
               <div
                 role="group"
                 aria-label="Capture countdown timer"
-                className={`absolute bottom-0 left-0 inline-flex flex-col-reverse items-stretch rounded-[19px] border p-[3px] transition-[box-shadow,border-color,background-color] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] min-[390px]:rounded-[21px] ${
+                className={`absolute bottom-0 left-0 inline-flex flex-col-reverse items-stretch rounded-[19px] border transition-[box-shadow,border-color,background-color] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] min-[390px]:rounded-[21px] ${
                   mobileTimerOpen
                     ? isDark
                       ? 'z-40 border-[#F4F1EA]/28 bg-[#181715] shadow-[0_14px_30px_-8px_rgba(0,0,0,0.7)]'
                       : 'z-40 border-[#181715]/22 bg-[#FAF9F6] shadow-[0_14px_30px_-8px_rgba(22,21,19,0.28)]'
                     : isDark
-                      ? 'z-10 border-[#F4F1EA]/16 bg-[#181715]'
-                      : 'z-10 border-[#181715]/14 bg-[#FAF9F6]'
+                      ? 'z-10 border-[#F4F1EA] bg-[#F4F1EA]'
+                      : 'z-10 border-[#181715] bg-[#181715]'
                 }`}
               >
                 <button
@@ -269,7 +273,9 @@ export const CaptureControlDeck = memo(function CaptureControlDeck({
                   disabled={isCapturing}
                   aria-expanded={mobileTimerOpen}
                   aria-label={`Timer: ${activeTimerOption.label}. Tap to change countdown`}
-                  className={`tactile-btn inline-flex h-[30px] w-full flex-shrink-0 items-center justify-center rounded-full px-2.5 text-xs font-medium whitespace-nowrap cursor-pointer disabled:opacity-45 min-[390px]:h-[34px] ${
+                  className={`tactile-btn inline-flex h-[36px] min-w-[36px] w-full flex-shrink-0 items-center justify-center rounded-full text-xs font-medium whitespace-nowrap cursor-pointer disabled:opacity-45 min-[390px]:h-[40px] min-[390px]:min-w-[40px] ${
+                    activeTimerOption.value === 0 || mobileTimerOpen ? 'px-3' : 'px-0'
+                  } ${
                     isDark
                       ? 'bg-[#F4F1EA] text-[#181715]'
                       : 'bg-[#181715] text-[#F4F1EA]'
@@ -288,7 +294,7 @@ export const CaptureControlDeck = memo(function CaptureControlDeck({
                   data-open={mobileTimerOpen}
                   aria-hidden={!mobileTimerOpen}
                 >
-                  <div className="flex flex-col-reverse items-stretch gap-0.5 pt-0.5 pb-1">
+                  <div className="flex flex-col-reverse items-stretch gap-0.5 px-1 pt-1.5 pb-1">
                     {otherTimerOptions.map((opt, idx) => (
                       <button
                         key={opt.value}
