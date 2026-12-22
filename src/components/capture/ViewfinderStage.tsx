@@ -10,7 +10,7 @@ import {
   Upload,
   Users,
 } from 'lucide-react';
-import { memo, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { FACE_FILTERS } from '../../lib/faceFilterMeta';
 import { FILM_FILTERS } from '../../lib/filters';
 import { PAPER_FINISHES } from '../../lib/finishes';
@@ -57,6 +57,7 @@ interface ViewfinderStageProps {
     kind: 'mine' | 'friend' | 'together';
   } | null;
   fittedViewfinder: { width: number; height: number };
+  topHeadroomPx: number;
   viewfinderBayRef: React.RefObject<HTMLDivElement | null>;
   videoRef: React.RefObject<HTMLVideoElement | null>;
   remoteVideoRef: React.RefObject<HTMLVideoElement | null>;
@@ -111,6 +112,7 @@ export const ViewfinderStage = memo(function ViewfinderStage({
   viewfinderStatus,
   turnAlertBanner,
   fittedViewfinder,
+  topHeadroomPx,
   viewfinderBayRef,
   videoRef,
   remoteVideoRef,
@@ -150,6 +152,19 @@ export const ViewfinderStage = memo(function ViewfinderStage({
   const lightTokens = STUDIO_LIGHT_MODES[lightMode];
   const isDark = lightTokens.isDark;
   const [remoteVideoReady, setRemoteVideoReady] = useState(false);
+
+  const isLiveRemoteVideo = (el: HTMLVideoElement | null): boolean =>
+    Boolean(el && el.readyState >= 2 && el.videoWidth > 32 && el.videoHeight > 32);
+
+  useEffect(() => {
+    if (!isDuoConnected) {
+      setRemoteVideoReady(false);
+      return;
+    }
+    if (isLiveRemoteVideo(remoteVideoRef.current)) {
+      setRemoteVideoReady(true);
+    }
+  }, [isDuoConnected, remoteVideoRef]);
 
   return (
     <div
@@ -198,16 +213,140 @@ export const ViewfinderStage = memo(function ViewfinderStage({
         className="relative flex min-h-[168px] flex-1 items-center justify-center p-2.5 pb-1.5 sm:p-4 sm:pb-2 lg:p-6 lg:pb-3"
       >
         <div
-          className={`relative overflow-hidden transition-[width,height,border-color,box-shadow] duration-300 ease-out ${
-            isDark
-              ? 'border border-[#F4F1EA]/15 bg-[#0E0D0C]'
-              : 'rounded-[3px] border border-[#181715]/14 bg-[#161513] shadow-[0_14px_34px_-18px_rgba(24,23,21,0.22)]'
-          }`}
+          className="relative transition-[width,height] duration-300 ease-out"
           style={{
             width: `${fittedViewfinder.width}px`,
             height: `${fittedViewfinder.height}px`,
           }}
         >
+          {/* Unobstructed Countdown HUD: floats above the lens whenever headroom allows, or sleek top-edge pill on landscape */}
+          {effectiveCountdown !== null && (() => {
+            const canStackAbove = topHeadroomPx >= 116;
+            const canFloatAbove = topHeadroomPx >= 64;
+            const ringTrackStroke = canFloatAbove
+              ? isDark
+                ? 'rgba(244, 241, 234, 0.2)'
+                : 'rgba(24, 23, 21, 0.16)'
+              : 'rgba(244, 241, 234, 0.22)';
+            const ringActiveStroke = canFloatAbove
+              ? isDark
+                ? '#FAF9F6'
+                : '#181715'
+              : '#FAF9F6';
+            const numeralFill = ringActiveStroke;
+            const ringSizeClass = canStackAbove
+              ? 'h-[76px] w-[76px]'
+              : canFloatAbove
+                ? 'h-12 w-12'
+                : 'h-9 w-9';
+
+            const apertureRingSvg = (
+              <svg
+                viewBox="0 0 100 100"
+                aria-hidden="true"
+                className={`${ringSizeClass} flex-shrink-0`}
+              >
+                <g transform="rotate(-90 50 50)">
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r="44"
+                    fill="none"
+                    stroke={ringTrackStroke}
+                    strokeWidth={canStackAbove ? '2' : '2.8'}
+                  />
+                  <circle
+                    key={`ring-${effectiveSlotIdx}-${effectiveCountdown}`}
+                    cx="50"
+                    cy="50"
+                    r="44"
+                    fill="none"
+                    stroke={ringActiveStroke}
+                    strokeWidth={canStackAbove ? '2.6' : '3.4'}
+                    strokeLinecap="round"
+                    strokeDasharray="276.46"
+                    className="animate-aperture-sweep"
+                  />
+                </g>
+                <text
+                  key={`${effectiveSlotIdx}-${effectiveCountdown}`}
+                  x="50"
+                  y="51.5"
+                  textAnchor="middle"
+                  dominantBaseline="central"
+                  fill={numeralFill}
+                  fontSize={effectiveCountdown >= 10 ? 40 : 48}
+                  style={{
+                    fontFamily: 'var(--font-serif)',
+                    fontVariantNumeric: 'lining-nums tabular-nums',
+                    fontFeatureSettings: '"lnum" 1, "tnum" 1',
+                    transformBox: 'fill-box',
+                    transformOrigin: 'center',
+                  }}
+                  className="animate-countdown-punch"
+                >
+                  {effectiveCountdown}
+                </text>
+              </svg>
+            );
+
+            if (canStackAbove) {
+              return (
+                <div className="pointer-events-none absolute bottom-[calc(100%+16px)] left-1/2 z-20 flex -translate-x-1/2 flex-col items-center">
+                  {apertureRingSvg}
+                  {activePoseCue && (
+                    <span
+                      className={`mt-2 whitespace-nowrap rounded-full border px-3.5 py-1 text-xs font-medium tracking-wide ${
+                        isDark
+                          ? 'border-[#F4F1EA]/16 bg-[#161513]/85 text-[#F4F1EA]'
+                          : 'border-[#181715]/14 bg-[#FAF9F6]/92 text-[#181715]'
+                      }`}
+                    >
+                      {activePoseCue}
+                    </span>
+                  )}
+                </div>
+              );
+            }
+
+            if (canFloatAbove) {
+              return (
+                <div className="pointer-events-none absolute bottom-[calc(100%+10px)] left-1/2 z-20 flex -translate-x-1/2 items-center gap-2.5">
+                  {apertureRingSvg}
+                  {activePoseCue && (
+                    <span
+                      className={`whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium tracking-wide ${
+                        isDark
+                          ? 'border-[#F4F1EA]/16 bg-[#161513]/85 text-[#F4F1EA]'
+                          : 'border-[#181715]/14 bg-[#FAF9F6]/92 text-[#181715]'
+                      }`}
+                    >
+                      {activePoseCue}
+                    </span>
+                  )}
+                </div>
+              );
+            }
+
+            return (
+              <div className="pointer-events-none absolute top-3 left-1/2 z-20 inline-flex -translate-x-1/2 items-center gap-2.5 rounded-full border border-[#F4F1EA]/16 bg-[#161513]/82 py-1 pr-3.5 pl-1.5 shadow-[0_10px_28px_-10px_rgba(0,0,0,0.55)] backdrop-blur-md">
+                {apertureRingSvg}
+                {activePoseCue && (
+                  <span className="whitespace-nowrap text-xs font-medium tracking-wide text-[#F4F1EA]">
+                    {activePoseCue}
+                  </span>
+                )}
+              </div>
+            );
+          })()}
+
+          <div
+            className={`relative h-full w-full overflow-hidden transition-[border-color,box-shadow] duration-300 ease-out ${
+              isDark
+                ? 'border border-[#F4F1EA]/15 bg-[#0E0D0C]'
+                : 'rounded-[3px] border border-[#181715]/14 bg-[#161513] shadow-[0_14px_34px_-18px_rgba(24,23,21,0.22)]'
+            }`}
+          >
           <div
             className={`relative flex h-full w-full ${
               isTogetherSplit
@@ -296,9 +435,17 @@ export const ViewfinderStage = memo(function ViewfinderStage({
                   playsInline
                   muted
                   autoPlay
-                  onLoadedData={() => setRemoteVideoReady(true)}
-                  onPlaying={() => setRemoteVideoReady(true)}
+                  onLoadedData={(e) =>
+                    setRemoteVideoReady(isLiveRemoteVideo(e.currentTarget))
+                  }
+                  onPlaying={(e) =>
+                    setRemoteVideoReady(isLiveRemoteVideo(e.currentTarget))
+                  }
+                  onResize={(e) =>
+                    setRemoteVideoReady(isLiveRemoteVideo(e.currentTarget))
+                  }
                   onEmptied={() => setRemoteVideoReady(false)}
+                  onEnded={() => setRemoteVideoReady(false)}
                   className={`h-full w-full object-cover transition-opacity duration-300 ${
                     remoteVideoReady ? 'opacity-100' : 'opacity-0'
                   }`}
@@ -374,51 +521,6 @@ export const ViewfinderStage = memo(function ViewfinderStage({
             </div>
           )}
 
-          {effectiveCountdown !== null && (
-            <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center bg-[#161513]/30">
-              <div className="relative flex h-36 w-36 items-center justify-center sm:h-48 sm:w-48">
-                {/* Whisper-thin 1px optical aperture countdown ring sweeping 360° per second */}
-                <svg
-                  viewBox="0 0 100 100"
-                  aria-hidden="true"
-                  className="absolute inset-0 h-full w-full -rotate-90"
-                >
-                  <circle
-                    cx="50"
-                    cy="50"
-                    r="44"
-                    fill="none"
-                    stroke="rgba(244, 241, 234, 0.2)"
-                    strokeWidth="1"
-                  />
-                  <circle
-                    key={`ring-${effectiveSlotIdx}-${effectiveCountdown}`}
-                    cx="50"
-                    cy="50"
-                    r="44"
-                    fill="none"
-                    stroke="#FAF9F6"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                    strokeDasharray="276.46"
-                    className="animate-aperture-sweep"
-                  />
-                </svg>
-                <span
-                  key={`${effectiveSlotIdx}-${effectiveCountdown}`}
-                  className="animate-countdown-punch font-editorial text-[88px] leading-none text-[#FAF9F6] drop-shadow-[0_4px_16px_rgba(22,21,19,0.72)] sm:text-[124px] tabular-nums"
-                >
-                  {effectiveCountdown}
-                </span>
-              </div>
-              {activePoseCue && (
-                <span className="mt-3 rounded-full border border-[#F4F1EA]/15 bg-[#161513]/82 px-3.5 py-1 text-xs font-medium tracking-wide text-[#F4F1EA] backdrop-blur-xs">
-                  {activePoseCue}
-                </span>
-              )}
-            </div>
-          )}
-
           {/* Camera Permission / Fallback Overlay */}
           {cameraStatus !== 'ready' && (
             <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#161513]/95 p-4 text-center text-[#F4F1EA]">
@@ -489,6 +591,7 @@ export const ViewfinderStage = memo(function ViewfinderStage({
               )}
             </div>
           )}
+          </div>
         </div>
       </div>
 

@@ -10,6 +10,7 @@ import type {
   LayoutId,
   PaperFinishId,
 } from '../../types/booth';
+import { SubtleNumber } from '../SubtleNumber';
 
 interface ContactSheetMobileProps {
   layoutId: LayoutId;
@@ -66,7 +67,7 @@ export const ContactSheetMobile = memo(function ContactSheetMobile({
           isDark ? 'text-[#A8A298]' : 'text-[#57534C]'
         }`}
       >
-        {filledCount}/{layout.slotCount}
+        <SubtleNumber value={filledCount} />/{layout.slotCount}
       </span>
 
       <div

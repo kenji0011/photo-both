@@ -13,7 +13,7 @@ interface TipCoords {
   placement: 'top' | 'bottom';
 }
 
-const FIRST_OPEN_DELAY_MS = 220;
+const FIRST_OPEN_DELAY_MS = 120;
 const WARM_GROUP_WINDOW_MS = 420;
 
 // Shared tooltip group state: once one tooltip has opened, hovering an adjacent

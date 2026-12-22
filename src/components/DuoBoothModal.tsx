@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { DuoSessionController } from '../hooks/useDuoSession';
+import { useModalPresence } from '../hooks/useModalPresence';
 import { useSlidingIndicator } from '../hooks/useSlidingIndicator';
 import {
   buildInviteUrl,
@@ -55,6 +56,19 @@ export function DuoBoothModal({
   );
   const [copiedKind, setCopiedKind] = useState<'link' | 'code' | null>(null);
   const copyTimerRef = useRef<number | null>(null);
+  const joinInputRef = useRef<HTMLInputElement | null>(null);
+  const { mounted, phase } = useModalPresence(open);
+
+  useEffect(() => {
+    if (!duo.errorMessage || tab !== 'join') return;
+    const el = joinInputRef.current;
+    if (!el) return;
+    el.classList.remove('is-shaking');
+    void el.offsetWidth;
+    el.classList.add('is-shaking');
+    const timer = window.setTimeout(() => el.classList.remove('is-shaking'), 300);
+    return () => window.clearTimeout(timer);
+  }, [duo.errorMessage, tab]);
 
   useEffect(() => {
     return () => {
@@ -92,7 +106,10 @@ export function DuoBoothModal({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [onClose, open]);
 
-  if (!open) return null;
+  if (!mounted) return null;
+
+  const modalStateClass =
+    phase === 'open' ? 'is-open' : phase === 'closing' ? 'is-closing' : '';
 
   const inviteUrl =
     duo.roomCode && typeof window !== 'undefined'
@@ -163,14 +180,16 @@ export function DuoBoothModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="duo-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#161513]/55 px-4 py-6 backdrop-blur-[2px]"
+      className={`t-modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-[#161513]/55 px-4 py-6 backdrop-blur-[2px] ${modalStateClass}`}
       onClick={(e) => {
         if (e.target === e.currentTarget && !(gateMode && duo.status === 'waiting')) {
           onClose();
         }
       }}
     >
-      <div className="animate-panel-swap w-full max-w-[440px] overflow-hidden rounded-[24px] border border-[#181715]/14 bg-[#F4F1EA] text-[#181715] shadow-[0_4px_12px_rgba(22,21,19,0.16),0_28px_60px_-16px_rgba(22,21,19,0.42)]">
+      <div
+        className={`t-modal w-full max-w-[440px] overflow-hidden rounded-[24px] border border-[#181715]/14 bg-[#F4F1EA] text-[#181715] shadow-[0_4px_12px_rgba(22,21,19,0.16),0_28px_60px_-16px_rgba(22,21,19,0.42)] ${modalStateClass}`}
+      >
         {/* Modal Header */}
         <div className="flex items-start justify-between gap-3 border-b border-[#181715]/10 px-5 pt-5 pb-4">
           <div className="min-w-0">
@@ -494,6 +513,7 @@ export function DuoBoothModal({
                       Enter 6-character room code
                     </label>
                     <input
+                      ref={joinInputRef}
                       id="duo-room-code-input"
                       type="text"
                       value={joinInput}
@@ -505,7 +525,11 @@ export function DuoBoothModal({
                       autoCapitalize="characters"
                       spellCheck={false}
                       maxLength={7}
-                      className="w-full rounded-[14px] border border-[#181715]/14 bg-[#FAF9F6] px-4 py-3 text-center font-mono text-2xl font-semibold tracking-[0.18em] text-[#181715] uppercase tabular-nums placeholder:text-[#57534C]/35 focus:border-[#181715] focus:outline-none"
+                      className={`t-shake-input w-full rounded-[14px] border bg-[#FAF9F6] px-4 py-3 text-center font-mono text-2xl font-semibold tracking-[0.18em] text-[#181715] uppercase tabular-nums placeholder:text-[#57534C]/35 focus:outline-none ${
+                        duo.errorMessage
+                          ? 'border-[#D9381E] focus:border-[#D9381E]'
+                          : 'border-[#181715]/14 focus:border-[#181715]'
+                      }`}
                     />
                   </div>
 

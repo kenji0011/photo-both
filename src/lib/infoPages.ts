@@ -224,7 +224,7 @@ export const HOW_TO_STEPS: GuideStepItem[] = [
     summary:
       'Dial in screen lighting, live film thumbnails, optional Face AR props, and countdown pace, then press the Leica shutter.',
     bullets: [
-      'Preview all 15 live film stocks as real-time thumbnails, choose a 3s, 5s, or Manual timer, and toggle Live Photo to buffer a 1.5-second motion clip before every snap.',
+      'Preview all 15 live film stocks as real-time thumbnails, choose a 3s, 5s, 10s, or Manual timer, and toggle Live Photo to buffer a 1.5-second motion clip before every snap.',
       'Use the viewfinder toolbar to switch Screen Lighting (Studio, Softbox, Warm, Darkroom), open 10 live Face AR Filters, toggle Mirror, flip cameras, or Upload photos.',
       'Press the concave red shutter button (or Space on desktop) to shoot. Tap any captured frame in your photocard preview to retake it individually.',
     ],
@@ -250,7 +250,7 @@ export const HOW_TO_STEPS: GuideStepItem[] = [
     bullets: [
       'Choose Duo Booth when entering KOMA Booth (or tap Duo in the studio header) to generate a room code or join your friend’s invite link.',
       'Host chooses the card format and per-card placement—Alternate or Halves on strips, Columns / Rows / Checker on 2×2 & 2×3 grids, or Together / One Person on Polaroid—plus Swap to pick who goes first.',
-      'Watch for the center “Your turn” indicator: each person sets their own timer (3s, 5s, or Manual), uses their own Face AR Filter, and presses their own shutter while seeing their friend live in the corner preview.',
+      'Watch for the center “Your turn” indicator: each person sets their own timer (3s, 5s, 10s, or Manual), uses their own Face AR Filter, and presses their own shutter while seeing their friend live in the corner preview.',
       'Drag and drop or tap Move / Swap in Shoot (or Reorder Photos in Print) to rearrange individual frames—every shot and 1.5s Live Photo burst syncs to both devices.',
     ],
   },

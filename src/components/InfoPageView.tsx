@@ -90,6 +90,16 @@ export function InfoPageView({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [emailCopied, setEmailCopied] = useState(false);
   const [hintsResetNotice, setHintsResetNotice] = useState(false);
+  const contactEmailInputRef = useRef<HTMLInputElement | null>(null);
+  const contactMessageInputRef = useRef<HTMLTextAreaElement | null>(null);
+
+  const triggerInputShake = (el: HTMLElement | null) => {
+    if (!el) return;
+    el.classList.remove('is-shaking');
+    void el.offsetWidth;
+    el.classList.add('is-shaking');
+    window.setTimeout(() => el.classList.remove('is-shaking'), 300);
+  };
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -159,11 +169,13 @@ export function InfoPageView({
     const trimmedMessage = messageText.trim();
     if (!trimmedMessage) {
       setSubmitError('Please write a short message before sending.');
+      triggerInputShake(contactMessageInputRef.current);
       return;
     }
     const trimmedEmail = senderEmail.trim();
     if (trimmedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
       setSubmitError('Please enter a valid email address, or leave it blank.');
+      triggerInputShake(contactEmailInputRef.current);
       return;
     }
 
@@ -661,8 +673,8 @@ export function InfoPageView({
                           {item.question}
                         </span>
                         <ChevronDown
-                          className={`h-4 w-4 flex-shrink-0 text-[#57534C] transition-transform duration-200 ${
-                            isOpen ? 'rotate-180 text-[#181715]' : ''
+                          className={`h-4 w-4 flex-shrink-0 text-[#57534C] transition-transform duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                            isOpen ? '-scale-y-100 text-[#181715]' : ''
                           }`}
                           strokeWidth={1.75}
                         />
@@ -983,6 +995,7 @@ export function InfoPageView({
                         Your email (for reply)
                       </label>
                       <input
+                        ref={contactEmailInputRef}
                         id="koma-contact-email"
                         type="email"
                         value={senderEmail}
@@ -992,7 +1005,7 @@ export function InfoPageView({
                         }}
                         disabled={submitStatus === 'sending'}
                         placeholder="you@example.com"
-                        className="h-11 w-full rounded-[12px] border border-[#181715]/14 bg-[#F4F1EA]/55 px-3.5 text-sm text-[#181715] placeholder:text-[#57534C]/55 transition-colors focus:border-[#181715] focus:bg-[#FAF9F6] focus:outline-none disabled:opacity-60"
+                        className="t-shake-input h-11 w-full rounded-[12px] border border-[#181715]/14 bg-[#F4F1EA]/55 px-3.5 text-sm text-[#181715] placeholder:text-[#57534C]/55 transition-colors focus:border-[#181715] focus:bg-[#FAF9F6] focus:outline-none disabled:opacity-60"
                       />
                     </div>
                   </div>
@@ -1005,6 +1018,7 @@ export function InfoPageView({
                       Message
                     </label>
                     <textarea
+                      ref={contactMessageInputRef}
                       id="koma-contact-message"
                       rows={5}
                       required
@@ -1015,7 +1029,7 @@ export function InfoPageView({
                       }}
                       disabled={submitStatus === 'sending'}
                       placeholder="Tell us your frame idea, device/browser details for a bug report, or collaboration details…"
-                      className="min-h-[140px] w-full flex-1 resize-y rounded-[12px] border border-[#181715]/14 bg-[#F4F1EA]/55 px-3.5 py-3 text-sm text-[#181715] placeholder:text-[#57534C]/55 transition-colors focus:border-[#181715] focus:bg-[#FAF9F6] focus:outline-none disabled:opacity-60"
+                      className="t-shake-input min-h-[140px] w-full flex-1 resize-y rounded-[12px] border border-[#181715]/14 bg-[#F4F1EA]/55 px-3.5 py-3 text-sm text-[#181715] placeholder:text-[#57534C]/55 transition-colors focus:border-[#181715] focus:bg-[#FAF9F6] focus:outline-none disabled:opacity-60"
                     />
                   </div>
 
@@ -1031,22 +1045,30 @@ export function InfoPageView({
                       disabled={
                         submitStatus === 'sending' || !messageText.trim()
                       }
-                      className="tactile-btn inline-flex h-11 items-center justify-center gap-2 rounded-full border border-[#181715] bg-[#181715] px-6 text-xs font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+                      aria-busy={submitStatus === 'sending'}
+                      className="tactile-btn inline-flex h-11 items-center justify-center rounded-full border border-[#181715] bg-[#181715] px-6 text-xs font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      {submitStatus === 'sending' ? (
-                        <>
+                      <span className="grid grid-cols-1 grid-rows-1 place-items-center">
+                        <span
+                          className={`icon-swap-layer col-start-1 row-start-1 inline-flex items-center gap-2 ${
+                            submitStatus === 'sending' ? 'is-inactive' : 'is-active'
+                          }`}
+                        >
+                          <Send className="h-3.5 w-3.5" strokeWidth={1.75} />
+                          <span>Send message</span>
+                        </span>
+                        <span
+                          className={`icon-swap-layer col-start-1 row-start-1 inline-flex items-center gap-2 ${
+                            submitStatus === 'sending' ? 'is-active' : 'is-inactive'
+                          }`}
+                        >
                           <Loader2
                             className="h-3.5 w-3.5 animate-spin"
                             strokeWidth={1.75}
                           />
                           <span>Sending…</span>
-                        </>
-                      ) : (
-                        <>
-                          <Send className="h-3.5 w-3.5" strokeWidth={1.75} />
-                          <span>Send message</span>
-                        </>
-                      )}
+                        </span>
+                      </span>
                     </button>
 
                     {submitStatus === 'error' && (

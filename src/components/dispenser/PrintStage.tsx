@@ -24,6 +24,7 @@ import {
   PhotoDispenserUpper,
 } from '../PhotoDispenserHousing';
 import { StickerSvg } from '../StickerSvg';
+import { SubtleNumber } from '../SubtleNumber';
 
 function clamp(v: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, v));
@@ -143,18 +144,27 @@ export const PrintStage = memo(function PrintStage({
   const printTrayRef = useRef<HTMLDivElement | null>(null);
   const dispenseAnimRef = useRef<HTMLDivElement | null>(null);
 
+  // Dispensing & post-dispense printer retraction / card expansion state
+  const [dispenseKey, setDispenseKey] = useState(1);
+  const [isDispensing, setIsDispensing] = useState(true);
+  const [printerDismissed, setPrinterDismissed] = useState(false);
+
   const traySize = useMeasuredSize(printTrayRef, { width: 320, height: 320 });
-  const fittedPrint = computeFittedSize(
+  const dispensePrint = computeFittedSize(
+    traySize.width,
+    Math.max(120, traySize.height - 64),
+    geom.canvasWidth,
+    geom.canvasHeight,
+    16,
+  );
+  const expandedPrint = computeFittedSize(
     traySize.width,
     traySize.height,
     geom.canvasWidth,
     geom.canvasHeight,
-    14,
+    8,
   );
-
-  // Dispensing animation state
-  const [dispenseKey, setDispenseKey] = useState(1);
-  const [isDispensing, setIsDispensing] = useState(true);
+  const fittedPrint = printerDismissed ? expandedPrint : dispensePrint;
 
   // Live Photo playback state (isolated strictly to PrintStage!)
   const [playLive, setPlayLive] = useState(liveAvailable);
@@ -220,6 +230,7 @@ export const PrintStage = memo(function PrintStage({
   // Trigger layout-specific mechanical dispenser audio & ejection phase on mount, layout change, or replay
   useEffect(() => {
     setIsDispensing(true);
+    setPrinterDismissed(false);
     setZoom(1);
     setSettledZoom(1);
     setPan({ x: 0, y: 0 });
@@ -232,10 +243,20 @@ export const PrintStage = memo(function PrintStage({
       animEl.style.animation = '';
     }
 
+    let dismissTimer: number | null = null;
     const timer = window.setTimeout(() => {
       setIsDispensing(false);
+      // Brief beat after ejection settles before smoothly retracting printer & expanding photocard
+      dismissTimer = window.setTimeout(() => {
+        setPrinterDismissed(true);
+      }, 150);
     }, dispenserSpec.durationMs);
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      if (dismissTimer !== null) {
+        window.clearTimeout(dismissTimer);
+      }
+    };
   }, [dispenseKey, dispenserSpec.durationMs, layoutId]);
 
   const handleReplayDispense = () => {
@@ -275,7 +296,9 @@ export const PrintStage = memo(function PrintStage({
     typeof window !== 'undefined'
       ? Math.min(window.devicePixelRatio || 1, 2.5)
       : 1;
-  const targetBackingW = fittedPrint.width * settledZoom * dpr;
+  // Always back the canvas at full expandedPrint resolution so the post-dispense
+  // expansion animates at 60fps with ZERO mid-transition canvas reallocations.
+  const targetBackingW = expandedPrint.width * settledZoom * dpr;
   const quantizedScale = Math.ceil((targetBackingW / geom.canvasWidth) * 4) / 4;
   const isAnimatingLive = liveAvailable && playLive;
   const previewScale = isAnimatingLive
@@ -771,25 +794,37 @@ export const PrintStage = memo(function PrintStage({
         }}
       />
 
-      {/* LAYER 3 (z-20, IN FRONT of card): Upper printer hood & top slot lip */}
-      <PhotoDispenserUpper
-        layoutId={layoutId}
-        isDispensing={isDispensing}
-        cardWidthPx={fittedPrint.width}
-        maxWidthPx={traySize.width - 8}
-      />
-
       {/* 3-Layer Dispenser Chute Stage: Lower Slot Hole (z-0) -> Emerging Photocard (z-10) -> Upper Hood (z-20) */}
       <div className="relative flex min-h-[200px] w-full flex-1 flex-col items-center">
-        {/* LAYER 1 (z-0, BEHIND card): Dark recessed exit hole & lower bezel chin */}
-        <PhotoDispenserLower
-          layoutId={layoutId}
-          isDispensing={isDispensing}
-          cardWidthPx={fittedPrint.width}
-          maxWidthPx={traySize.width - 8}
-        />
+        {/* LAYER 3 (z-20, IN FRONT of card): Upper printer hood & top slot lip (smoothly retracts upward after dispense) */}
+        <div
+          className={`dispenser-retract pointer-events-none absolute inset-x-0 top-0 z-20 flex justify-center ${
+            printerDismissed ? 'is-dismissed' : ''
+          }`}
+        >
+          <PhotoDispenserUpper
+            layoutId={layoutId}
+            isDispensing={isDispensing}
+            cardWidthPx={dispensePrint.width}
+            maxWidthPx={traySize.width - 8}
+          />
+        </div>
 
-        {/* LAYER 2 (z-10): Photocard Canvas Stage clipped flush to the upper slot lip */}
+        {/* LAYER 1 (z-0, BEHIND card): Dark recessed exit hole & lower bezel chin (retracts in lockstep with upper hood) */}
+        <div
+          className={`dispenser-retract pointer-events-none absolute inset-x-0 top-[28px] z-0 ${
+            printerDismissed ? 'is-dismissed' : ''
+          }`}
+        >
+          <PhotoDispenserLower
+            layoutId={layoutId}
+            isDispensing={isDispensing}
+            cardWidthPx={dispensePrint.width}
+            maxWidthPx={traySize.width - 8}
+          />
+        </div>
+
+        {/* LAYER 2 (z-10): Photocard Canvas Stage (clipped flush to slot lip while dispensing, full-stage when expanded) */}
         <div
           ref={printTrayRef}
           onWheel={handleStageWheel}
@@ -797,14 +832,18 @@ export const PrintStage = memo(function PrintStage({
           onPointerMove={handleStagePointerMove}
           onPointerUp={handleStagePointerUp}
           onPointerCancel={handleStagePointerUp}
-          className={`relative z-10 flex min-h-[200px] w-full flex-1 select-none items-center justify-center overflow-hidden pt-5 ${
+          className={`relative z-10 flex min-h-[200px] w-full flex-1 select-none items-center justify-center overflow-hidden ${
             isDispensing
               ? 'cursor-default'
               : isPanning
                 ? 'cursor-grabbing'
                 : 'cursor-grab'
           }`}
-          style={{ touchAction: 'none' }}
+          style={{
+            touchAction: 'none',
+            clipPath: printerDismissed ? 'inset(0px 0px 0px 0px)' : 'inset(28px 0px 0px 0px)',
+            transition: 'clip-path 440ms cubic-bezier(0.22, 1, 0.36, 1)',
+          }}
         >
           {/* GPU Pan + Scale Transform Layer (only promoted when zoomed/panned so resting card stays tack-sharp) */}
           <div
@@ -817,9 +856,15 @@ export const PrintStage = memo(function PrintStage({
               transform:
                 zoom !== 1 || pan.x !== 0 || pan.y !== 0 || isPanning
                   ? `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`
-                  : undefined,
+                  : !printerDismissed
+                    ? 'translate3d(0, 22px, 0)'
+                    : undefined,
               transformOrigin: 'center center',
-              transition: isPanning || isDispensing ? 'none' : 'transform 140ms ease-out',
+              transition: isPanning || isDispensing
+                ? 'none'
+                : zoom !== 1 || pan.x !== 0 || pan.y !== 0
+                  ? 'transform 140ms ease-out'
+                  : 'transform 520ms cubic-bezier(0.22, 1, 0.36, 1) 40ms',
             }}
           >
             {/* Layout-Specific Mechanical Ejection Animation Wrapper */}
@@ -830,14 +875,14 @@ export const PrintStage = memo(function PrintStage({
               style={
                 {
                   '--dispense-start-y': `${-Math.round(
-                    fittedPrint.height +
-                      Math.max(0, (traySize.height - fittedPrint.height) / 2) +
-                      28,
+                    dispensePrint.height +
+                      Math.max(0, (traySize.height - dispensePrint.height) / 2) +
+                      48,
                   )}px`,
                 } as React.CSSProperties
               }
             >
-              {/* Physical Card Surface sized at fitted base dimensions */}
+              {/* Physical Card Surface smoothly expanding from dispense size to full stage size */}
               <div
                 ref={cardSurfaceRef}
                 onAnimationEnd={() =>
@@ -845,7 +890,9 @@ export const PrintStage = memo(function PrintStage({
                     'animate-duo-paper-settle',
                   )
                 }
-                className={`strip-paper-lift relative flex-shrink-0 rounded-[2px] bg-[#FAF9F6] ${
+                className={`strip-paper-lift print-card-expand relative flex-shrink-0 rounded-[2px] bg-[#FAF9F6] ${
+                  isDispensing ? 'is-dispensing' : ''
+                } ${
                   libraryDragActive
                     ? libraryDragOverCard
                       ? 'ring-2 ring-[#181715] ring-offset-2 ring-offset-[#EAE5DA]'
@@ -975,7 +1022,7 @@ export const PrintStage = memo(function PrintStage({
               }}
               className="w-8 py-0.5 text-center font-mono text-[10px] font-medium text-[#181715] tabular-nums cursor-pointer sm:w-auto sm:min-w-[44px] sm:px-1.5 sm:py-0 sm:text-[11px]"
             >
-              {Math.round(zoom * 100)}%
+              <SubtleNumber value={Math.round(zoom * 100)} suffix="%" />
             </button>
           </HoverTip>
 

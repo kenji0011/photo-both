@@ -1,5 +1,6 @@
 import { ArrowRight, Camera, Users, X } from 'lucide-react';
 import { useEffect } from 'react';
+import { useModalPresence } from '../hooks/useModalPresence';
 
 interface BoothModeModalProps {
   open: boolean;
@@ -19,6 +20,8 @@ export function BoothModeModal({
   onChooseSolo,
   onChooseDuo,
 }: BoothModeModalProps) {
+  const { mounted, phase } = useModalPresence(open);
+
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -28,19 +31,24 @@ export function BoothModeModal({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [onClose, open]);
 
-  if (!open) return null;
+  if (!mounted) return null;
+
+  const stateClass =
+    phase === 'open' ? 'is-open' : phase === 'closing' ? 'is-closing' : '';
 
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="booth-mode-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#161513]/52 px-4 py-6 backdrop-blur-[2px]"
+      className={`t-modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-[#161513]/52 px-4 py-6 backdrop-blur-[2px] ${stateClass}`}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="animate-panel-swap w-full max-w-[404px] overflow-hidden rounded-[22px] border border-[#181715]/14 bg-[#F4F1EA] text-[#181715] shadow-[0_4px_12px_rgba(22,21,19,0.14),0_26px_56px_-16px_rgba(22,21,19,0.4)]">
+      <div
+        className={`t-modal w-full max-w-[404px] overflow-hidden rounded-[22px] border border-[#181715]/14 bg-[#F4F1EA] text-[#181715] shadow-[0_4px_12px_rgba(22,21,19,0.14),0_26px_56px_-16px_rgba(22,21,19,0.4)] ${stateClass}`}
+      >
         <div className="flex items-center justify-between gap-3 px-5 pt-4.5 pb-3">
           <h2
             id="booth-mode-title"

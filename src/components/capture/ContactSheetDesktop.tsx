@@ -14,6 +14,7 @@ import type {
   PaperFinishId,
 } from '../../types/booth';
 import { HoverTip } from '../HoverTip';
+import { SubtleNumber } from '../SubtleNumber';
 
 interface ContactSheetDesktopProps {
   layoutId: LayoutId;
@@ -131,7 +132,7 @@ export const ContactSheetDesktop = memo(function ContactSheetDesktop({
             </button>
           ) : null}
           <span className="font-mono text-xs text-[#57534C] tabular-nums">
-            {filledCount} / {layout.slotCount}
+            <SubtleNumber value={filledCount} /> / {layout.slotCount}
           </span>
         </div>
       </div>

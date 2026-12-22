@@ -44,7 +44,7 @@ const RITUAL_STEPS: {
     idx: 1,
     id: 'shoot',
     title: 'Pose and capture',
-    body: 'Switch across 15 analog film stocks, set a 3s, 5s, or Manual shutter pace, try live Face AR props, and buffer an automatic 1.5-second Live motion burst before every snap.',
+    body: 'Switch across 15 analog film stocks, set a 3s, 5s, 10s, or Manual shutter pace, try live Face AR props, and buffer an automatic 1.5-second Live motion burst before every snap.',
   },
   {
     idx: 2,

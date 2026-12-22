@@ -113,18 +113,34 @@ function createPlaceholderVideoStream(): {
   canvas.width = 16;
   canvas.height = 16;
   const ctx = canvas.getContext('2d');
-  if (ctx) {
-    ctx.fillStyle = '#161513';
+  let tick = 0;
+  const paintFrame = () => {
+    if (!ctx) return;
+    // Slight 1-LSB luminance toggle guarantees Safari & Chromium emit a real
+    // keyframe after captureStream() so ICE/DTLS/SRTP completes immediately.
+    ctx.fillStyle = tick % 2 === 0 ? '#161513' : '#171614';
     ctx.fillRect(0, 0, 16, 16);
-  }
+    tick += 1;
+  };
+  paintFrame();
   const stream =
     typeof canvas.captureStream === 'function'
       ? canvas.captureStream(1)
       : new MediaStream();
+  paintFrame();
+  const keepaliveId =
+    typeof window !== 'undefined'
+      ? window.setInterval(paintFrame, 1000)
+      : null;
   return {
     stream,
     cleanup: () => {
+      if (keepaliveId !== null) {
+        window.clearInterval(keepaliveId);
+      }
       stream.getTracks().forEach((t) => t.stop());
+      canvas.width = 0;
+      canvas.height = 0;
     },
   };
 }
@@ -167,6 +183,8 @@ export function useDuoSession(callbacks: DuoSessionCallbacks): DuoSessionControl
   const peerRef = useRef<Peer | null>(null);
   const dataConnRef = useRef<DataConnection | null>(null);
   const mediaConnRef = useRef<MediaConnection | null>(null);
+  const mediaPcCleanupRef = useRef<(() => void) | null>(null);
+  const trackRetryTimerRef = useRef<number | null>(null);
   const localVideoStreamRef = useRef<MediaStream | null>(null);
   const placeholderRef = useRef<{ stream: MediaStream; cleanup: () => void } | null>(
     null,
@@ -189,43 +207,99 @@ export function useDuoSession(callbacks: DuoSessionCallbacks): DuoSessionControl
     }
   }, []);
 
+  const clearTrackRetryTimer = useCallback(() => {
+    if (trackRetryTimerRef.current !== null) {
+      window.clearTimeout(trackRetryTimerRef.current);
+      trackRetryTimerRef.current = null;
+    }
+  }, []);
+
+  const ensurePlaceholderStream = useCallback((): MediaStream => {
+    const existing = placeholderRef.current;
+    if (
+      existing &&
+      existing.stream.getVideoTracks().some((t) => t.readyState === 'live')
+    ) {
+      return existing.stream;
+    }
+    existing?.cleanup();
+    placeholderRef.current = createPlaceholderVideoStream();
+    return placeholderRef.current.stream;
+  }, []);
+
   const getOutgoingStream = useCallback((): MediaStream => {
     const live = localVideoStreamRef.current;
     if (live && live.getVideoTracks().some((t) => t.readyState === 'live')) {
       return extractVideoOnlyStream(live);
     }
-    if (!placeholderRef.current) {
-      placeholderRef.current = createPlaceholderVideoStream();
-    }
-    return placeholderRef.current.stream;
-  }, []);
+    return ensurePlaceholderStream();
+  }, [ensurePlaceholderStream]);
 
-  const replaceActiveMediaTrack = useCallback((nextStream: MediaStream | null) => {
-    const call = mediaConnRef.current;
-    if (!call) return;
-    const pc = (call as unknown as { peerConnection?: RTCPeerConnection })
-      .peerConnection;
-    if (!pc) return;
+  const replaceActiveMediaTrack = useCallback(
+    (nextStream: MediaStream | null, attempt = 0) => {
+      clearTrackRetryTimer();
+      const call = mediaConnRef.current;
+      if (!call) return;
+      const pc = (call as unknown as { peerConnection?: RTCPeerConnection })
+        .peerConnection;
+      if (!pc || pc.connectionState === 'closed') return;
 
-    const liveTrack =
-      nextStream?.getVideoTracks().find((t) => t.readyState === 'live') ??
-      placeholderRef.current?.stream.getVideoTracks()[0] ??
-      null;
-    if (!liveTrack) return;
+      const liveTrack =
+        nextStream?.getVideoTracks().find((t) => t.readyState === 'live') ??
+        ensurePlaceholderStream().getVideoTracks()[0] ??
+        null;
+      if (!liveTrack) return;
 
-    const senders = pc.getSenders();
-    const videoSender = senders.find((s) => s.track?.kind === 'video') ?? senders[0];
-    if (videoSender && typeof videoSender.replaceTrack === 'function') {
+      const transceivers =
+        typeof pc.getTransceivers === 'function' ? pc.getTransceivers() : [];
+      const videoTransceiver = transceivers.find(
+        (t) =>
+          t.sender.track?.kind === 'video' ||
+          t.receiver.track?.kind === 'video',
+      );
+      const senders = pc.getSenders();
+      const videoSender =
+        videoTransceiver?.sender ??
+        senders.find((s) => s.track?.kind === 'video') ??
+        senders[0];
+
+      if (!videoSender || typeof videoSender.replaceTrack !== 'function') {
+        // PeerJS may still be initializing the RTCPeerConnection senders asynchronously
+        if (attempt < 6) {
+          trackRetryTimerRef.current = window.setTimeout(() => {
+            trackRetryTimerRef.current = null;
+            replaceActiveMediaTrack(localVideoStreamRef.current, attempt + 1);
+          }, 250);
+        }
+        return;
+      }
+
+      if (videoSender.track === liveTrack) {
+        return;
+      }
+
       void videoSender.replaceTrack(liveTrack).catch(() => {
-        // Ignore transient track replacement races during renegotiation
+        if (attempt < 4) {
+          trackRetryTimerRef.current = window.setTimeout(() => {
+            trackRetryTimerRef.current = null;
+            replaceActiveMediaTrack(localVideoStreamRef.current, attempt + 1);
+          }, 350);
+        }
       });
-    }
-  }, []);
+    },
+    [clearTrackRetryTimer, ensurePlaceholderStream],
+  );
 
   const teardownConnections = useCallback(
     (notifyPeer = false) => {
       sessionTokenRef.current += 1;
       clearConnectTimer();
+      clearTrackRetryTimer();
+
+      if (mediaPcCleanupRef.current) {
+        mediaPcCleanupRef.current();
+        mediaPcCleanupRef.current = null;
+      }
 
       if (notifyPeer && dataConnRef.current?.open) {
         try {
@@ -265,7 +339,7 @@ export function useDuoSession(callbacks: DuoSessionCallbacks): DuoSessionControl
       setTransferProgress(null);
       setIsSendingShot(false);
     },
-    [clearConnectTimer],
+    [clearConnectTimer, clearTrackRetryTimer],
   );
 
   const sendMessage = useCallback((msg: DuoMessage) => {
@@ -341,6 +415,10 @@ export function useDuoSession(callbacks: DuoSessionCallbacks): DuoSessionControl
 
   const wireMediaCall = useCallback(
     (call: MediaConnection, token: number) => {
+      if (mediaPcCleanupRef.current) {
+        mediaPcCleanupRef.current();
+        mediaPcCleanupRef.current = null;
+      }
       if (mediaConnRef.current && mediaConnRef.current !== call) {
         try {
           mediaConnRef.current.close();
@@ -350,13 +428,48 @@ export function useDuoSession(callbacks: DuoSessionCallbacks): DuoSessionControl
       }
       mediaConnRef.current = call;
 
+      // Sync our latest live camera track once PeerJS finishes SDP/ICE setup
+      const syncLatestTrack = () => {
+        if (sessionTokenRef.current !== token) return;
+        if (mediaConnRef.current !== call) return;
+        replaceActiveMediaTrack(localVideoStreamRef.current);
+      };
+
+      const pc = (call as unknown as { peerConnection?: RTCPeerConnection })
+        .peerConnection;
+      if (pc) {
+        const onStateChange = () => {
+          if (
+            pc.connectionState === 'connected' ||
+            pc.iceConnectionState === 'connected' ||
+            pc.iceConnectionState === 'completed' ||
+            pc.signalingState === 'stable'
+          ) {
+            syncLatestTrack();
+          }
+        };
+        pc.addEventListener('connectionstatechange', onStateChange);
+        pc.addEventListener('iceconnectionstatechange', onStateChange);
+        pc.addEventListener('signalingstatechange', onStateChange);
+        mediaPcCleanupRef.current = () => {
+          pc.removeEventListener('connectionstatechange', onStateChange);
+          pc.removeEventListener('iceconnectionstatechange', onStateChange);
+          pc.removeEventListener('signalingstatechange', onStateChange);
+        };
+      }
+
       call.on('stream', (incoming) => {
         if (sessionTokenRef.current !== token) return;
         setRemoteStream(incoming);
+        syncLatestTrack();
       });
 
       call.on('close', () => {
         if (sessionTokenRef.current !== token) return;
+        if (mediaPcCleanupRef.current) {
+          mediaPcCleanupRef.current();
+          mediaPcCleanupRef.current = null;
+        }
         setRemoteStream(null);
       });
 
@@ -365,7 +478,7 @@ export function useDuoSession(callbacks: DuoSessionCallbacks): DuoSessionControl
         setRemoteStream(null);
       });
     },
-    [],
+    [replaceActiveMediaTrack],
   );
 
   const wireDataConnection = useCallback(
@@ -615,9 +728,7 @@ export function useDuoSession(callbacks: DuoSessionCallbacks): DuoSessionControl
   const publishLocalStream = useCallback(
     (stream: MediaStream | null) => {
       localVideoStreamRef.current = stream;
-      if (stream) {
-        replaceActiveMediaTrack(stream);
-      }
+      replaceActiveMediaTrack(stream);
     },
     [replaceActiveMediaTrack],
   );

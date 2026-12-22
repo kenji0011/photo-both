@@ -1,4 +1,4 @@
-import { Download, Printer, RotateCcw, Share2, Video } from 'lucide-react';
+import { Download, Loader2, Printer, RotateCcw, Share2, Video } from 'lucide-react';
 import { memo } from 'react';
 import type { ExportProgress } from '../../lib/animatedExporter';
 import { PAPER_FINISHES } from '../../lib/finishes';
@@ -61,11 +61,26 @@ export const ExportPanel = memo(function ExportPanel({
             type="button"
             onClick={onDownloadPng}
             disabled={activeExport !== null}
-            className="tactile-btn inline-flex h-11 w-full items-center justify-center gap-2 rounded-full border border-[#181715] bg-[#181715] px-5 text-sm font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer disabled:opacity-50"
+            aria-busy={activeExport === 'png'}
+            className="tactile-btn inline-flex h-11 w-full items-center justify-center rounded-full border border-[#181715] bg-[#181715] px-5 text-sm font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer disabled:opacity-50"
           >
-            <Download className="h-4 w-4" strokeWidth={1.75} />
-            <span>
-              {activeExport === 'png' ? 'Rendering PNG…' : 'Download PNG'}
+            <span className="grid grid-cols-1 grid-rows-1 place-items-center">
+              <span
+                className={`icon-swap-layer col-start-1 row-start-1 inline-flex items-center gap-2 ${
+                  activeExport === 'png' ? 'is-inactive' : 'is-active'
+                }`}
+              >
+                <Download className="h-4 w-4" strokeWidth={1.75} />
+                <span>Download PNG</span>
+              </span>
+              <span
+                className={`icon-swap-layer col-start-1 row-start-1 inline-flex items-center gap-2 ${
+                  activeExport === 'png' ? 'is-active' : 'is-inactive'
+                }`}
+              >
+                <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} />
+                <span>Rendering…</span>
+              </span>
             </span>
           </button>
         </HoverTip>
@@ -75,11 +90,27 @@ export const ExportPanel = memo(function ExportPanel({
             type="button"
             onClick={onPrintCard}
             disabled={activeExport !== null}
+            aria-busy={activeExport === 'print'}
             aria-label="Print photocard"
-            className="tactile-btn inline-flex h-11 flex-shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#181715]/14 bg-[#FAF9F6] px-4 text-xs font-medium text-[#181715] hover:border-[#181715] cursor-pointer disabled:opacity-50"
+            className="tactile-btn inline-flex h-11 flex-shrink-0 items-center justify-center rounded-full border border-[#181715]/14 bg-[#FAF9F6] px-4 text-xs font-medium text-[#181715] hover:border-[#181715] cursor-pointer disabled:opacity-50"
           >
-            <Printer className="h-4 w-4" strokeWidth={1.75} />
-            <span>{activeExport === 'print' ? 'Preparing…' : 'Print'}</span>
+            <span className="grid grid-cols-1 grid-rows-1 place-items-center">
+              <span
+                className={`icon-swap-layer col-start-1 row-start-1 inline-flex items-center gap-1.5 ${
+                  activeExport === 'print' ? 'is-inactive' : 'is-active'
+                }`}
+              >
+                <Printer className="h-4 w-4" strokeWidth={1.75} />
+                <span>Print</span>
+              </span>
+              <span
+                className={`icon-swap-layer col-start-1 row-start-1 inline-flex items-center justify-center ${
+                  activeExport === 'print' ? 'is-active' : 'is-inactive'
+                }`}
+              >
+                <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} />
+              </span>
+            </span>
           </button>
         </HoverTip>
 
@@ -109,11 +140,26 @@ export const ExportPanel = memo(function ExportPanel({
               type="button"
               onClick={onDownloadGif}
               disabled={activeExport !== null}
-              className="tactile-btn inline-flex h-10 w-full items-center justify-center gap-2 rounded-full border border-[#181715]/14 bg-[#FAF9F6] px-4 text-xs font-medium text-[#181715] hover:border-[#181715] cursor-pointer disabled:opacity-50"
+              aria-busy={activeExport === 'gif'}
+              className="tactile-btn inline-flex h-10 w-full items-center justify-center rounded-full border border-[#181715]/14 bg-[#FAF9F6] px-4 text-xs font-medium text-[#181715] hover:border-[#181715] cursor-pointer disabled:opacity-50"
             >
-              <LivePhotoIcon active className="h-4 w-4" />
-              <span>
-                {activeExport === 'gif' ? 'Developing…' : 'Live GIF'}
+              <span className="grid grid-cols-1 grid-rows-1 place-items-center">
+                <span
+                  className={`icon-swap-layer col-start-1 row-start-1 inline-flex items-center gap-2 ${
+                    activeExport === 'gif' ? 'is-inactive' : 'is-active'
+                  }`}
+                >
+                  <LivePhotoIcon active className="h-4 w-4" />
+                  <span>Live GIF</span>
+                </span>
+                <span
+                  className={`icon-swap-layer col-start-1 row-start-1 inline-flex items-center gap-1.5 ${
+                    activeExport === 'gif' ? 'is-active' : 'is-inactive'
+                  }`}
+                >
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.75} />
+                  <span>Developing…</span>
+                </span>
               </span>
             </button>
           </HoverTip>
@@ -130,11 +176,26 @@ export const ExportPanel = memo(function ExportPanel({
               type="button"
               onClick={onDownloadStoryVideo}
               disabled={activeExport !== null || !hasVideoCodec}
-              className="tactile-btn inline-flex h-10 w-full items-center justify-center gap-2 rounded-full border border-[#181715]/14 bg-[#FAF9F6] px-4 text-xs font-medium text-[#181715] hover:border-[#181715] cursor-pointer disabled:cursor-not-allowed disabled:opacity-45"
+              aria-busy={activeExport === 'video'}
+              className="tactile-btn inline-flex h-10 w-full items-center justify-center rounded-full border border-[#181715]/14 bg-[#FAF9F6] px-4 text-xs font-medium text-[#181715] hover:border-[#181715] cursor-pointer disabled:cursor-not-allowed disabled:opacity-45"
             >
-              <Video className="h-4 w-4" strokeWidth={1.75} />
-              <span>
-                {activeExport === 'video' ? 'Recording…' : '9:16 Story'}
+              <span className="grid grid-cols-1 grid-rows-1 place-items-center">
+                <span
+                  className={`icon-swap-layer col-start-1 row-start-1 inline-flex items-center gap-2 ${
+                    activeExport === 'video' ? 'is-inactive' : 'is-active'
+                  }`}
+                >
+                  <Video className="h-4 w-4" strokeWidth={1.75} />
+                  <span>9:16 Story</span>
+                </span>
+                <span
+                  className={`icon-swap-layer col-start-1 row-start-1 inline-flex items-center gap-1.5 ${
+                    activeExport === 'video' ? 'is-active' : 'is-inactive'
+                  }`}
+                >
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.75} />
+                  <span>Recording…</span>
+                </span>
               </span>
             </button>
           </HoverTip>

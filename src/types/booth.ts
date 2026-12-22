@@ -15,7 +15,7 @@ export type LayoutId =
   | 'grid-2x2'
   | 'polaroid';
 
-export type TimerMode = 3 | 5 | 0;
+export type TimerMode = 3 | 5 | 10 | 0;
 
 export type FilterId =
   | 'raw'

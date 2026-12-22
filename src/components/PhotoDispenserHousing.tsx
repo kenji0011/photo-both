@@ -90,7 +90,7 @@ export function PhotoDispenserUpper({
         className="relative z-20 flex-shrink-0 transition-[width] duration-300 ease-out"
         style={{ width: `${widthPx}px` }}
       >
-        <div className="rounded-t-[9px] border-x border-t border-[#181715] bg-[#161513] px-3 pt-2.5 pb-1.5">
+        <div className="flex h-[28px] flex-col justify-end rounded-t-[9px] border-x border-t border-[#181715] bg-[#161513] px-3 pb-1.5">
           <div className="flex flex-col items-center">
             <div className="mb-1.5 flex items-center gap-[3px]">
               <span className="h-[3px] w-4 rounded-full bg-[#C93A22]" />
@@ -122,7 +122,7 @@ export function PhotoDispenserUpper({
         className="relative z-20 flex-shrink-0 transition-[width] duration-300 ease-out"
         style={{ width: `${widthPx}px` }}
       >
-        <div className="overflow-hidden rounded-t-[9px] border-x border-t border-[#181715] bg-[#161513]">
+        <div className="flex h-[28px] flex-col justify-between overflow-hidden rounded-t-[9px] border-x border-t border-[#181715] bg-[#161513]">
           <div className="flex h-2.5 items-center justify-center gap-6 border-b border-[#181715] bg-[#EAE5DA]">
             <span className="h-[2px] w-5 rounded-full bg-[#181715]/25" />
             <span className="h-[2px] w-5 rounded-full bg-[#181715]/25" />
@@ -152,7 +152,7 @@ export function PhotoDispenserUpper({
         className="relative z-20 flex-shrink-0 transition-[width] duration-300 ease-out"
         style={{ width: `${widthPx}px` }}
       >
-        <div className="rounded-t-[6px] border-x border-t border-[#181715] bg-[#191D1A] px-3 pt-2 pb-1.5">
+        <div className="flex h-[28px] flex-col justify-end rounded-t-[6px] border-x border-t border-[#181715] bg-[#191D1A] px-3 pb-1.5">
           <div
             className="mx-auto flex items-end justify-between px-1"
             style={{ width: `${slotWidthPx}px` }}
@@ -183,7 +183,7 @@ export function PhotoDispenserUpper({
         className="relative z-20 flex-shrink-0 transition-[width] duration-300 ease-out"
         style={{ width: `${widthPx}px` }}
       >
-        <div className="rounded-t-[7px] border-x border-t border-[#181715] bg-[#1E1A17] px-3 pt-2 pb-1.5">
+        <div className="flex h-[28px] flex-col justify-center rounded-t-[7px] border-x border-t border-[#181715] bg-[#1E1A17] px-3">
           <div className="flex items-center justify-between gap-2">
             <div className="flex gap-[3px]">
               <span className="h-2.5 w-[2px] rounded-full bg-[#F4F1EA]/22" />
@@ -216,7 +216,7 @@ export function PhotoDispenserUpper({
       className="relative z-20 flex-shrink-0 transition-[width] duration-300 ease-out"
       style={{ width: `${widthPx}px` }}
     >
-      <div className="rounded-t-[7px] border-x border-t border-[#181715] bg-[#161513] px-3 pt-2 pb-1.5">
+      <div className="flex h-[28px] flex-col justify-end rounded-t-[7px] border-x border-t border-[#181715] bg-[#161513] px-3 pb-1.5">
         <div className="flex flex-col items-center">
           <span
             className={`mb-1 h-[2px] w-5 rounded-full transition-colors duration-300 ${

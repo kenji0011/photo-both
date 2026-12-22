@@ -24,6 +24,7 @@ import {
 } from '../../lib/lightTableScatter';
 import type { FilterId, PaperFinishId } from '../../types/booth';
 import { SlidingPill } from '../SlidingIndicator';
+import { SubtleNumber } from '../SubtleNumber';
 
 const LazySeasonalDepthOverlay = lazy(() =>
   import('../SeasonalDepthOverlay').then((m) => ({
@@ -599,12 +600,12 @@ export function DarkroomLightTable({ onEnter }: DarkroomLightTableProps) {
               <div className="min-w-[180px] text-center">
                 <p
                   key={activeFinish.id}
-                  className="animate-light-table-mode font-editorial text-2xl leading-none text-[#F4F1EA] sm:text-[28px]"
+                  className="animate-text-swap font-editorial text-2xl leading-none text-[#F4F1EA] sm:text-[28px]"
                 >
                   {activeFinish.label}
                 </p>
                 <p className="mt-1 font-mono text-[10px] tracking-[0.16em] text-[#A8A298] tabular-nums">
-                  {String(activeIndex + 1).padStart(2, '0')} /{' '}
+                  <SubtleNumber value={activeIndex + 1} padStart={2} /> /{' '}
                   {String(visibleFinishes.length).padStart(2, '0')}
                 </p>
               </div>

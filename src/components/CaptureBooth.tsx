@@ -212,10 +212,38 @@ export function CaptureBooth({
       return;
     }
     if (!remoteEl) return;
-    remoteEl.srcObject = remoteStream;
-    void remoteEl.play().catch(() => {
-      // Autoplay with muted + playsInline resolves on metadata
-    });
+    if (remoteEl.srcObject !== remoteStream) {
+      remoteEl.srcObject = remoteStream;
+    }
+
+    const ensurePlaying = () => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      if (remoteEl.srcObject !== remoteStream) return;
+      if (remoteEl.paused) {
+        void remoteEl.play().catch(() => {
+          // Autoplay with muted + playsInline resolves on metadata
+        });
+      }
+    };
+
+    ensurePlaying();
+    remoteEl.addEventListener('loadedmetadata', ensurePlaying);
+    remoteEl.addEventListener('canplay', ensurePlaying);
+    remoteEl.addEventListener('pause', ensurePlaying);
+
+    const onVisibilityChange = () => {
+      if (!document.hidden) {
+        ensurePlaying();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    return () => {
+      remoteEl.removeEventListener('loadedmetadata', ensurePlaying);
+      remoteEl.removeEventListener('canplay', ensurePlaying);
+      remoteEl.removeEventListener('pause', ensurePlaying);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
   }, [duo?.remoteStream, isDuoConnected, duoSplitMode, duoSwapSides]);
 
   const prevRemoteFlashRef = useRef(remoteFlashTick);
@@ -381,8 +409,22 @@ export function CaptureBooth({
 
   // Publish local camera to peer when in Duo mode
   const publishDuoStream = duo?.publishLocalStream;
+  const publishDuoStreamRef = useRef(publishDuoStream);
+  publishDuoStreamRef.current = publishDuoStream;
+
+  // Release peer's sender back to placeholder cleanly when leaving CaptureBooth
   useEffect(() => {
-    if (!isDuoActive || !publishDuoStream || cameraStatus !== 'ready' || !cameraStream) {
+    return () => {
+      publishDuoStreamRef.current?.(null);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isDuoActive || !publishDuoStream) {
+      return;
+    }
+    if (cameraStatus !== 'ready' || !cameraStream) {
+      publishDuoStream(null);
       return;
     }
 
@@ -582,7 +624,8 @@ export function CaptureBooth({
         const remoteReady =
           remoteEl !== null &&
           remoteEl.readyState >= 2 &&
-          remoteEl.videoWidth > 0;
+          remoteEl.videoWidth > 32 &&
+          remoteEl.videoHeight > 32;
         const owner: DuoSlotOwner = isDuoConnectedRef.current
           ? resolveDuoSlotOwner(
               currentLayout.id,
@@ -677,7 +720,8 @@ export function CaptureBooth({
       const remoteReady =
         remoteEl !== null &&
         remoteEl.readyState >= 2 &&
-        remoteEl.videoWidth > 0;
+        remoteEl.videoWidth > 32 &&
+        remoteEl.videoHeight > 32;
       const slotOwner: DuoSlotOwner = isDuoConnectedRef.current
         ? resolveDuoSlotOwner(
             currentLayout.id,
@@ -1205,6 +1249,10 @@ export function CaptureBooth({
             viewfinderStatus={viewfinderStatus}
             turnAlertBanner={turnAlertBanner}
             fittedViewfinder={fittedViewfinder}
+            topHeadroomPx={Math.max(
+              0,
+              Math.floor((baySize.height - fittedViewfinder.height) / 2),
+            )}
             viewfinderBayRef={viewfinderBayRef}
             videoRef={videoRef}
             remoteVideoRef={remoteVideoRef}
