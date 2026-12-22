@@ -33,6 +33,7 @@ interface CaptureControlDeckProps {
   layoutId: LayoutId;
   finishId: PaperFinishId;
   filterId: FilterId;
+  filterTrayOpen?: boolean;
   lightMode: StudioLightMode;
   videoRef: React.RefObject<HTMLVideoElement | null>;
   cameraStatus: CameraStatus;
@@ -70,6 +71,7 @@ interface CaptureControlDeckProps {
 export const CaptureControlDeck = memo(function CaptureControlDeck({
   variant,
   filterId,
+  filterTrayOpen = false,
   lightMode,
   videoRef,
   cameraStatus,
@@ -141,28 +143,38 @@ export const CaptureControlDeck = memo(function CaptureControlDeck({
       (opt) => opt.value !== activeTimerOption.value,
     );
 
+    const mobileFiltersVisible = filterTrayOpen && !isCapturing;
+
     return (
       <>
-        {/* Adaptive Mobile Film Strip */}
+        {/* Collapsible Adaptive Mobile Film Strip (frees ~86px for viewfinder & countdown when closed) */}
         <div
-          className={`flex flex-col border-t pt-2 pb-2 transition-[background-color,border-color,color] duration-350 ${
-            isDark
-              ? 'border-[#F4F1EA]/10 text-[#F4F1EA]'
-              : 'border-[#181715]/10 text-[#181715]'
+          aria-hidden={!mobileFiltersVisible}
+          className={`drawer-collapse ${
+            mobileFiltersVisible
+              ? isDark
+                ? 'is-open border-t border-[#F4F1EA]/10 text-[#F4F1EA]'
+                : 'is-open border-t border-[#181715]/10 text-[#181715]'
+              : 'pointer-events-none border-t border-transparent'
           }`}
           style={{ backgroundColor: lightTokens.deckBg }}
         >
-          <FilmFilterCarousel
-            variant="mobile"
-            filterId={filterId}
-            videoRef={videoRef}
-            cameraStatus={cameraStatus}
-            isMirrored={isMirrored}
-            isCapturing={isCapturing}
-            isDark={isDark}
-            onFilterChange={onFilterChange}
-            onMarkFilmLiveSeen={onMarkFilmLiveSeen}
-          />
+          <div className="min-h-0 overflow-hidden">
+            <div className="pt-2 pb-2 transition-[background-color,color] duration-350">
+              <FilmFilterCarousel
+                variant="mobile"
+                filterId={filterId}
+                videoRef={videoRef}
+                cameraStatus={cameraStatus}
+                isMirrored={isMirrored}
+                isCapturing={isCapturing}
+                isDark={isDark}
+                active={mobileFiltersVisible}
+                onFilterChange={onFilterChange}
+                onMarkFilmLiveSeen={onMarkFilmLiveSeen}
+              />
+            </div>
+          </div>
         </div>
 
         {/* Balanced 3-Column Thumb-Reachable Mechanical Shutter Dock: Upload + Timer · Shutter · Live Photo + Print */}

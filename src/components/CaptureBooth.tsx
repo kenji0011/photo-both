@@ -130,6 +130,7 @@ export function CaptureBooth({
   const [faceFilterId, setFaceFilterId] = useState<FaceFilterId>('none');
   const [faceTrayOpen, setFaceTrayOpen] = useState(false);
   const [lightTrayOpen, setLightTrayOpen] = useState(false);
+  const [filterTrayOpen, setFilterTrayOpen] = useState(false);
   const [isSpacePressed, setIsSpacePressed] = useState(false);
 
   const [isCapturing, setIsCapturing] = useState(false);
@@ -899,6 +900,7 @@ export function CaptureBooth({
 
     setFaceTrayOpen(false);
     setLightTrayOpen(false);
+    setFilterTrayOpen(false);
     setTurnAlertBanner(null);
 
     if (targetedRetakeIdx !== null) {
@@ -975,13 +977,22 @@ export function CaptureBooth({
   const handleToggleFaceTray = useCallback(() => {
     hints?.markSeen('shoot-tools');
     setLightTrayOpen(false);
+    setFilterTrayOpen(false);
     setFaceTrayOpen((open) => !open);
   }, [hints]);
 
   const handleToggleLightTray = useCallback(() => {
     hints?.markSeen('shoot-tools');
     setFaceTrayOpen(false);
+    setFilterTrayOpen(false);
     setLightTrayOpen((open) => !open);
+  }, [hints]);
+
+  const handleToggleFilterTray = useCallback(() => {
+    hints?.markSeen('shoot-tools');
+    setFaceTrayOpen(false);
+    setLightTrayOpen(false);
+    setFilterTrayOpen((open) => !open);
   }, [hints]);
 
   const handleToggleLiveBurst = useCallback(() => {
@@ -1237,6 +1248,7 @@ export function CaptureBooth({
             faceFilterId={faceFilterId}
             faceTrayOpen={faceTrayOpen}
             lightTrayOpen={lightTrayOpen}
+            filterTrayOpen={filterTrayOpen}
             cameraStatus={cameraStatus}
             errorMessage={errorMessage}
             isMirrored={isMirrored}
@@ -1280,6 +1292,7 @@ export function CaptureBooth({
             onToggleFaceTray={handleToggleFaceTray}
             onSelectFaceFilter={setFaceFilterId}
             onToggleLightTray={handleToggleLightTray}
+            onToggleFilterTray={handleToggleFilterTray}
             onSelectLightMode={onLightModeChange}
             onToggleMirror={handleToggleMirror}
             onToggleFacing={handleToggleFacing}
@@ -1327,6 +1340,7 @@ export function CaptureBooth({
                 layoutId={layoutId}
                 finishId={finishId}
                 filterId={filterId}
+                filterTrayOpen={filterTrayOpen}
                 lightMode={lightMode}
                 videoRef={videoRef}
                 cameraStatus={cameraStatus}

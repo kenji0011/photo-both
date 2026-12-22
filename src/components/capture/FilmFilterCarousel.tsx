@@ -33,6 +33,7 @@ interface FilmFilterCarouselProps {
   isMirrored: boolean;
   isCapturing: boolean;
   isDark: boolean;
+  active?: boolean;
   onFilterChange: (filterId: FilterId) => void;
   onMarkFilmLiveSeen?: () => void;
 }
@@ -51,6 +52,7 @@ export const FilmFilterCarousel = memo(function FilmFilterCarousel({
   isMirrored,
   isCapturing,
   isDark,
+  active = true,
   onFilterChange,
   onMarkFilmLiveSeen,
 }: FilmFilterCarouselProps) {
@@ -112,9 +114,9 @@ export const FilmFilterCarousel = memo(function FilmFilterCarousel({
     }
   }, [cameraStatus]);
 
-  // Shared 12fps GPU-blitted live thumbnail painter (paused during capture or hidden tab)
+  // Shared 12fps GPU-blitted live thumbnail painter (paused when collapsed, capturing, or hidden)
   useEffect(() => {
-    if (cameraStatus !== 'ready' || isCapturing) return;
+    if (!active || cameraStatus !== 'ready' || isCapturing) return;
 
     let rafId = 0;
     let lastPaint = 0;
@@ -190,7 +192,7 @@ export const FilmFilterCarousel = memo(function FilmFilterCarousel({
     return () => {
       window.cancelAnimationFrame(rafId);
     };
-  }, [cameraStatus, isCapturing, isMirrored, videoRef]);
+  }, [active, cameraStatus, isCapturing, isMirrored, videoRef]);
 
   const maskStyle =
     edges.left && edges.right

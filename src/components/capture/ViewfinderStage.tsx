@@ -1,5 +1,7 @@
 import {
   Camera,
+  ChevronDown,
+  Film,
   FlipHorizontal2,
   Loader2,
   Printer,
@@ -41,6 +43,7 @@ interface ViewfinderStageProps {
   faceFilterId: FaceFilterId;
   faceTrayOpen: boolean;
   lightTrayOpen: boolean;
+  filterTrayOpen: boolean;
   cameraStatus: CameraStatus;
   errorMessage: string | null;
   isMirrored: boolean;
@@ -85,6 +88,7 @@ interface ViewfinderStageProps {
   onToggleFaceTray: () => void;
   onSelectFaceFilter: (id: FaceFilterId) => void;
   onToggleLightTray: () => void;
+  onToggleFilterTray: () => void;
   onSelectLightMode: (mode: StudioLightMode) => void;
   onToggleMirror: () => void;
   onToggleFacing: () => void;
@@ -101,6 +105,7 @@ export const ViewfinderStage = memo(function ViewfinderStage({
   faceFilterId,
   faceTrayOpen,
   lightTrayOpen,
+  filterTrayOpen,
   cameraStatus,
   errorMessage,
   isMirrored,
@@ -139,6 +144,7 @@ export const ViewfinderStage = memo(function ViewfinderStage({
   onToggleFaceTray,
   onSelectFaceFilter,
   onToggleLightTray,
+  onToggleFilterTray,
   onSelectLightMode,
   onToggleMirror,
   onToggleFacing,
@@ -645,6 +651,37 @@ export const ViewfinderStage = memo(function ViewfinderStage({
                   <span>Friend disconnected</span>
                 </button>
               )}
+
+              {/* Mobile Collapsible Film Filters Toggle (lg:hidden; desktop shows full strip below) */}
+              <button
+                type="button"
+                onClick={onToggleFilterTray}
+                disabled={isCapturing}
+                aria-expanded={filterTrayOpen}
+                aria-label={`Toggle film filters (${filterPreset.label})`}
+                className={`tactile-btn relative inline-flex h-9.5 items-center justify-center gap-1.5 rounded-full border text-xs font-medium after:absolute after:-inset-y-1 after:inset-x-0 after:content-[''] cursor-pointer disabled:opacity-40 lg:hidden ${
+                  isDuoConnected ? 'px-2.5 min-[400px]:px-3' : 'px-3'
+                } ${
+                  filterId !== 'raw' || filterTrayOpen
+                    ? isDark
+                      ? 'border-[#F4F1EA] bg-[#F4F1EA] text-[#181715]'
+                      : 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
+                    : isDark
+                      ? 'border-[#F4F1EA]/18 bg-[#201E1B] text-[#F4F1EA] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
+                      : 'border-[#181715]/14 bg-[#FAF9F6] text-[#181715]'
+                }`}
+              >
+                <Film className="h-3.5 w-3.5 flex-shrink-0" strokeWidth={1.75} />
+                <span className={isDuoConnected ? 'hidden min-[400px]:inline' : ''}>
+                  {filterId === 'raw' ? 'Filters' : filterPreset.label}
+                </span>
+                <ChevronDown
+                  className={`h-3 w-3 flex-shrink-0 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    filterTrayOpen ? '-scale-y-100' : ''
+                  }`}
+                  strokeWidth={2}
+                />
+              </button>
             </div>
 
             <div className="flex items-center justify-end gap-1.5">
