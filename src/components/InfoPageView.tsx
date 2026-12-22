@@ -13,6 +13,7 @@ import {
   Send,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { useSlidingIndicator } from '../hooks/useSlidingIndicator';
 import { useSmartHeader } from '../hooks/useSmartHeader';
 import { FILM_FILTERS } from '../lib/filters';
@@ -71,6 +72,7 @@ export function InfoPageView({
   const tabPillRect = useSlidingIndicator(tabsTrackRef, pageId);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const headerVisible = useSmartHeader(mobileMenuOpen);
+  useBodyScrollLock(mobileMenuOpen);
   const [scrolled, setScrolled] = useState(false);
 
   // Interactive FAQ accordion on Guide page
@@ -451,7 +453,7 @@ export function InfoPageView({
       <div
         aria-hidden="true"
         onClick={() => setMobileMenuOpen(false)}
-        className={`fixed inset-0 z-30 bg-[#161513]/25 transition-opacity duration-280 ease-out lg:hidden ${
+        className={`fixed inset-0 z-30 touch-none overscroll-none bg-[#161513]/25 transition-opacity duration-280 ease-out lg:hidden ${
           mobileMenuOpen
             ? 'pointer-events-auto opacity-100'
             : 'pointer-events-none opacity-0'

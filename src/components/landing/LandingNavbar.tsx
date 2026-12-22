@@ -1,5 +1,6 @@
 import { Camera } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import { useLandingScrollState } from '../../hooks/useLandingScrollState';
 import { useSmartHeader } from '../../hooks/useSmartHeader';
 import { INFO_PAGE_NAV } from '../../lib/infoPageRoutes';
@@ -51,6 +52,7 @@ export function LandingNavbar({
   const navState = externalNavState ?? internalNavState;
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const headerVisible = useSmartHeader(mobileMenuOpen);
+  useBodyScrollLock(mobileMenuOpen);
 
   const { scrolled, isDarkSurface, activeSectionId } = navState;
   const darkActive = isDarkSurface && !mobileMenuOpen;
@@ -76,9 +78,17 @@ export function LandingNavbar({
     sectionId: LandingSectionId,
   ) => {
     e.preventDefault();
+    const wasOpen = mobileMenuOpen;
     setMobileMenuOpen(false);
     onScrollToSection?.(sectionId);
-    smoothScrollToElement(document.getElementById(sectionId));
+    const scrollTarget = () => {
+      smoothScrollToElement(document.getElementById(sectionId));
+    };
+    if (wasOpen) {
+      window.requestAnimationFrame(scrollTarget);
+    } else {
+      scrollTarget();
+    }
   };
 
   const textColorClass = mobileMenuOpen
@@ -132,8 +142,13 @@ export function LandingNavbar({
             <button
               type="button"
               onClick={() => {
+                const wasOpen = mobileMenuOpen;
                 setMobileMenuOpen(false);
-                smoothScrollToY(0);
+                if (wasOpen) {
+                  window.requestAnimationFrame(() => smoothScrollToY(0));
+                } else {
+                  smoothScrollToY(0);
+                }
               }}
               className="whitespace-nowrap font-editorial text-[22px] leading-none transition-opacity duration-150 hover:opacity-70 cursor-pointer sm:text-2xl"
             >
@@ -304,7 +319,7 @@ export function LandingNavbar({
       <div
         aria-hidden="true"
         onClick={() => setMobileMenuOpen(false)}
-        className={`fixed inset-0 z-30 bg-[#161513]/30 transition-opacity duration-280 ease-out md:hidden ${
+        className={`fixed inset-0 z-30 touch-none overscroll-none bg-[#161513]/30 transition-opacity duration-280 ease-out md:hidden ${
           mobileMenuOpen
             ? 'pointer-events-auto opacity-100'
             : 'pointer-events-none opacity-0'
