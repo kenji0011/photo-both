@@ -244,7 +244,7 @@ export function InfoPageView({
   };
 
   return (
-    <div className="relative flex min-h-[100dvh] w-full flex-col bg-[#F4F1EA] text-[#181715]">
+    <div className="relative flex min-h-[100svh] w-full flex-col bg-[#F4F1EA] text-[#181715]">
       {/* Subtle architectural contact-sheet backdrop wash along page crown */}
       <div
         aria-hidden="true"

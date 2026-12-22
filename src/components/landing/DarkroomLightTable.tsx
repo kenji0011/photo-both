@@ -90,7 +90,7 @@ const PhotocardStripArtwork = memo(function PhotocardStripArtwork({
 }) {
   return (
     <div
-      className="relative flex aspect-[600/1432] w-[min(244px,max(152px,min(54vw,calc((100dvh-252px)*0.419))))] flex-col rounded-[2px] px-[7.3%] pt-[2.8%] pb-[2.4%] shadow-[0_34px_70px_-14px_rgba(0,0,0,0.92),0_14px_28px_-8px_rgba(0,0,0,0.72),0_0_0_1px_rgba(255,255,255,0.12)]"
+      className="relative flex aspect-[600/1432] w-[min(244px,max(152px,min(54vw,calc((100svh-252px)*0.419))))] flex-col rounded-[2px] px-[7.3%] pt-[2.8%] pb-[2.4%] shadow-[0_34px_70px_-14px_rgba(0,0,0,0.92),0_14px_28px_-8px_rgba(0,0,0,0.72),0_0_0_1px_rgba(255,255,255,0.12)]"
       style={{
         backgroundColor: finish.paperHex,
         color: finish.inkHex,
@@ -404,7 +404,7 @@ export function DarkroomLightTable({ onEnter }: DarkroomLightTableProps) {
     <section
       id="light-table"
       data-nav-theme="dark"
-      className="landing-snap-stage relative flex min-h-[100dvh] scroll-mt-0 flex-col justify-between overflow-hidden border-t border-[#F4F1EA]/10 bg-[#161513] py-8 text-[#F4F1EA] sm:py-10"
+      className="landing-snap-stage relative flex min-h-[100svh] scroll-mt-0 flex-col justify-between overflow-hidden border-t border-[#F4F1EA]/10 bg-[#161513] py-8 text-[#F4F1EA] sm:py-10"
     >
       {/* Subtle darkroom contact-sheet grid */}
       <div

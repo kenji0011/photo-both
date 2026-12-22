@@ -447,7 +447,7 @@ export function DuoShowcaseSection({ onEnterDuo }: DuoShowcaseSectionProps) {
     <section
       id="duo-booth"
       ref={sectionRef}
-      className="landing-snap-stage relative flex min-h-[100dvh] scroll-mt-0 flex-col justify-center gap-7 overflow-x-clip border-t border-[#181715]/10 bg-[#F4F1EA] py-16 sm:py-18 lg:gap-9 lg:py-16"
+      className="landing-snap-stage relative flex min-h-[100svh] scroll-mt-0 flex-col justify-center gap-7 overflow-x-clip border-t border-[#181715]/10 bg-[#F4F1EA] py-16 sm:py-18 lg:gap-9 lg:py-16"
     >
       {/* Subtle architectural contact-sheet grid + warm enlarger spotlight behind center print */}
       <div

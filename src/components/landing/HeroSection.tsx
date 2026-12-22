@@ -83,7 +83,7 @@ export function HeroSection({ onEnter }: HeroSectionProps) {
         }}
       />
 
-      <div className="relative mx-auto flex min-h-[calc(100dvh-60px)] w-full max-w-6xl flex-col items-center justify-center gap-10 px-5 py-8 sm:px-8 sm:py-10 lg:grid lg:grid-cols-12 lg:items-center lg:gap-10 lg:py-8">
+      <div className="relative mx-auto flex min-h-[calc(100svh-60px)] w-full max-w-6xl flex-col items-center justify-center gap-10 px-5 py-8 sm:px-8 sm:py-10 lg:grid lg:grid-cols-12 lg:items-center lg:gap-10 lg:py-8">
         {/* Left: Single-Line Editorial Display Lockup & Primary Actions */}
         <div className="flex w-full flex-col items-start text-left lg:col-span-7">
           <h1 className="animate-hero-rise whitespace-nowrap font-editorial text-[clamp(2.95rem,5.4vw,5.25rem)] leading-[0.92] font-normal tracking-[-0.028em] text-[#181715]">

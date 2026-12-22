@@ -79,7 +79,7 @@ export function KioskEntrance({
   }, [onEnter, onEnterDuo]);
 
   return (
-    <div className="relative flex min-h-[100dvh] w-full flex-col bg-[#F4F1EA] text-[#181715]">
+    <div className="relative flex min-h-[100svh] w-full flex-col bg-[#F4F1EA] text-[#181715]">
       <LandingNavbar
         onEnterBooth={handleEnterDefault}
         onOpenInfoPage={onOpenInfoPage}
@@ -100,16 +100,16 @@ export function KioskEntrance({
         <section
           id="story"
           ref={storySectionRef}
-          className="landing-snap-stage min-h-[100dvh] scroll-mt-0 border-t border-[#181715]/10 bg-[#EAE5DA]"
+          className="landing-snap-stage min-h-[100svh] scroll-mt-0 border-t border-[#181715]/10 bg-[#EAE5DA]"
         >
           {shouldLoadHeritage ? (
             <Suspense
-              fallback={<div className="min-h-[100dvh]" />}
+              fallback={<div className="min-h-[100svh]" />}
             >
               <LazyHeritageShowcase />
             </Suspense>
           ) : (
-            <div className="min-h-[100dvh]" />
+            <div className="min-h-[100svh]" />
           )}
         </section>
 

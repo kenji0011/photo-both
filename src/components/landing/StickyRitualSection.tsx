@@ -549,8 +549,8 @@ export function StickyRitualSection({ onEnter }: StickyRitualSectionProps) {
       ref={runwayRef}
       className="relative scroll-mt-[60px] border-t border-[#181715]/10 bg-[#EAE5DA] lg:h-[340vh] lg:scroll-mt-0"
     >
-      {/* ===================== DESKTOP (lg+): PINNED 100dvh STUDIO PRINTER THEATER ===================== */}
-      <div className="hidden lg:sticky lg:top-0 lg:flex lg:h-[100dvh] lg:w-full lg:flex-col lg:justify-between lg:gap-6 lg:overflow-hidden lg:pt-[76px] lg:pb-6">
+      {/* ===================== DESKTOP (lg+): PINNED 100svh STUDIO PRINTER THEATER ===================== */}
+      <div className="hidden lg:sticky lg:top-0 lg:flex lg:h-[100svh] lg:w-full lg:flex-col lg:justify-between lg:gap-6 lg:overflow-hidden lg:pt-[76px] lg:pb-6">
         {/* Subtle studio architectural grid + warm enlarger spotlight behind the printer */}
         <div
           aria-hidden="true"
@@ -647,7 +647,7 @@ export function StickyRitualSection({ onEnter }: StickyRitualSectionProps) {
                 <div className="relative z-10 w-full overflow-hidden pt-0.5 pb-7">
                   <div
                     ref={extrudeRef}
-                    className="mx-auto w-[min(230px,max(168px,calc((100dvh-292px)*0.328)))] will-change-transform"
+                    className="mx-auto w-[min(230px,max(168px,calc((100svh-292px)*0.328)))] will-change-transform"
                     style={{ transform: 'translate3d(0, -74%, 0)' }}
                   >
                     <div

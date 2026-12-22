@@ -568,7 +568,7 @@ export function HeritageShowcase() {
   const halfDepth = dims.depth / 2;
 
   return (
-    <div className="relative flex min-h-[100dvh] w-full flex-col justify-between overflow-hidden py-12 sm:py-14 lg:py-16">
+    <div className="relative flex min-h-[100svh] w-full flex-col justify-between overflow-hidden py-12 sm:py-14 lg:py-16">
       {/* Clean Centered Standalone Section Title (no controls, no eyebrow) */}
       <div className="relative z-20 mx-auto w-full max-w-6xl px-5 text-center sm:px-8">
         <h2 className="mx-auto font-editorial text-[clamp(2.2rem,4.4vw,3.35rem)] leading-[1.03] tracking-[-0.02em] text-[#181715]">

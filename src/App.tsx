@@ -559,7 +559,7 @@ export function App() {
           <div key="info-reader" className="animate-page-fade">
             <Suspense
               fallback={
-                <div className="flex min-h-[100dvh] items-center justify-center bg-[#F4F1EA] font-mono text-xs uppercase tracking-[0.16em] text-[#57534C]">
+                <div className="flex min-h-[100svh] items-center justify-center bg-[#F4F1EA] font-mono text-xs uppercase tracking-[0.16em] text-[#57534C]">
                   Loading…
                 </div>
               }
