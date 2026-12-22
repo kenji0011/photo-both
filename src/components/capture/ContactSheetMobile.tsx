@@ -11,6 +11,7 @@ import type {
   PaperFinishId,
 } from '../../types/booth';
 import { SubtleNumber } from '../SubtleNumber';
+import { FILTER_THUMB_LABELS } from './FilmFilterCarousel';
 
 interface ContactSheetMobileProps {
   layoutId: LayoutId;
@@ -55,13 +56,19 @@ export const ContactSheetMobile = memo(function ContactSheetMobile({
   const layout = LAYOUTS[layoutId];
   const finish = PAPER_FINISHES[finishId];
   const filterPreset = FILM_FILTERS[filterId];
+  const filterButtonLabel =
+    filterId === 'raw' ? 'Filters' : FILTER_THUMB_LABELS[filterId];
   const lightTokens = STUDIO_LIGHT_MODES[lightMode];
   const isDark = lightTokens.isDark;
+  const hasRightActionButton =
+    swapSourceIdx !== null ||
+    targetedRetakeIdx !== null ||
+    (filledCount >= 2 && hasSwapHandler && !isCapturing);
   const compactFilterTrigger = layout.slotCount >= 6;
 
   return (
     <div
-      className={`grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-b px-3 py-2 transition-[background-color,border-color,color] duration-350 ${
+      className={`flex items-center justify-between gap-2 border-b px-3 py-2 transition-[background-color,border-color,color] duration-350 ${
         isDark
           ? 'border-[#F4F1EA]/10 text-[#F4F1EA]'
           : 'border-[#181715]/10 text-[#181715]'
@@ -69,14 +76,14 @@ export const ContactSheetMobile = memo(function ContactSheetMobile({
       style={{ backgroundColor: lightTokens.deckBg }}
     >
       {/* Left: Collapsible Film Filters Toggle (sits directly above the expanding filter tray) */}
-      <div className="min-w-0 justify-self-start">
+      <div className="flex shrink-0 items-center">
         <button
           type="button"
           onClick={onToggleFilterTray}
           disabled={isCapturing}
           aria-expanded={filterTrayOpen}
           aria-label={`Toggle film filters (${filterPreset.label})`}
-          className={`tactile-btn relative inline-flex h-[34px] max-w-full items-center justify-center gap-1 rounded-full border px-2.5 text-[11px] font-medium after:absolute after:-inset-1 after:content-[''] cursor-pointer disabled:opacity-40 ${
+          className={`tactile-btn relative inline-flex h-[34px] items-center justify-center gap-1 rounded-full border px-2.5 text-[11px] font-medium whitespace-nowrap after:absolute after:-inset-1 after:content-[''] cursor-pointer disabled:opacity-40 ${
             filterId !== 'raw' || filterTrayOpen
               ? isDark
                 ? 'border-[#F4F1EA] bg-[#F4F1EA] text-[#181715]'
@@ -90,11 +97,13 @@ export const ContactSheetMobile = memo(function ContactSheetMobile({
           <span
             className={`truncate ${
               compactFilterTrigger
-                ? 'hidden min-[420px]:inline max-w-[48px]'
-                : 'hidden min-[380px]:inline max-w-[56px]'
+                ? 'hidden min-[420px]:inline max-w-[64px]'
+                : hasRightActionButton
+                  ? 'max-w-[62px] min-[410px]:max-w-[78px]'
+                  : 'max-w-[80px] min-[400px]:max-w-[96px]'
             }`}
           >
-            {filterId === 'raw' ? 'Filters' : filterPreset.label}
+            {filterButtonLabel}
           </span>
           <ChevronDown
             className={`h-3 w-3 flex-shrink-0 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
@@ -106,7 +115,7 @@ export const ContactSheetMobile = memo(function ContactSheetMobile({
       </div>
 
       <div
-        className="inline-flex max-w-full justify-self-center items-center gap-1 overflow-x-auto rounded-[4px] border p-1 shadow-[0_1px_2px_rgba(24,23,21,0.08)] koma-no-scrollbar"
+        className="inline-flex min-w-0 items-center gap-1 overflow-x-auto rounded-[4px] border p-1 shadow-[0_1px_2px_rgba(24,23,21,0.08)] koma-no-scrollbar"
         style={{
           backgroundColor: finish.paperHex,
           borderColor: finish.photoBorderHex,
@@ -119,10 +128,10 @@ export const ContactSheetMobile = memo(function ContactSheetMobile({
           const isHighlighted = highlightSlotIdx === slot.index;
           const thumbWidth =
             layout.slotCount >= 6
-              ? '36px'
+              ? '32px'
               : layout.slotAspect === 1
-                ? '40px'
-                : '48px';
+                ? '38px'
+                : '42px';
           return (
             <button
               key={slot.index}
@@ -196,7 +205,7 @@ export const ContactSheetMobile = memo(function ContactSheetMobile({
         })}
       </div>
 
-      <div className="flex shrink-0 items-center justify-end justify-self-end gap-1">
+      <div className="flex shrink-0 items-center justify-end gap-1">
         {swapSourceIdx !== null ? (
           <button
             type="button"

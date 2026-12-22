@@ -4,7 +4,7 @@ import { FILM_FILTERS, FILTER_ORDER } from '../../lib/filters';
 import type { CameraStatus, FilterId } from '../../types/booth';
 import { HoverTip } from '../HoverTip';
 
-const FILTER_THUMB_LABELS: Record<FilterId, string> = {
+export const FILTER_THUMB_LABELS: Record<FilterId, string> = {
   raw: 'Raw',
   'ilford-bw': 'Ilford B&W',
   'kodak-gold': 'Kodak Gold',
