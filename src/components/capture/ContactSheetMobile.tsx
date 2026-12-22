@@ -1,4 +1,4 @@
-import { ArrowLeftRight } from 'lucide-react';
+import { ArrowLeftRight, ChevronDown, Film } from 'lucide-react';
 import { memo } from 'react';
 import { FILM_FILTERS } from '../../lib/filters';
 import { PAPER_FINISHES } from '../../lib/finishes';
@@ -16,6 +16,7 @@ interface ContactSheetMobileProps {
   layoutId: LayoutId;
   finishId: PaperFinishId;
   filterId: FilterId;
+  filterTrayOpen: boolean;
   lightMode: StudioLightMode;
   shots: (CapturedShot | null)[];
   filledCount: number;
@@ -25,6 +26,7 @@ interface ContactSheetMobileProps {
   highlightSlotIdx: number | null;
   hasSwapHandler: boolean;
   muted: boolean;
+  onToggleFilterTray: () => void;
   onSelectRetakeSlot: (index: number) => void;
   onTapSlotForSwap: (index: number) => void;
   onCancelSwap: () => void;
@@ -35,6 +37,7 @@ export const ContactSheetMobile = memo(function ContactSheetMobile({
   layoutId,
   finishId,
   filterId,
+  filterTrayOpen,
   lightMode,
   shots,
   filledCount,
@@ -43,6 +46,7 @@ export const ContactSheetMobile = memo(function ContactSheetMobile({
   swapSourceIdx,
   highlightSlotIdx,
   hasSwapHandler,
+  onToggleFilterTray,
   onSelectRetakeSlot,
   onTapSlotForSwap,
   onCancelSwap,
@@ -50,25 +54,56 @@ export const ContactSheetMobile = memo(function ContactSheetMobile({
 }: ContactSheetMobileProps) {
   const layout = LAYOUTS[layoutId];
   const finish = PAPER_FINISHES[finishId];
+  const filterPreset = FILM_FILTERS[filterId];
   const lightTokens = STUDIO_LIGHT_MODES[lightMode];
   const isDark = lightTokens.isDark;
+  const compactFilterTrigger = layout.slotCount >= 6;
 
   return (
     <div
-      className={`grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-b px-3.5 py-2 transition-[background-color,border-color,color] duration-350 ${
+      className={`grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-b px-3 py-2 transition-[background-color,border-color,color] duration-350 ${
         isDark
           ? 'border-[#F4F1EA]/10 text-[#F4F1EA]'
           : 'border-[#181715]/10 text-[#181715]'
       }`}
       style={{ backgroundColor: lightTokens.deckBg }}
     >
-      <span
-        className={`justify-self-start font-mono text-[11px] font-medium tabular-nums ${
-          isDark ? 'text-[#A8A298]' : 'text-[#57534C]'
-        }`}
-      >
-        <SubtleNumber value={filledCount} />/{layout.slotCount}
-      </span>
+      {/* Left: Collapsible Film Filters Toggle (sits directly above the expanding filter tray) */}
+      <div className="min-w-0 justify-self-start">
+        <button
+          type="button"
+          onClick={onToggleFilterTray}
+          disabled={isCapturing}
+          aria-expanded={filterTrayOpen}
+          aria-label={`Toggle film filters (${filterPreset.label})`}
+          className={`tactile-btn relative inline-flex h-[34px] max-w-full items-center justify-center gap-1 rounded-full border px-2.5 text-[11px] font-medium after:absolute after:-inset-1 after:content-[''] cursor-pointer disabled:opacity-40 ${
+            filterId !== 'raw' || filterTrayOpen
+              ? isDark
+                ? 'border-[#F4F1EA] bg-[#F4F1EA] text-[#181715]'
+                : 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
+              : isDark
+                ? 'border-[#F4F1EA]/18 bg-[#201E1B] text-[#F4F1EA]'
+                : 'border-[#181715]/14 bg-[#FAF9F6] text-[#181715]'
+          }`}
+        >
+          <Film className="h-3.5 w-3.5 flex-shrink-0" strokeWidth={1.75} />
+          <span
+            className={`truncate ${
+              compactFilterTrigger
+                ? 'hidden min-[420px]:inline max-w-[48px]'
+                : 'hidden min-[380px]:inline max-w-[56px]'
+            }`}
+          >
+            {filterId === 'raw' ? 'Filters' : filterPreset.label}
+          </span>
+          <ChevronDown
+            className={`h-3 w-3 flex-shrink-0 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              filterTrayOpen ? '-scale-y-100' : ''
+            }`}
+            strokeWidth={2}
+          />
+        </button>
+      </div>
 
       <div
         className="inline-flex max-w-full justify-self-center items-center gap-1 overflow-x-auto rounded-[4px] border p-1 shadow-[0_1px_2px_rgba(24,23,21,0.08)] koma-no-scrollbar"
@@ -202,21 +237,13 @@ export const ContactSheetMobile = memo(function ContactSheetMobile({
             <ArrowLeftRight className="h-3 w-3" strokeWidth={1.75} />
             <span>Swap</span>
           </button>
-        ) : filledCount > 0 && !isCapturing ? (
-          <span
-            className={`whitespace-nowrap text-[11px] font-medium ${
-              isDark ? 'text-[#A8A298]' : 'text-[#57534C]'
-            }`}
-          >
-            Tap slot
-          </span>
         ) : (
           <span
-            className={`font-mono text-[10px] font-medium ${
+            className={`font-mono text-[11px] font-medium tabular-nums ${
               isDark ? 'text-[#A8A298]' : 'text-[#57534C]'
             }`}
           >
-            {layout.shortLabel}
+            <SubtleNumber value={filledCount} />/{layout.slotCount}
           </span>
         )}
       </div>

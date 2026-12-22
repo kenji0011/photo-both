@@ -1248,7 +1248,6 @@ export function CaptureBooth({
             faceFilterId={faceFilterId}
             faceTrayOpen={faceTrayOpen}
             lightTrayOpen={lightTrayOpen}
-            filterTrayOpen={filterTrayOpen}
             cameraStatus={cameraStatus}
             errorMessage={errorMessage}
             isMirrored={isMirrored}
@@ -1292,7 +1291,6 @@ export function CaptureBooth({
             onToggleFaceTray={handleToggleFaceTray}
             onSelectFaceFilter={setFaceFilterId}
             onToggleLightTray={handleToggleLightTray}
-            onToggleFilterTray={handleToggleFilterTray}
             onSelectLightMode={onLightModeChange}
             onToggleMirror={handleToggleMirror}
             onToggleFacing={handleToggleFacing}
@@ -1321,6 +1319,7 @@ export function CaptureBooth({
                 layoutId={layoutId}
                 finishId={finishId}
                 filterId={filterId}
+                filterTrayOpen={filterTrayOpen}
                 lightMode={lightMode}
                 shots={shots}
                 filledCount={filledCount}
@@ -1330,6 +1329,7 @@ export function CaptureBooth({
                 highlightSlotIdx={highlightSlotIdx}
                 hasSwapHandler={Boolean(onSwapSlots)}
                 muted={muted}
+                onToggleFilterTray={handleToggleFilterTray}
                 onSelectRetakeSlot={handleSelectRetakeSlot}
                 onTapSlotForSwap={handleTapSlotForSwap}
                 onCancelSwap={handleCancelSwap}
