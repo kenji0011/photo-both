@@ -89,7 +89,7 @@ const PhotocardStripArtwork = memo(function PhotocardStripArtwork({
 }) {
   return (
     <div
-      className="relative flex aspect-[600/1432] w-[min(244px,max(168px,calc((100dvh-252px)*0.419)))] flex-col rounded-[2px] px-[7.3%] pt-[2.8%] pb-[2.4%] shadow-[0_34px_70px_-14px_rgba(0,0,0,0.92),0_14px_28px_-8px_rgba(0,0,0,0.72),0_0_0_1px_rgba(255,255,255,0.12)]"
+      className="relative flex aspect-[600/1432] w-[min(244px,max(152px,min(54vw,calc((100dvh-252px)*0.419))))] flex-col rounded-[2px] px-[7.3%] pt-[2.8%] pb-[2.4%] shadow-[0_34px_70px_-14px_rgba(0,0,0,0.92),0_14px_28px_-8px_rgba(0,0,0,0.72),0_0_0_1px_rgba(255,255,255,0.12)]"
       style={{
         backgroundColor: finish.paperHex,
         color: finish.inkHex,
@@ -645,11 +645,11 @@ export function DarkroomLightTable({ onEnter }: DarkroomLightTableProps) {
           className="animate-light-table-mode relative mx-auto my-auto w-full max-w-6xl flex-1 px-5 pt-8 pb-4 sm:px-8"
         >
           {/* Pose comparison hairline bar */}
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#F4F1EA]/12 pb-3.5">
+          <div className="flex items-center justify-between gap-4 border-b border-[#F4F1EA]/12">
             <div
               role="tablist"
               aria-label="Compare sample pose across film stocks"
-              className="flex flex-wrap items-center gap-6"
+              className="flex min-w-0 items-center gap-5 overflow-x-auto koma-no-scrollbar sm:gap-6"
             >
               {FILM_POSE_TABS.map((tab) => {
                 const active = filmPose === tab.id;
@@ -662,7 +662,7 @@ export function DarkroomLightTable({ onEnter }: DarkroomLightTableProps) {
                     onClick={() => {
                       setFilmPose(tab.id);
                     }}
-                    className={`relative pb-1 text-xs font-medium transition-colors duration-200 cursor-pointer sm:text-[13px] ${
+                    className={`relative flex-shrink-0 py-2.5 text-xs font-medium whitespace-nowrap transition-colors duration-200 cursor-pointer sm:text-[13px] ${
                       active
                         ? 'text-[#F4F1EA]'
                         : 'text-[#A8A298] hover:text-[#F4F1EA]'
@@ -671,7 +671,7 @@ export function DarkroomLightTable({ onEnter }: DarkroomLightTableProps) {
                     <span>{tab.label}</span>
                     <span
                       aria-hidden="true"
-                      className={`pointer-events-none absolute inset-x-0 -bottom-[15px] h-px bg-[#F4F1EA] transition-transform duration-200 ${
+                      className={`pointer-events-none absolute inset-x-0 bottom-0 h-px bg-[#F4F1EA] transition-transform duration-200 ${
                         active ? 'scale-x-100' : 'scale-x-0'
                       }`}
                     />
@@ -680,12 +680,12 @@ export function DarkroomLightTable({ onEnter }: DarkroomLightTableProps) {
               })}
             </div>
 
-            <span className="font-mono text-[11px] tracking-[0.14em] text-[#8E8980] tabular-nums">
+            <span className="hidden flex-shrink-0 font-mono text-[11px] tracking-[0.14em] text-[#8E8980] tabular-nums sm:inline">
               {FILTER_ORDER.length} STOCKS
             </span>
           </div>
 
-          <div className="mt-7 grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-5 lg:gap-6">
+          <div className="mt-7 grid auto-rows-fr grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5 lg:grid-cols-5 lg:gap-6">
             {FILTER_ORDER.map((filterId, idx) => {
               const preset = FILM_FILTERS[filterId];
               const samplePhoto =
@@ -700,7 +700,7 @@ export function DarkroomLightTable({ onEnter }: DarkroomLightTableProps) {
                     onEnter({ filter: filterId });
                   }}
                   style={{ animationDelay: `${Math.min(220, idx * 16)}ms` }}
-                  className="animate-table-card-in group flex flex-col overflow-hidden rounded-[12px] border border-[#F4F1EA]/10 bg-[#1D1C19] text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition-[border-color,background-color] duration-300 ease-[cubic-bezier(0.25,1,0.5,1)] hover:border-[#F4F1EA]/28 hover:bg-[#22201D] active:scale-[0.985] cursor-pointer"
+                  className="animate-table-card-in group flex h-full flex-col overflow-hidden rounded-[12px] border border-[#F4F1EA]/10 bg-[#1D1C19] text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition-[border-color,background-color] duration-300 ease-[cubic-bezier(0.25,1,0.5,1)] hover:border-[#F4F1EA]/28 hover:bg-[#22201D] active:scale-[0.985] cursor-pointer"
                 >
                   <div className="relative aspect-[4/4.4] w-full overflow-hidden bg-[#12110F]">
                     <img
@@ -725,12 +725,12 @@ export function DarkroomLightTable({ onEnter }: DarkroomLightTableProps) {
                     </span>
                   </div>
 
-                  <div className="flex flex-1 flex-col justify-between p-4">
+                  <div className="flex flex-1 flex-col justify-between p-3.5 sm:p-4">
                     <div>
                       <span className="block font-mono text-xs font-medium tracking-[0.08em] text-[#F4F1EA]">
                         {preset.label}
                       </span>
-                      <p className="mt-1.5 text-xs leading-relaxed text-[#A8A298]">
+                      <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[#A8A298]">
                         {preset.description}
                       </p>
                     </div>

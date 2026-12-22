@@ -54,7 +54,7 @@ export const StudioLightTray = memo(function StudioLightTray({
                 aria-checked={active}
                 data-pill-key={id}
                 onClick={() => onSelectLightMode(id)}
-                className={`relative z-10 inline-flex min-h-[32px] items-center gap-1.5 rounded-full px-3 text-[11px] leading-none font-medium transition-colors duration-200 cursor-pointer ${
+                className={`relative z-10 inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-2.5 text-xs leading-none font-medium transition-colors duration-200 after:absolute after:-inset-y-1 after:inset-x-0 after:content-[''] cursor-pointer min-[380px]:px-3 ${
                   active
                     ? isDark
                       ? 'text-[#181715]'

@@ -70,7 +70,7 @@ export const ContactSheetMobile = memo(function ContactSheetMobile({
       </span>
 
       <div
-        className="inline-flex justify-self-center items-center gap-1 rounded-[4px] border p-1 shadow-[0_1px_2px_rgba(24,23,21,0.08)]"
+        className="inline-flex max-w-full justify-self-center items-center gap-1 overflow-x-auto rounded-[4px] border p-1 shadow-[0_1px_2px_rgba(24,23,21,0.08)] koma-no-scrollbar"
         style={{
           backgroundColor: finish.paperHex,
           borderColor: finish.photoBorderHex,
@@ -83,7 +83,7 @@ export const ContactSheetMobile = memo(function ContactSheetMobile({
           const isHighlighted = highlightSlotIdx === slot.index;
           const thumbWidth =
             layout.slotCount >= 6
-              ? '32px'
+              ? '36px'
               : layout.slotAspect === 1
                 ? '40px'
                 : '48px';
@@ -165,19 +165,19 @@ export const ContactSheetMobile = memo(function ContactSheetMobile({
           <button
             type="button"
             onClick={onCancelSwap}
-            className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-transform duration-150 active:scale-[0.97] cursor-pointer ${
+            className={`relative min-h-[32px] rounded-full border px-2.5 text-[11px] font-medium transition-transform duration-150 after:absolute after:-inset-1 after:content-[''] active:scale-[0.97] cursor-pointer ${
               isDark
                 ? 'border-[#D9381E]/55 bg-[#D9381E]/20 text-[#FAF9F6]'
                 : 'border-[#D9381E]/40 bg-[#D9381E]/10 text-[#B52D18]'
             }`}
           >
-            Cancel swap
+            Cancel
           </button>
         ) : targetedRetakeIdx !== null ? (
           <button
             type="button"
             onClick={onCancelRetake}
-            className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-transform duration-150 active:scale-[0.97] cursor-pointer ${
+            className={`relative min-h-[32px] rounded-full border px-2.5 text-[11px] font-medium transition-transform duration-150 after:absolute after:-inset-1 after:content-[''] active:scale-[0.97] cursor-pointer ${
               isDark
                 ? 'border-[#D9381E]/55 bg-[#D9381E]/20 text-[#FAF9F6]'
                 : 'border-[#D9381E]/40 bg-[#D9381E]/10 text-[#B52D18]'
@@ -192,7 +192,7 @@ export const ContactSheetMobile = memo(function ContactSheetMobile({
               const firstFilled = shots.findIndex(Boolean);
               if (firstFilled !== -1) onTapSlotForSwap(firstFilled);
             }}
-            className={`tactile-btn inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium cursor-pointer ${
+            className={`tactile-btn relative inline-flex min-h-[32px] items-center gap-1 rounded-full border px-2.5 text-[11px] font-medium after:absolute after:-inset-1 after:content-[''] cursor-pointer ${
               isDark
                 ? 'border-[#F4F1EA]/18 bg-[#24221F] text-[#F4F1EA]'
                 : 'border-[#181715]/14 bg-[#FAF9F6] text-[#181715]'
@@ -203,11 +203,11 @@ export const ContactSheetMobile = memo(function ContactSheetMobile({
           </button>
         ) : filledCount > 0 && !isCapturing ? (
           <span
-            className={`text-[11px] font-medium ${
+            className={`whitespace-nowrap text-[11px] font-medium ${
               isDark ? 'text-[#A8A298]' : 'text-[#57534C]'
             }`}
           >
-            Tap to retake
+            Tap slot
           </span>
         ) : (
           <span

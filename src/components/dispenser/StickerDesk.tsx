@@ -83,8 +83,8 @@ export const StickerDesk = memo(function StickerDesk({
         <div className="flex h-6 items-center justify-between gap-2">
           <span className="truncate text-xs text-[#57534C]">
             {selectedSticker
-              ? 'Pinch & twist with 2 fingers to resize or rotate'
-              : 'Tap to place or hold and drag onto your card'}
+              ? 'Pinch & twist to resize or rotate'
+              : 'Tap or hold & drag onto card'}
           </span>
           {stickerCount > 0 && (
             <button
@@ -155,7 +155,7 @@ export const StickerDesk = memo(function StickerDesk({
                       block: 'nearest',
                     });
                   }}
-                  className={`min-h-[28px] flex-shrink-0 rounded-[10px] px-2.5 text-[11.5px] font-medium transition-[transform,background-color,color] duration-150 active:scale-[0.97] cursor-pointer ${
+                  className={`min-h-[32px] flex-shrink-0 rounded-[10px] px-3 text-xs font-medium transition-[transform,background-color,color] duration-150 active:scale-[0.97] cursor-pointer ${
                     active
                       ? 'bg-[#181715] text-[#F4F1EA]'
                       : 'text-[#57534C] hover:bg-[#181715]/[0.06] hover:text-[#181715]'
@@ -243,7 +243,7 @@ export const StickerDesk = memo(function StickerDesk({
           <span className="text-xs font-medium text-[#181715]">
             {STICKERS[selectedSticker.stickerId].label}
           </span>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1.5">
             <HoverTip text="Shrink sticker">
               <button
                 type="button"
@@ -253,7 +253,7 @@ export const StickerDesk = memo(function StickerDesk({
                   })
                 }
                 aria-label="Shrink sticker"
-                className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[#D6D0C4] bg-[#F4F1EA] text-[#181715] hover:border-[#181715] cursor-pointer"
+                className="relative inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#D6D0C4] bg-[#F4F1EA] text-[#181715] after:absolute after:-inset-1 after:content-[''] hover:border-[#181715] cursor-pointer"
               >
                 <Minus className="h-3.5 w-3.5" />
               </button>
@@ -267,7 +267,7 @@ export const StickerDesk = memo(function StickerDesk({
                   })
                 }
                 aria-label="Enlarge sticker"
-                className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[#D6D0C4] bg-[#F4F1EA] text-[#181715] hover:border-[#181715] cursor-pointer"
+                className="relative inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#D6D0C4] bg-[#F4F1EA] text-[#181715] after:absolute after:-inset-1 after:content-[''] hover:border-[#181715] cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
               </button>
@@ -281,7 +281,7 @@ export const StickerDesk = memo(function StickerDesk({
                   })
                 }
                 aria-label="Rotate sticker left"
-                className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[#D6D0C4] bg-[#F4F1EA] text-[#181715] hover:border-[#181715] cursor-pointer"
+                className="relative inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#D6D0C4] bg-[#F4F1EA] text-[#181715] after:absolute after:-inset-1 after:content-[''] hover:border-[#181715] cursor-pointer"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
               </button>
@@ -295,7 +295,7 @@ export const StickerDesk = memo(function StickerDesk({
                   })
                 }
                 aria-label="Rotate sticker right"
-                className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[#D6D0C4] bg-[#F4F1EA] text-[#181715] hover:border-[#181715] cursor-pointer"
+                className="relative inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#D6D0C4] bg-[#F4F1EA] text-[#181715] after:absolute after:-inset-1 after:content-[''] hover:border-[#181715] cursor-pointer"
               >
                 <RotateCw className="h-3.5 w-3.5" />
               </button>
@@ -305,7 +305,7 @@ export const StickerDesk = memo(function StickerDesk({
                 type="button"
                 onClick={() => onRemoveSticker(selectedSticker.id)}
                 aria-label="Remove sticker"
-                className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[#D9381E]/40 bg-[#F4F1EA] text-[#D9381E] hover:bg-[#D9381E] hover:text-[#FAF9F6] cursor-pointer"
+                className="relative inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#D9381E]/40 bg-[#F4F1EA] text-[#D9381E] after:absolute after:-inset-1 after:content-[''] hover:bg-[#D9381E] hover:text-[#FAF9F6] cursor-pointer"
               >
                 <X className="h-3.5 w-3.5" />
               </button>

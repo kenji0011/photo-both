@@ -1052,7 +1052,7 @@ export function PrintDispenser({
               })}
             </div>
 
-            <div className="h-[224px] overflow-y-auto px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] koma-scroll">
+            <div className="h-[236px] overflow-y-auto px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] koma-scroll">
               <div key={mobileTab} className="animate-panel-swap">
                 {mobileTab === 'stickers' && (
                   <StickerDesk
@@ -1101,7 +1101,7 @@ export function PrintDispenser({
                         type="button"
                         data-pill-key="card"
                         onClick={() => setMobileSwapKind('card')}
-                        className={`relative z-10 min-h-[30px] rounded-full px-3.5 text-xs font-medium transition-colors duration-200 cursor-pointer ${
+                        className={`relative z-10 min-h-[34px] rounded-full px-3.5 text-xs font-medium transition-colors duration-200 cursor-pointer ${
                           mobileSwapKind === 'card'
                             ? 'text-[#F4F1EA]'
                             : 'text-[#57534C] hover:text-[#181715]'
@@ -1113,7 +1113,7 @@ export function PrintDispenser({
                         type="button"
                         data-pill-key="film"
                         onClick={() => setMobileSwapKind('film')}
-                        className={`relative z-10 min-h-[30px] rounded-full px-3.5 text-xs font-medium transition-colors duration-200 cursor-pointer ${
+                        className={`relative z-10 min-h-[34px] rounded-full px-3.5 text-xs font-medium transition-colors duration-200 cursor-pointer ${
                           mobileSwapKind === 'film'
                             ? 'text-[#F4F1EA]'
                             : 'text-[#57534C] hover:text-[#181715]'

@@ -31,7 +31,7 @@ export const STUDIO_HINTS: Record<StudioHintId, StudioHintDefinition> = {
     id: 'card-select',
     stage: 'select-card',
     title: 'Choose your photocard',
-    body: 'Browse Themes, Studio Classics, and 5 layout cuts with live preview.',
+    body: 'Browse Collector, Classics, and Format with live camera preview.',
   },
   'card-cam-preview': {
     id: 'card-cam-preview',

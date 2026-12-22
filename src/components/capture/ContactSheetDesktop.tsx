@@ -1,9 +1,10 @@
 import { ArrowLeftRight, Loader2, Printer, RotateCcw, Upload } from 'lucide-react';
-import { memo, useState } from 'react';
+import { memo, useRef, useState } from 'react';
+import { useMeasuredSize } from '../../hooks/useMeasuredSize';
 import { resolveDuoSlotOwner } from '../../lib/duoPlacement';
 import { FILM_FILTERS } from '../../lib/filters';
 import { PAPER_FINISHES } from '../../lib/finishes';
-import { LAYOUTS } from '../../lib/layouts';
+import { LAYOUTS, getEffectiveLayout } from '../../lib/layouts';
 import { STUDIO_LIGHT_MODES, type StudioLightMode } from '../../lib/studioLight';
 import type {
   CapturedShot,
@@ -76,8 +77,17 @@ export const ContactSheetDesktop = memo(function ContactSheetDesktop({
 }: ContactSheetDesktopProps) {
   const layout = LAYOUTS[layoutId];
   const finish = PAPER_FINISHES[finishId];
+  const geom = getEffectiveLayout(layoutId, finishId);
   const lightTokens = STUDIO_LIGHT_MODES[lightMode];
   const isTwoColGrid = layoutId === 'grid-2x2' || layoutId === 'grid-2x3';
+
+  const bodyRef = useRef<HTMLDivElement | null>(null);
+  const bodySize = useMeasuredSize(bodyRef, { width: 320, height: 640 });
+  const availCardW = Math.min(260, Math.max(132, bodySize.width - 40));
+  const availCardH = Math.max(240, bodySize.height - 64);
+  const fittedCardWidth = Math.round(
+    Math.min(availCardW, availCardH * (geom.canvasWidth / geom.canvasHeight)),
+  );
 
   const [dragSlotIdx, setDragSlotIdx] = useState<number | null>(null);
   const [dragOverSlotIdx, setDragOverSlotIdx] = useState<number | null>(null);
@@ -126,10 +136,14 @@ export const ContactSheetDesktop = memo(function ContactSheetDesktop({
         </div>
       </div>
 
-      <div className="relative z-10 flex flex-1 flex-col items-center justify-start overflow-y-auto p-5 koma-scroll">
+      <div
+        ref={bodyRef}
+        className="relative z-10 flex flex-1 flex-col items-center justify-center overflow-y-auto p-4 koma-scroll"
+      >
         <div
-          className="strip-paper-lift w-full max-w-[260px] rounded-[2px] p-3.5 pb-5"
+          className="strip-paper-lift w-full rounded-[2px] p-3 pb-4 transition-[width] duration-250 ease-out"
           style={{
+            maxWidth: `${fittedCardWidth}px`,
             backgroundColor: finish.paperHex,
             color: finish.inkHex,
           }}

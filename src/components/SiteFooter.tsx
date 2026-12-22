@@ -713,7 +713,7 @@ export function SiteFooter({
                 <h3 className="font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-[#A8A298]">
                   {group.heading}
                 </h3>
-                <ul className="mt-3 space-y-2.5">
+                <ul className="mt-2 space-y-0.5">
                   {group.pages.map((pageId) => {
                     const meta = INFO_PAGE_NAV[pageId];
                     const isActive = activePage === pageId;
@@ -726,7 +726,7 @@ export function SiteFooter({
                             onOpenInfoPage(pageId);
                           }}
                           aria-current={isActive ? 'page' : undefined}
-                          className={`inline-flex items-center text-xs font-medium transition-colors cursor-pointer sm:text-sm ${
+                          className={`inline-flex min-h-[34px] items-center py-1 text-xs font-medium transition-colors cursor-pointer sm:min-h-[30px] sm:text-sm ${
                             isActive
                               ? 'text-[#F4F1EA] underline decoration-[#F4F1EA]/70 underline-offset-[0.24em]'
                               : 'text-[#C4BEB4] hover:text-[#F4F1EA]'
@@ -765,7 +765,7 @@ export function SiteFooter({
                   onClick={() => {
                     setMoodId(id);
                   }}
-                  className={`relative z-10 inline-flex min-h-[28px] items-center rounded-full px-3 text-[11px] font-medium transition-colors duration-200 cursor-pointer ${
+                  className={`relative z-10 inline-flex min-h-[34px] items-center rounded-full px-3.5 text-xs font-medium transition-colors duration-200 cursor-pointer ${
                     active
                       ? 'text-[#181715]'
                       : 'text-[#C4BEB4] hover:text-[#F4F1EA]'
@@ -793,7 +793,7 @@ export function SiteFooter({
         )}
 
         {/* Minimal Copyright Line */}
-        <div className="border-t border-[#F4F1EA]/12 pt-5">
+        <div className="border-t border-[#F4F1EA]/12 pt-5 pr-14 sm:pr-0">
           <p className="font-mono text-[11px] tracking-[0.12em] text-[#8E8980]">
             © {new Date().getFullYear()} KOMA BOOTH
           </p>
@@ -809,7 +809,7 @@ export function SiteFooter({
         aria-label="Back to top"
         title="Back to top"
         tabIndex={backToTopState.visible ? 0 : -1}
-        className={`group fixed right-5 bottom-5 z-30 inline-flex h-11 w-11 items-center justify-center rounded-full border backdrop-blur-md transition-[opacity,transform,background-color,border-color,color] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.95] cursor-pointer sm:right-7 sm:bottom-7 ${
+        className={`group fixed right-3.5 bottom-4 z-30 inline-flex h-10 w-10 items-center justify-center rounded-full border backdrop-blur-md transition-[opacity,transform,background-color,border-color,color] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.95] cursor-pointer sm:right-7 sm:bottom-7 sm:h-11 sm:w-11 ${
           backToTopState.visible
             ? 'pointer-events-auto scale-100 opacity-100'
             : 'pointer-events-none translate-y-2 scale-95 opacity-0'

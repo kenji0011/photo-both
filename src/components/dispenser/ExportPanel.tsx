@@ -168,14 +168,14 @@ export const ExportPanel = memo(function ExportPanel({
 
       {/* Clean Session Footer Bar */}
       <div className="mt-1 flex items-center justify-between gap-2 border-t border-[#181715]/10 pt-2.5">
-        <span className="truncate font-mono text-[10px] uppercase tracking-[0.12em] text-[#57534C]">
+        <span className="hidden truncate font-mono text-[10px] uppercase tracking-[0.12em] text-[#57534C] sm:inline">
           {layout.shortLabel} — {PAPER_FINISHES[finish].shortLabel}
         </span>
         <button
           type="button"
           onClick={onStartNewSession}
           disabled={activeExport !== null}
-          className="tactile-btn inline-flex h-9 flex-shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#181715]/14 bg-[#FAF9F6] px-3.5 text-xs font-medium text-[#181715] hover:border-[#181715] cursor-pointer disabled:opacity-40"
+          className="tactile-btn inline-flex h-10 w-full flex-shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#181715]/14 bg-[#FAF9F6] px-3.5 text-xs font-medium text-[#181715] hover:border-[#181715] cursor-pointer disabled:opacity-40 sm:h-9 sm:w-auto"
         >
           <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} />
           <span>Start new session</span>

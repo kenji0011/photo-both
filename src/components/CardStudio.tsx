@@ -4,7 +4,7 @@ import {
   FlipHorizontal2,
   SwitchCamera,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useCamera } from '../hooks/useCamera';
 import { computeFittedSize, useMeasuredSize } from '../hooks/useMeasuredSize';
 import { useIsDesktop } from '../hooks/useMediaQuery';
@@ -286,11 +286,6 @@ export function CardStudio({
     return `'${yy} ${mm} ${dd}`;
   });
 
-  const activeFinishIndex = useMemo(
-    () => Math.max(0, ALL_FINISH_ORDER.indexOf(finishId)),
-    [finishId],
-  );
-
   const renderCollectorGrid = () => (
     <div className="grid grid-cols-2 gap-2.5">
       {SEASONAL_FINISH_ORDER.map((id) => {
@@ -306,7 +301,7 @@ export function CardStudio({
               type="button"
               onClick={() => handlePickFinish(id)}
               aria-pressed={active}
-              className={`group flex min-h-[64px] w-full items-center gap-3 rounded-[14px] border px-3 py-2 text-left transition-[transform,border-color,background-color,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.975] cursor-pointer ${
+              className={`group flex min-h-[56px] w-full items-center gap-2.5 rounded-[14px] border px-3 py-2 text-left transition-[transform,border-color,background-color,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.975] cursor-pointer sm:gap-3 ${
                 active
                   ? 'border-[#181715] bg-[#EAE5DA] shadow-[inset_0_0_0_1px_#181715]'
                   : 'border-[#181715]/12 bg-[#FAF9F6] hover:border-[#181715]/45 hover:bg-white'
@@ -315,14 +310,9 @@ export function CardStudio({
               {preset.seasonalMotif && (
                 <ThemePreviewThumb motif={preset.seasonalMotif} active={active} />
               )}
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-[13px] font-medium text-[#181715]">
-                  {preset.shortLabel}
-                </div>
-                <div className="mt-0.5 truncate font-mono text-[9.5px] uppercase tracking-[0.12em] text-[#57534C]">
-                  {preset.isDark ? 'Darkroom stock' : 'Collector stock'}
-                </div>
-              </div>
+              <span className="min-w-0 flex-1 text-[13px] leading-snug font-medium text-[#181715]">
+                {preset.shortLabel}
+              </span>
             </button>
           </HoverTip>
         );
@@ -697,8 +687,8 @@ export function CardStudio({
           </div>
         </div>
 
-        {/* Quiet Camera Preview Controls tucked in bottom-right of stage */}
-        <div className="absolute right-3 bottom-3 z-20 flex items-center gap-1.5 sm:right-5 sm:bottom-4">
+        {/* Camera Preview Controls: dedicated bottom row on mobile (zero card overlap), corner-tucked on desktop */}
+        <div className="relative z-20 mt-2 flex flex-shrink-0 items-center justify-center gap-1.5 lg:absolute lg:right-5 lg:bottom-4 lg:mt-0">
           {camPreviewOn && cameraStatus === 'ready' && (
             <>
               <HoverTip
@@ -711,7 +701,7 @@ export function CardStudio({
                     setIsMirrored((m) => !m);
                   }}
                   aria-label="Mirror camera preview"
-                  className={`inline-flex h-9 w-9 items-center justify-center rounded-full border transition-colors cursor-pointer ${
+                  className={`relative inline-flex h-9 w-9 items-center justify-center rounded-full border transition-colors after:absolute after:-inset-1 after:content-[''] cursor-pointer ${
                     isMirrored
                       ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
                       : 'border-[#181715]/14 bg-[#F4F1EA] text-[#181715] hover:border-[#181715]/45'
@@ -725,7 +715,7 @@ export function CardStudio({
                   type="button"
                   onClick={handleToggleFacing}
                   aria-label="Flip front or rear camera"
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#181715]/14 bg-[#F4F1EA] text-[#181715] hover:border-[#181715]/45 cursor-pointer"
+                  className="relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#181715]/14 bg-[#F4F1EA] text-[#181715] after:absolute after:-inset-1 after:content-[''] hover:border-[#181715]/45 cursor-pointer"
                 >
                   <SwitchCamera className="h-4 w-4" strokeWidth={1.75} />
                 </button>
@@ -749,7 +739,7 @@ export function CardStudio({
               aria-label={
                 camPreviewOn ? 'Hide camera preview' : 'Show camera preview'
               }
-              className="tactile-btn inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-[#181715]/14 bg-[#F4F1EA] px-3.5 text-xs font-medium text-[#181715] hover:border-[#181715] cursor-pointer"
+              className="tactile-btn relative inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-[#181715]/14 bg-[#F4F1EA] px-3.5 text-xs font-medium text-[#181715] after:absolute after:-inset-y-1 after:inset-x-0 after:content-[''] hover:border-[#181715] cursor-pointer"
             >
               {camPreviewOn ? (
                 <>
@@ -757,7 +747,7 @@ export function CardStudio({
                     className="h-3.5 w-3.5 text-[#57534C]"
                     strokeWidth={1.75}
                   />
-                  <span className="hidden sm:inline">Pause cam</span>
+                  <span>Pause cam</span>
                 </>
               ) : (
                 <>
@@ -805,7 +795,15 @@ export function CardStudio({
             })}
           </div>
 
-          <div className="h-[164px] overflow-y-auto px-4 py-3 koma-scroll">
+          <div
+            className="h-[184px] overflow-y-auto px-4 pt-3 pb-6 koma-scroll"
+            style={{
+              maskImage:
+                'linear-gradient(180deg, black 0%, black 86%, transparent 100%)',
+              WebkitMaskImage:
+                'linear-gradient(180deg, black 0%, black 86%, transparent 100%)',
+            }}
+          >
             <div key={activeTab} className="animate-panel-swap">
               {activeTab === 'seasonal' && renderCollectorGrid()}
               {activeTab === 'studio' && renderClassicsGrid()}
@@ -826,17 +824,11 @@ export function CardStudio({
         </section>
       ) : (
         <aside className="flex w-[460px] flex-shrink-0 flex-col border-l border-[#181715]/12 bg-[#F4F1EA] lg:min-h-0 xl:w-[500px]">
-          {/* Standalone Header + Counter + Zero-Scroll SlidingPill Category Tabs */}
+          {/* Standalone Header + Zero-Scroll SlidingPill Category Tabs */}
           <div className="flex flex-shrink-0 flex-col gap-4 border-b border-[#181715]/10 px-6 pt-6 pb-4">
-            <div className="flex items-baseline justify-between gap-3">
-              <h1 className="font-editorial text-[34px] leading-none tracking-[-0.02em] text-[#181715]">
-                Choose your photocard
-              </h1>
-              <span className="font-mono text-[11px] tracking-[0.14em] text-[#57534C] tabular-nums">
-                {String(activeFinishIndex + 1).padStart(2, '0')} /{' '}
-                {String(ALL_FINISH_ORDER.length).padStart(2, '0')}
-              </span>
-            </div>
+            <h1 className="font-editorial text-[34px] leading-none tracking-[-0.02em] text-[#181715]">
+              Choose your photocard
+            </h1>
 
             <DesktopDeskPillTabs
               activeTab={activeTab}

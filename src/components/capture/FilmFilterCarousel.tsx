@@ -16,7 +16,7 @@ const FILTER_THUMB_LABELS: Record<FilterId, string> = {
   'cinestill-800t': 'CineStill',
   'velvia-vivid': 'Velvia 50',
   'peach-milk': 'Peach Milk',
-  'amber-sunset': 'Golden Hour',
+  'amber-sunset': 'Golden',
   'sepia-noir': 'Sepia Noir',
   'tri-x-noir': 'Tri-X Noir',
   'y2k-digicam': 'Y2K Digi',
@@ -302,7 +302,7 @@ export const FilmFilterCarousel = memo(function FilmFilterCarousel({
                   });
                 }}
                 className={`group flex flex-shrink-0 flex-col items-center gap-1 cursor-pointer focus:outline-none ${
-                  isDesktop ? 'w-[60px]' : 'w-[54px]'
+                  isDesktop ? 'w-[62px]' : 'w-[56px]'
                 }`}
               >
                 {/* Rounded-square live preview tile with crisp selection ring */}

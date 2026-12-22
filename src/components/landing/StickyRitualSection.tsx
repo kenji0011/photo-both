@@ -179,13 +179,61 @@ function FilmFilterPillBar({
             type="button"
             data-pill-key={f.id}
             onClick={() => onSelect(f.id)}
-            className={`relative z-10 rounded-full px-3.5 py-1.5 font-mono text-[10px] font-medium transition-colors duration-200 cursor-pointer ${
+            className={`relative z-10 inline-flex min-h-[34px] items-center justify-center rounded-full px-3.5 font-mono text-[11px] font-medium transition-colors duration-200 cursor-pointer ${
               active
                 ? 'text-[#F4F1EA]'
                 : 'text-[#57534C] hover:text-[#181715]'
             }`}
           >
             {f.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+const MOBILE_STEP_TABS: { idx: RitualStepIdx; label: string }[] = [
+  { idx: 0, label: 'Pick card' },
+  { idx: 1, label: 'Pose & film' },
+  { idx: 2, label: 'Stickers' },
+];
+
+function MobileRitualStepTabs({
+  activeStep,
+  onSelect,
+}: {
+  activeStep: RitualStepIdx;
+  onSelect: (step: RitualStepIdx) => void;
+}) {
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const pillRect = useSlidingIndicator(trackRef, activeStep);
+
+  return (
+    <div
+      ref={trackRef}
+      role="tablist"
+      aria-label="How KOMA Booth works steps"
+      className="relative grid w-full max-w-[320px] grid-cols-3 rounded-full border border-[#181715]/12 bg-[#EAE5DA] p-1"
+    >
+      <SlidingPill rect={pillRect} className="bg-[#181715]" />
+      {MOBILE_STEP_TABS.map((tab) => {
+        const active = activeStep === tab.idx;
+        return (
+          <button
+            key={tab.idx}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            data-pill-key={tab.idx}
+            onClick={() => onSelect(tab.idx)}
+            className={`relative z-10 inline-flex min-h-[34px] items-center justify-center rounded-full px-2.5 text-xs leading-none font-medium whitespace-nowrap transition-colors duration-200 cursor-pointer ${
+              active
+                ? 'text-[#F4F1EA]'
+                : 'text-[#57534C] hover:text-[#181715]'
+            }`}
+          >
+            <span className="trim-cap">{tab.label}</span>
           </button>
         );
       })}
@@ -203,6 +251,7 @@ function FilmFilterPillBar({
  */
 export function StickyRitualSection({ onEnter }: StickyRitualSectionProps) {
   const [activeStep, setActiveStep] = useState<RitualStepIdx>(0);
+  const [mobileStep, setMobileStep] = useState<RitualStepIdx>(0);
   const [isDispenseComplete, setIsDispenseComplete] = useState(false);
 
   // Live interactive strip customization state
@@ -419,7 +468,7 @@ export function StickyRitualSection({ onEnter }: StickyRitualSectionProps) {
             onClick={() => {
               onEnter({ finish: cardThemeId });
             }}
-            className="inline-flex items-center gap-1 text-[13px] leading-none font-medium text-[#181715] underline decoration-[#181715]/35 underline-offset-[0.22em] transition-colors hover:decoration-[#181715] cursor-pointer"
+            className="inline-flex min-h-[38px] items-center gap-1 py-2 text-[13px] leading-none font-medium text-[#181715] underline decoration-[#181715]/35 underline-offset-[0.22em] transition-colors hover:decoration-[#181715] cursor-pointer"
           >
             <span className="trim-cap">Use {cardFinish.shortLabel}</span>
             <ArrowUpRight className="h-3.5 w-3.5 flex-shrink-0" strokeWidth={1.75} />
@@ -441,7 +490,7 @@ export function StickyRitualSection({ onEnter }: StickyRitualSectionProps) {
             onClick={() => {
               onEnter({ filter: demoFilterId });
             }}
-            className="inline-flex items-center gap-1 text-[13px] leading-none font-medium text-[#181715] underline decoration-[#181715]/35 underline-offset-[0.22em] transition-colors hover:decoration-[#181715] cursor-pointer"
+            className="inline-flex min-h-[38px] items-center gap-1 py-2 text-[13px] leading-none font-medium text-[#181715] underline decoration-[#181715]/35 underline-offset-[0.22em] transition-colors hover:decoration-[#181715] cursor-pointer"
           >
             <span className="trim-cap">Shoot with {demoFilter.label}</span>
             <ArrowUpRight className="h-3.5 w-3.5 flex-shrink-0" strokeWidth={1.75} />
@@ -840,9 +889,9 @@ export function StickyRitualSection({ onEnter }: StickyRitualSectionProps) {
         <div aria-hidden="true" className="h-1" />
       </div>
 
-      {/* ===================== MOBILE & TABLET (< lg): CLEAN NUMBER-FREE STACKED RITUAL ===================== */}
-      <div className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 sm:py-20 lg:hidden">
-        <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+      {/* ===================== MOBILE & TABLET (< lg): LIVE INTERACTIVE MINI-PRINTER RITUAL ===================== */}
+      <div className="mx-auto w-full max-w-6xl px-5 py-14 sm:px-8 sm:py-18 lg:hidden">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <h2 className="font-editorial text-[clamp(2.15rem,6vw,3rem)] leading-[1.04] tracking-[-0.02em] text-[#181715]">
             Three steps from card to print.
           </h2>
@@ -858,18 +907,184 @@ export function StickyRitualSection({ onEnter }: StickyRitualSectionProps) {
           </button>
         </div>
 
-        <div className="mt-10 divide-y divide-[#181715]/12">
-          {RITUAL_STEPS.map((step) => (
-            <article key={step.id} className="py-8 first:pt-0 last:pb-0">
-              <h3 className="font-editorial text-[32px] leading-tight text-[#181715]">
-                {step.title}
-              </h3>
-              <p className="mt-3 text-[15px] leading-relaxed text-[#181715]/78">
-                {step.body}
-              </p>
-              {renderStepControls(step.idx)}
-            </article>
-          ))}
+        <div className="mt-8 flex flex-col items-center gap-6 rounded-[24px] border border-[#181715]/10 bg-[#F4F1EA]/85 p-5 sm:p-7">
+          {/* Compact Live KOMA Thermal Dispenser + Emerging 4-Cut Preview */}
+          <div className="flex w-[216px] flex-col items-center">
+            <div
+              aria-hidden="true"
+              className="relative z-20 w-full rounded-t-[10px] border-x border-t border-[#181715] bg-[#161513] px-4 pt-2.5 pb-2 shadow-[inset_0_1px_0_rgba(244,241,234,0.12)]"
+            >
+              <div className="flex flex-col items-center">
+                <span className="mb-1.5 h-[2px] w-7 rounded-full bg-[#E5C478]" />
+                <div className="h-[1.5px] w-full rounded-full bg-[#E5C478]/40" />
+              </div>
+              <div className="pointer-events-none absolute top-full left-1/2 h-3 w-[166px] -translate-x-1/2 bg-gradient-to-b from-black/50 to-transparent" />
+            </div>
+
+            <div className="relative flex w-full justify-center">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute top-0 left-1/2 z-0 w-full -translate-x-1/2"
+              >
+                <div className="rounded-b-[10px] border-x border-b border-[#181715] bg-[#161513] px-3 pt-0 pb-2 shadow-[0_12px_24px_-10px_rgba(22,21,19,0.28)]">
+                  <div className="mx-auto h-2 w-[166px] rounded-b-[3px] border-x border-b border-[#F4F1EA]/14 bg-[#040403]" />
+                </div>
+              </div>
+
+              <div className="relative z-10 w-full overflow-hidden pt-0.5 pb-3">
+                <div
+                  className="strip-paper-lift relative mx-auto flex aspect-[600/1830] w-[144px] flex-col rounded-b-[2px] px-[7.3%] pt-[2.2%] pb-[2.2%] transition-[background-color,color] duration-400"
+                  style={{
+                    backgroundColor: cardFinish.paperHex,
+                    color: cardFinish.inkHex,
+                  }}
+                >
+                  {cardFinish.hasSprockets && (
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-y-2 left-[3px] right-[3px] flex justify-between"
+                    >
+                      <div className="flex flex-col justify-between py-1">
+                        {Array.from({ length: 8 }).map((_, i) => (
+                          <span
+                            key={i}
+                            className="block h-2 w-1 rounded-[1px] bg-[#121410]"
+                          />
+                        ))}
+                      </div>
+                      <div className="flex flex-col justify-between py-1">
+                        {Array.from({ length: 8 }).map((_, i) => (
+                          <span
+                            key={i}
+                            className="block h-2 w-1 rounded-[1px] bg-[#121410]"
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {cardFinish.seasonalMotif && (
+                    <div
+                      key={cardFinish.seasonalMotif}
+                      className="animate-soft-fade pointer-events-none absolute inset-0 z-20 overflow-hidden"
+                    >
+                      <Suspense fallback={null}>
+                        <LazySeasonalDepthOverlay
+                          motif={cardFinish.seasonalMotif}
+                          canvasWidth={600}
+                          canvasHeight={1830}
+                          baseMargin={40}
+                        />
+                      </Suspense>
+                    </div>
+                  )}
+
+                  <div className="relative z-10 flex flex-col gap-[3px]">
+                    {STRIP_FRAMES.map((frame, index) => {
+                      const liveFrame =
+                        STRIP_FRAMES[
+                          (index + (liveLoop ? liveOffset : 0)) %
+                            STRIP_FRAMES.length
+                        ];
+                      return (
+                        <div
+                          key={frame.code}
+                          className="relative aspect-[4/3] w-full overflow-hidden border bg-[#262421]"
+                          style={{ borderColor: cardFinish.photoBorderHex }}
+                        >
+                          <img
+                            src={liveFrame.src}
+                            alt={frame.alt}
+                            width={400}
+                            height={300}
+                            loading="lazy"
+                            decoding="async"
+                            className="h-full w-full object-cover transition-[filter] duration-250"
+                            style={{ filter: demoFilter.cssFilter }}
+                          />
+                          {demoFilter.previewTint && (
+                            <div
+                              aria-hidden="true"
+                              className="pointer-events-none absolute inset-0 mix-blend-soft-light"
+                              style={{ backgroundColor: demoFilter.previewTint }}
+                            />
+                          )}
+                          {index === 3 && (
+                            <span
+                              className="pointer-events-none absolute right-1 bottom-0.5 font-mono text-[7px] font-semibold tracking-wider tabular-nums"
+                              style={{
+                                color: cardFinish.quartzDateHex,
+                                textShadow: '0 1px 2px rgba(20,10,4,0.7)',
+                              }}
+                            >
+                              {quartzDate}
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 z-30"
+                  >
+                    {DEMO_STICKERS.map((s) => {
+                      if (!activeStickers.includes(s.id)) return null;
+                      return (
+                        <div
+                          key={s.id}
+                          className="absolute -translate-x-1/2 -translate-y-1/2 drop-shadow-[0_2px_4px_rgba(20,17,14,0.28)]"
+                          style={{
+                            left: s.left,
+                            top: s.top,
+                            transform: `translate(-50%, -50%) rotate(${s.rot}deg)`,
+                          }}
+                        >
+                          <div className="animate-sticker-pop">
+                            <DemoStickerIcon stickerId={s.id} className="h-6 w-6" />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <div
+                    className="relative z-10 mt-auto flex flex-1 flex-col items-center justify-center border-t pt-1 text-center"
+                    style={{
+                      borderColor: cardFinish.isDark
+                        ? 'rgba(244,241,234,0.16)'
+                        : 'rgba(24,23,21,0.14)',
+                    }}
+                  >
+                    <span className="font-editorial text-xs italic leading-none">
+                      {cardFinish.seasonalMotif === 'cinema'
+                        ? 'koma studio.'
+                        : 'Koma Booth'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <MobileRitualStepTabs
+            activeStep={mobileStep}
+            onSelect={setMobileStep}
+          />
+
+          <article
+            key={RITUAL_STEPS[mobileStep].id}
+            className="animate-panel-swap w-full text-left"
+          >
+            <h3 className="font-editorial text-[28px] leading-tight text-[#181715]">
+              {RITUAL_STEPS[mobileStep].title}
+            </h3>
+            <p className="mt-2.5 text-sm leading-relaxed text-[#181715]/78">
+              {RITUAL_STEPS[mobileStep].body}
+            </p>
+            {renderStepControls(mobileStep)}
+          </article>
         </div>
       </div>
     </section>

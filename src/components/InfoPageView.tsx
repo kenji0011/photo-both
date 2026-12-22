@@ -324,7 +324,7 @@ export function InfoPageView({
                 setMobileMenuOpen(false);
                 onEnterBooth();
               }}
-              className="tactile-btn inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-[#181715] bg-[#181715] px-4 text-xs font-medium text-[#F4F1EA] hover:bg-[#262421] cursor-pointer sm:h-9.5 sm:px-4.5"
+              className="tactile-btn relative inline-flex h-9.5 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-[#181715] bg-[#181715] px-4 text-xs font-medium text-[#F4F1EA] after:absolute after:-inset-y-1 after:inset-x-0 after:content-[''] hover:bg-[#262421] cursor-pointer sm:px-4.5"
             >
               <Camera className="h-3.5 w-3.5" strokeWidth={1.75} />
               <span>Open booth</span>
@@ -434,7 +434,7 @@ export function InfoPageView({
       {/* Main Editorial Content Canvas */}
       <main
         key={pageId}
-        className="animate-panel-swap relative z-10 mx-auto w-full max-w-5xl flex-1 px-5 pt-10 pb-14 sm:px-8 sm:pt-14 sm:pb-18"
+        className="animate-panel-swap relative z-10 mx-auto w-full max-w-5xl flex-1 px-5 pt-10 pb-16 sm:px-8 sm:pt-14 sm:pb-18"
       >
         {/* Asymmetric Editorial Masthead */}
         <div className="grid grid-cols-1 items-end gap-4 border-b border-[#181715]/10 pb-8 lg:grid-cols-12 lg:gap-8 lg:pb-10">
@@ -481,7 +481,7 @@ export function InfoPageView({
                   Film &amp; cardstock pairings
                 </h2>
 
-                <div className="mt-6 grid grid-cols-1 gap-3.5 md:grid-cols-2">
+                <div className="mt-6 grid auto-rows-fr grid-cols-1 gap-3.5 md:grid-cols-2">
                   {FILM_PAIRING_RECIPES.map((recipe, idx) => {
                     const filter = FILM_FILTERS[recipe.filterId];
                     const finish = PAPER_FINISHES[recipe.finishId];
@@ -497,7 +497,7 @@ export function InfoPageView({
                             finish: recipe.finishId,
                           })
                         }
-                        className="group flex items-center gap-4 rounded-[18px] border border-[#F4F1EA]/12 bg-[#1E1C19] p-4 text-left transition-[border-color,background-color] duration-200 hover:border-[#F4F1EA]/34 hover:bg-[#24221E] active:scale-[0.985] cursor-pointer"
+                        className="group flex h-full min-h-[116px] items-center gap-4 rounded-[18px] border border-[#F4F1EA]/12 bg-[#1E1C19] p-4 text-left transition-[border-color,background-color] duration-200 hover:border-[#F4F1EA]/34 hover:bg-[#24221E] active:scale-[0.985] cursor-pointer"
                       >
                         {/* Live Miniature Graded Card Preview */}
                         <div
@@ -812,7 +812,7 @@ export function InfoPageView({
                   <button
                     type="button"
                     onClick={() => void handleCopyEmail()}
-                    className="tactile-btn inline-flex h-9.5 items-center justify-center rounded-full border border-[#F4F1EA] bg-[#F4F1EA] px-4 text-xs font-medium text-[#181715] hover:bg-white cursor-pointer"
+                    className="tactile-btn inline-flex h-10 items-center justify-center rounded-full border border-[#F4F1EA] bg-[#F4F1EA] px-4 text-xs font-medium text-[#181715] hover:bg-white cursor-pointer sm:h-9.5"
                   >
                     <span className="grid grid-cols-1 grid-rows-1 place-items-center">
                       <span
@@ -839,7 +839,7 @@ export function InfoPageView({
 
                   <a
                     href={buildContactMailto()}
-                    className="tactile-btn inline-flex h-9.5 items-center justify-center gap-1.5 rounded-full border border-[#F4F1EA]/20 bg-[#22201D] px-4 text-xs font-medium text-[#F4F1EA] hover:border-[#F4F1EA]/50"
+                    className="tactile-btn inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-[#F4F1EA]/20 bg-[#22201D] px-4 text-xs font-medium text-[#F4F1EA] hover:border-[#F4F1EA]/50 sm:h-9.5"
                   >
                     <Mail className="h-3.5 w-3.5" strokeWidth={1.75} />
                     <span>Mail app</span>

@@ -77,7 +77,7 @@ export function StudioHintPill({
             onClick={() => {
               onDismissAll();
             }}
-            className={`inline-flex min-h-[28px] items-center whitespace-nowrap rounded-full px-2.5 text-[11px] font-medium transition-[transform,colors] duration-150 active:scale-[0.97] cursor-pointer ${
+            className={`relative inline-flex min-h-[30px] items-center whitespace-nowrap rounded-full px-2.5 text-[11px] font-medium transition-[transform,colors] duration-150 after:absolute after:-inset-y-1.5 after:inset-x-0 after:content-[''] active:scale-[0.97] cursor-pointer ${
               isDark
                 ? 'border border-[#F4F1EA]/16 bg-[#F4F1EA]/6 text-[#D8D3C9] hover:border-[#F4F1EA]/40 hover:text-[#FAF9F6]'
                 : 'border border-[#181715]/12 bg-[#F4F1EA] text-[#57534C] hover:border-[#181715]/40 hover:text-[#181715]'

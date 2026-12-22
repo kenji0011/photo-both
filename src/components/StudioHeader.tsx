@@ -70,7 +70,7 @@ export const StudioHeader = memo(function StudioHeader({
 
   return (
     <header
-      className={`grid h-13 flex-shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 border-b px-3 transition-[background-color,border-color,color] duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] sm:h-14 sm:px-6 ${
+      className={`grid h-13 flex-shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-1.5 border-b px-2.5 transition-[background-color,border-color,color] duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] min-[390px]:gap-2 min-[390px]:px-3 sm:h-14 sm:px-6 ${
         isDark
           ? 'border-[#F4F1EA]/10 text-[#F4F1EA]'
           : 'border-[#181715]/10 text-[#181715]'
@@ -84,7 +84,7 @@ export const StudioHeader = memo(function StudioHeader({
             type="button"
             onClick={onGoHome}
             disabled={disabled}
-            className={`whitespace-nowrap font-editorial text-[19px] leading-none transition-opacity hover:opacity-70 cursor-pointer disabled:opacity-40 sm:text-[24px] ${
+            className={`whitespace-nowrap font-editorial text-[17px] leading-none transition-opacity hover:opacity-70 cursor-pointer disabled:opacity-40 min-[390px]:text-[19px] sm:text-[24px] ${
               isDark ? 'text-[#F4F1EA]' : 'text-[#181715]'
             }`}
           >
@@ -130,7 +130,7 @@ export const StudioHeader = memo(function StudioHeader({
                 }}
                 disabled={disabled || isLocked}
                 aria-current={isActive ? 'step' : undefined}
-                className={`relative z-10 inline-flex min-h-[30px] items-center justify-center rounded-full px-3 text-xs leading-none font-medium transition-[transform,color] duration-200 active:scale-[0.97] sm:min-h-[32px] sm:px-4.5 sm:text-[13px] ${
+                className={`relative z-10 inline-flex min-h-[32px] items-center justify-center rounded-full px-2.5 text-xs leading-none font-medium transition-[transform,color] duration-200 after:absolute after:-inset-y-1.5 after:inset-x-0 after:content-[''] active:scale-[0.97] min-[390px]:px-3 sm:px-4.5 sm:text-[13px] ${
                   isActive
                     ? isDark
                       ? 'text-[#181715] cursor-pointer'
@@ -174,7 +174,7 @@ export const StudioHeader = memo(function StudioHeader({
                     ? 'Duo Booth waiting for friend — open room'
                     : 'Open Duo Booth cross-device sharing'
               }
-              className={`tactile-btn inline-flex h-9 w-9 flex-shrink-0 items-center justify-center gap-1.5 rounded-full border text-xs font-medium cursor-pointer disabled:opacity-45 sm:w-auto sm:px-3.5 ${
+              className={`tactile-btn relative inline-flex h-9 w-9 flex-shrink-0 items-center justify-center gap-1.5 rounded-full border text-xs font-medium after:absolute after:-inset-1 after:content-[''] cursor-pointer disabled:opacity-45 sm:w-auto sm:px-3.5 sm:after:inset-0 ${
                 isDuoConnected
                   ? isDark
                     ? 'border-[#F4F1EA] bg-[#F4F1EA] text-[#181715]'
@@ -228,7 +228,7 @@ export const StudioHeader = memo(function StudioHeader({
             type="button"
             onClick={onToggleMute}
             aria-label={muted ? 'Unmute shutter sound' : 'Mute shutter sound'}
-            className={`inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border transition-[transform,border-color,color,background-color] duration-200 active:scale-[0.95] cursor-pointer ${
+            className={`relative inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border transition-[transform,border-color,color,background-color] duration-200 after:absolute after:-inset-1 after:content-[''] active:scale-[0.95] cursor-pointer sm:after:inset-0 ${
               isDark
                 ? 'border-[#F4F1EA]/15 bg-[#22201D] text-[#F4F1EA] hover:border-[#F4F1EA]/45'
                 : 'border-[#181715]/12 bg-[#181715]/[0.045] text-[#181715] hover:border-[#181715]/45'

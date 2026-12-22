@@ -104,7 +104,6 @@ export const ViewfinderStage = memo(function ViewfinderStage({
   errorMessage,
   isMirrored,
   isCapturing,
-  isUploading,
   isComplete,
   effectiveCountdown,
   effectiveSlotIdx,
@@ -118,7 +117,6 @@ export const ViewfinderStage = memo(function ViewfinderStage({
   faceOverlayCanvasRef,
   isDuoConnected,
   isDuoHost,
-  isDuoGuest,
   duoStatus,
   duoSplitMode,
   duoSwapSides,
@@ -423,9 +421,9 @@ export const ViewfinderStage = memo(function ViewfinderStage({
 
           {/* Camera Permission / Fallback Overlay */}
           {cameraStatus !== 'ready' && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#161513]/95 p-5 text-center text-[#F4F1EA]">
+            <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#161513]/95 p-4 text-center text-[#F4F1EA]">
               <Camera
-                className="mb-2.5 h-6 w-6 text-[#A6A096]"
+                className="mb-2 h-5 w-5 text-[#A6A096]"
                 strokeWidth={1.5}
               />
               {isComplete ? (
@@ -560,7 +558,7 @@ export const ViewfinderStage = memo(function ViewfinderStage({
                   disabled={isCapturing}
                   aria-label={`Change screen lighting (${lightTokens.label})`}
                   aria-expanded={lightTrayOpen}
-                  className={`tactile-btn relative inline-flex h-9 items-center justify-center gap-1.5 rounded-full border px-3 text-xs font-medium cursor-pointer disabled:opacity-40 ${
+                  className={`tactile-btn relative inline-flex h-9.5 items-center justify-center gap-1.5 rounded-full border px-3.5 text-xs font-medium after:absolute after:-inset-y-1 after:inset-x-0 after:content-[''] cursor-pointer disabled:opacity-40 ${
                     lightMode !== 'studio' || lightTrayOpen
                       ? isDark
                         ? 'border-[#F4F1EA] bg-[#F4F1EA] text-[#181715]'
@@ -593,18 +591,18 @@ export const ViewfinderStage = memo(function ViewfinderStage({
                   disabled={isCapturing}
                   aria-label="Toggle live face filters"
                   aria-expanded={faceTrayOpen}
-                  className={`relative inline-flex h-9 items-center justify-center gap-1.5 rounded-full border transition-[transform,colors] duration-150 active:scale-[0.97] cursor-pointer disabled:opacity-40 ${
+                  className={`relative inline-flex h-9.5 items-center justify-center gap-1.5 rounded-full border transition-[transform,colors] duration-150 after:absolute after:-inset-1 after:content-[''] active:scale-[0.97] cursor-pointer disabled:opacity-40 ${
                     faceFilterId !== 'none'
                       ? isDark
                         ? 'border-[#F4F1EA] bg-[#F4F1EA] px-3 text-[#181715]'
                         : 'border-[#181715] bg-[#181715] px-3 text-[#F4F1EA]'
                       : faceTrayOpen
                         ? isDark
-                          ? 'w-9 border-[#F4F1EA]/75 bg-[#262420] text-[#F4F1EA]'
-                          : 'w-9 border-[#181715] bg-[#181715] text-[#F4F1EA]'
+                          ? 'w-9.5 border-[#F4F1EA]/75 bg-[#262420] text-[#F4F1EA]'
+                          : 'w-9.5 border-[#181715] bg-[#181715] text-[#F4F1EA]'
                         : isDark
-                          ? 'w-9 border-[#F4F1EA]/18 bg-[#201E1B] text-[#F4F1EA] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] hover:border-[#F4F1EA]/55'
-                          : 'w-9 border-[#181715]/14 bg-[#FAF9F6] text-[#181715] hover:border-[#181715]/45'
+                          ? 'w-9.5 border-[#F4F1EA]/18 bg-[#201E1B] text-[#F4F1EA] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] hover:border-[#F4F1EA]/55'
+                          : 'w-9.5 border-[#181715]/14 bg-[#FAF9F6] text-[#181715] hover:border-[#181715]/45'
                   }`}
                 >
                   <SmilePlus
@@ -631,7 +629,7 @@ export const ViewfinderStage = memo(function ViewfinderStage({
                   onClick={onToggleMirror}
                   disabled={isCapturing}
                   aria-label={`Mirror camera (${isMirrored ? 'on' : 'off'})`}
-                  className={`inline-flex h-9 w-9 items-center justify-center rounded-full border transition-[transform,colors] duration-150 active:scale-[0.97] cursor-pointer disabled:opacity-40 ${
+                  className={`relative inline-flex h-9.5 w-9.5 items-center justify-center rounded-full border transition-[transform,colors] duration-150 after:absolute after:-inset-1 after:content-[''] active:scale-[0.97] cursor-pointer disabled:opacity-40 ${
                     isMirrored
                       ? isDark
                         ? 'border-[#F4F1EA]/60 bg-[#262420] text-[#F4F1EA] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
@@ -651,7 +649,7 @@ export const ViewfinderStage = memo(function ViewfinderStage({
                   onClick={onToggleFacing}
                   disabled={isCapturing}
                   aria-label="Flip front and rear camera"
-                  className={`inline-flex h-9 w-9 items-center justify-center rounded-full border transition-[transform,colors] duration-150 active:scale-[0.97] cursor-pointer disabled:opacity-40 ${
+                  className={`relative inline-flex h-9.5 w-9.5 items-center justify-center rounded-full border transition-[transform,colors] duration-150 after:absolute after:-inset-1 after:content-[''] active:scale-[0.97] cursor-pointer disabled:opacity-40 ${
                     isDark
                       ? 'border-[#F4F1EA]/18 bg-[#201E1B] text-[#F4F1EA] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] hover:border-[#F4F1EA]/55'
                       : 'border-[#181715]/14 bg-[#FAF9F6] text-[#181715] hover:border-[#181715]/45'
@@ -660,24 +658,6 @@ export const ViewfinderStage = memo(function ViewfinderStage({
                   <SwitchCamera className="h-4 w-4" strokeWidth={1.75} />
                 </button>
               </HoverTip>
-
-              {!isDuoGuest && (
-                <HoverTip text="Upload existing photos from your device instead of shooting">
-                  <button
-                    type="button"
-                    onClick={onTriggerUpload}
-                    disabled={isCapturing || isUploading}
-                    aria-label="Upload photos from device"
-                    className={`inline-flex h-9 w-9 items-center justify-center rounded-full border transition-[transform,colors] duration-150 active:scale-[0.97] cursor-pointer disabled:opacity-40 ${
-                      isDark
-                        ? 'border-[#F4F1EA]/18 bg-[#201E1B] text-[#F4F1EA] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] hover:border-[#F4F1EA]/55'
-                        : 'border-[#181715]/14 bg-[#FAF9F6] text-[#181715] hover:border-[#181715]/45'
-                    }`}
-                  >
-                    <Upload className="h-4 w-4" strokeWidth={1.75} />
-                  </button>
-                </HoverTip>
-              )}
             </div>
           </div>
         </div>

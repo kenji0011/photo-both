@@ -148,7 +148,7 @@ export const CaptureControlDeck = memo(function CaptureControlDeck({
                     data-pill-key={opt.value}
                     onClick={() => onTimerModeChange(opt.value)}
                     disabled={isCapturing}
-                    className={`relative z-10 min-h-[28px] flex-shrink-0 rounded-full px-3 text-[11px] font-medium transition-colors duration-200 cursor-pointer disabled:opacity-45 ${
+                    className={`relative z-10 min-h-[34px] flex-shrink-0 rounded-full px-3 text-xs font-medium transition-colors duration-200 after:absolute after:-inset-y-1 after:inset-x-0 after:content-[''] cursor-pointer disabled:opacity-45 ${
                       active
                         ? isDark
                           ? 'text-[#181715]'
@@ -177,7 +177,7 @@ export const CaptureControlDeck = memo(function CaptureControlDeck({
                   ? 'Live photo motion capture on'
                   : 'Live photo motion capture off'
               }
-              className={`tactile-btn inline-flex min-h-[32px] flex-shrink-0 items-center justify-center gap-1.5 rounded-full border px-3 text-[11px] font-medium cursor-pointer disabled:opacity-45 ${
+              className={`tactile-btn relative inline-flex min-h-[36px] flex-shrink-0 items-center justify-center gap-1.5 rounded-full border px-3.5 text-xs font-medium after:absolute after:-inset-y-1 after:inset-x-0 after:content-[''] cursor-pointer disabled:opacity-45 ${
                 liveBurstEnabled
                   ? isDark
                     ? 'border-[#F4F1EA] bg-[#F4F1EA] text-[#181715]'
@@ -340,7 +340,7 @@ export const CaptureControlDeck = memo(function CaptureControlDeck({
         ? `Retaking 0${targetedRetakeIdx + 1}`
         : isCapturing
           ? 'Press shutter to stop'
-          : 'Space to snap';
+          : null;
 
   return (
     <div
@@ -393,7 +393,7 @@ export const CaptureControlDeck = memo(function CaptureControlDeck({
                     data-pill-key={opt.value}
                     onClick={() => onTimerModeChange(opt.value)}
                     disabled={isCapturing}
-                    className={`relative z-10 min-h-[30px] rounded-full px-3 text-xs font-medium transition-colors duration-200 cursor-pointer disabled:opacity-45 ${
+                    className={`relative z-10 min-h-[34px] rounded-full px-3.5 text-xs font-medium transition-colors duration-200 cursor-pointer disabled:opacity-45 ${
                       active
                         ? isDark
                           ? 'text-[#181715]'
@@ -456,15 +456,17 @@ export const CaptureControlDeck = memo(function CaptureControlDeck({
           )}
         </div>
 
-        {/* Right: Live Photo Toggle + Quiet Shortcut Cue */}
+        {/* Right: Active Turn/Retake Cue + Live Photo Toggle */}
         <div className="flex items-center justify-end gap-3">
-          <span
-            className={`hidden font-mono text-[11px] tracking-[0.06em] xl:inline ${
-              isDark ? 'text-[#A8A298]' : 'text-[#57534C]'
-            }`}
-          >
-            {rightStatusHint}
-          </span>
+          {rightStatusHint && (
+            <span
+              className={`hidden font-mono text-[11px] tracking-[0.06em] xl:inline ${
+                isDark ? 'text-[#A8A298]' : 'text-[#57534C]'
+              }`}
+            >
+              {rightStatusHint}
+            </span>
+          )}
 
           <HoverTip text="Records a Live Photo motion burst before each snap for Animated GIF & 9:16 Story exports">
             <button
@@ -475,7 +477,7 @@ export const CaptureControlDeck = memo(function CaptureControlDeck({
               }}
               disabled={isCapturing}
               aria-pressed={liveBurstEnabled}
-              className={`tactile-btn inline-flex min-h-[34px] flex-shrink-0 items-center justify-center gap-1.5 rounded-full border px-3.5 text-xs font-medium cursor-pointer disabled:opacity-45 ${
+              className={`tactile-btn inline-flex min-h-[36px] flex-shrink-0 items-center justify-center gap-1.5 rounded-full border px-3.5 text-xs font-medium cursor-pointer disabled:opacity-45 ${
                 liveBurstEnabled
                   ? isDark
                     ? 'border-[#F4F1EA] bg-[#F4F1EA] text-[#181715]'

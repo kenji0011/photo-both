@@ -960,7 +960,7 @@ export const PrintStage = memo(function PrintStage({
               onClick={() => setZoomSmooth(zoom - 0.35)}
               disabled={zoom <= 1}
               aria-label="Zoom out"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#181715] transition-[transform,colors] duration-150 hover:bg-[#EAE5DA] active:scale-[0.95] cursor-pointer disabled:opacity-35"
+              className="relative inline-flex h-8 w-8 items-center justify-center rounded-full text-[#181715] transition-[transform,colors] duration-150 after:absolute after:-inset-1 after:content-[''] hover:bg-[#EAE5DA] active:scale-[0.95] cursor-pointer disabled:opacity-35"
             >
               <Minus className="h-3.5 w-3.5" />
             </button>
@@ -985,7 +985,7 @@ export const PrintStage = memo(function PrintStage({
               onClick={() => setZoomSmooth(zoom + 0.35)}
               disabled={zoom >= 3}
               aria-label="Zoom in"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#181715] transition-[transform,colors] duration-150 hover:bg-[#EAE5DA] active:scale-[0.95] cursor-pointer disabled:opacity-35"
+              className="relative inline-flex h-8 w-8 items-center justify-center rounded-full text-[#181715] transition-[transform,colors] duration-150 after:absolute after:-inset-1 after:content-[''] hover:bg-[#EAE5DA] active:scale-[0.95] cursor-pointer disabled:opacity-35"
             >
               <Plus className="h-3.5 w-3.5" />
             </button>
@@ -997,7 +997,7 @@ export const PrintStage = memo(function PrintStage({
             type="button"
             onClick={handleReplayDispense}
             aria-label="Replay print dispensing"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#181715]/14 bg-[#F4F1EA]/95 text-[#181715] backdrop-blur-sm transition-[transform,colors] duration-150 hover:border-[#181715] active:scale-[0.95] cursor-pointer"
+            className="relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#181715]/14 bg-[#F4F1EA]/95 text-[#181715] backdrop-blur-sm transition-[transform,colors] duration-150 after:absolute after:-inset-1 after:content-[''] hover:border-[#181715] active:scale-[0.95] cursor-pointer"
           >
             <Printer className="h-4 w-4" strokeWidth={1.75} />
           </button>
@@ -1021,7 +1021,7 @@ export const PrintStage = memo(function PrintStage({
               playLive ? 'Turn Live Photo off (Still mode)' : 'Turn Live Photo on'
             }
             aria-pressed={playLive}
-            className={`tactile-btn inline-flex h-9 items-center justify-center gap-1.5 rounded-full border px-2.5 text-xs font-medium backdrop-blur-sm cursor-pointer sm:px-3.5 ${
+            className={`tactile-btn relative inline-flex h-9 items-center justify-center gap-1.5 rounded-full border px-2.5 text-xs font-medium backdrop-blur-sm after:absolute after:-inset-1 after:content-[''] cursor-pointer sm:px-3.5 ${
               playLive
                 ? 'border-[#181715] bg-[#181715] text-[#F4F1EA]'
                 : 'border-[#181715]/14 bg-[#F4F1EA]/95 text-[#57534C] hover:border-[#181715] hover:text-[#181715]'
