@@ -87,21 +87,22 @@ export function LandingNavbar({
       ? 'text-[#F4F1EA]'
       : 'text-[#181715]';
 
-  const showFeatherBlur = (scrolled || darkActive) && !mobileMenuOpen;
+  const showFeatherBlur =
+    (scrolled || darkActive) && !mobileMenuOpen && headerVisible;
 
   return (
     <>
       <header
-        className={`fixed inset-x-0 top-0 z-40 transition-[transform,color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform focus-within:translate-y-0 ${
+        className={`smart-header fixed inset-x-0 top-0 z-40 bg-transparent ${
           headerVisible
-            ? 'translate-y-0 pointer-events-auto'
-            : '-translate-y-full pointer-events-none'
-        } ${mobileMenuOpen ? 'bg-[#F4F1EA]/95 backdrop-blur-md' : 'bg-transparent'} ${textColorClass}`}
+            ? 'pointer-events-auto'
+            : 'is-hidden pointer-events-none'
+        } ${textColorClass}`}
       >
-        {/* Seamless downward-feathered transparent blur layer (zero hard bottom edge) */}
+        {/* Seamless downward-feathered transparent blur layer (fades cleanly before collapse) */}
         <div
           aria-hidden="true"
-          className={`pointer-events-none absolute inset-x-0 top-0 h-[92px] backdrop-blur-md transition-opacity duration-350 ease-out ${
+          className={`pointer-events-none absolute inset-x-0 top-0 z-0 h-[92px] backdrop-blur-md transition-opacity duration-300 ease-out ${
             showFeatherBlur ? 'opacity-100' : 'opacity-0'
           }`}
           style={{
@@ -115,7 +116,17 @@ export function LandingNavbar({
           }}
         />
 
-        <div className="relative mx-auto grid h-[60px] w-full max-w-6xl grid-cols-[1fr_auto] items-center gap-4 px-5 sm:px-8 md:grid-cols-[1fr_auto_1fr]">
+        {/* Smooth solid warm-paper top bar surface synced with the mobile menu slide */}
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-0 z-20 bg-[#F4F1EA] transition-opacity ease-out md:hidden ${
+            mobileMenuOpen
+              ? 'opacity-100 duration-200'
+              : 'opacity-0 duration-280'
+          }`}
+        />
+
+        <div className="relative z-30 mx-auto grid h-[60px] w-full max-w-6xl grid-cols-[1fr_auto] items-center gap-4 px-5 sm:px-8 md:grid-cols-[1fr_auto_1fr]">
           {/* Left: Editorial Wordmark */}
           <div className="justify-self-start">
             <button
@@ -200,7 +211,10 @@ export function LandingNavbar({
 
             <button
               type="button"
-              onClick={() => {
+              onClick={(e) => {
+                if (mobileMenuOpen) {
+                  e.currentTarget.blur();
+                }
                 setMobileMenuOpen((open) => !open);
               }}
               aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
@@ -219,12 +233,12 @@ export function LandingNavbar({
                 className="relative flex h-3 w-4 flex-col items-center justify-center"
               >
                 <span
-                  className={`absolute h-[1.5px] w-4 rounded-full bg-current transition-transform duration-200 ease-out ${
+                  className={`absolute h-[1.5px] w-4 rounded-full bg-current transition-transform duration-240 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                     mobileMenuOpen ? 'rotate-45' : '-translate-y-[3px]'
                   }`}
                 />
                 <span
-                  className={`absolute h-[1.5px] w-4 rounded-full bg-current transition-transform duration-200 ease-out ${
+                  className={`absolute h-[1.5px] w-4 rounded-full bg-current transition-transform duration-240 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                     mobileMenuOpen ? '-rotate-45' : 'translate-y-[3px]'
                   }`}
                 />
@@ -233,34 +247,31 @@ export function LandingNavbar({
           </div>
         </div>
 
-        {/* Full-Width Mobile Slide-Down Sheet (< md) */}
+        {/* Full-Width GPU-Only Mobile Slide Sheet tucked cleanly behind the 60px top bar (< md) */}
         <div
-          id="mobile-landing-nav"
-          className={`drawer-collapse border-t bg-[#F4F1EA]/98 text-[#181715] backdrop-blur-md md:hidden ${
-            mobileMenuOpen
-              ? 'is-open border-[#181715]/10 shadow-[0_20px_40px_-16px_rgba(24,23,21,0.22)]'
-              : 'pointer-events-none border-transparent shadow-none'
-          }`}
+          className="pointer-events-none absolute inset-x-0 top-full z-10 overflow-hidden pb-12 md:hidden"
         >
-          <div className="drawer-collapse-inner">
+          <div
+            id="mobile-landing-nav"
+            aria-hidden={!mobileMenuOpen}
+            className={`mobile-nav-sheet border-t border-[#181715]/10 bg-[#F4F1EA] text-[#181715] shadow-[0_24px_48px_-18px_rgba(24,23,21,0.24)] ${
+              mobileMenuOpen
+                ? 'is-open pointer-events-auto'
+                : 'pointer-events-none'
+            }`}
+          >
             <nav
               aria-label="Mobile navigation"
               className="mx-auto max-w-6xl px-5 py-4"
             >
               <div className="divide-y divide-[#181715]/10">
-                {SECTION_LINKS.map((item, idx) => (
+                {SECTION_LINKS.map((item) => (
                   <a
                     key={item.id}
                     href={`#${item.id}`}
+                    tabIndex={mobileMenuOpen ? 0 : -1}
                     onClick={(e) => handleAnchorClick(e, item.id)}
-                    className="flex items-center justify-between py-3.5 text-base font-medium text-[#181715] transition-[opacity,transform] duration-200 ease-out active:opacity-70"
-                    style={{
-                      opacity: mobileMenuOpen ? 1 : 0,
-                      transform: mobileMenuOpen
-                        ? 'translate3d(0, 0, 0)'
-                        : 'translate3d(0, -6px, 0)',
-                      transitionDelay: mobileMenuOpen ? `${idx * 30}ms` : '0ms',
-                    }}
+                    className="flex items-center justify-between py-3.5 text-base font-medium text-[#181715] transition-opacity duration-150 active:opacity-65"
                   >
                     <span>{item.label}</span>
                   </a>
@@ -272,12 +283,13 @@ export function LandingNavbar({
                   <a
                     key={item.id}
                     href={INFO_PAGE_NAV[item.id].hash}
+                    tabIndex={mobileMenuOpen ? 0 : -1}
                     onClick={(e) => {
                       e.preventDefault();
                       setMobileMenuOpen(false);
                       onOpenInfoPage(item.id);
                     }}
-                    className="py-1.5 text-sm font-medium text-[#57534C] transition-colors active:text-[#181715]"
+                    className="py-2 text-sm font-medium text-[#57534C] transition-colors active:text-[#181715]"
                   >
                     {item.label}
                   </a>
@@ -292,7 +304,7 @@ export function LandingNavbar({
       <div
         aria-hidden="true"
         onClick={() => setMobileMenuOpen(false)}
-        className={`fixed inset-0 z-30 bg-[#161513]/30 transition-opacity duration-200 md:hidden ${
+        className={`fixed inset-0 z-30 bg-[#161513]/30 transition-opacity duration-280 ease-out md:hidden ${
           mobileMenuOpen
             ? 'pointer-events-auto opacity-100'
             : 'pointer-events-none opacity-0'

@@ -896,6 +896,53 @@
   pointer-events: none;
 }
 
+/* Smooth GPU-only scroll slide-up/slide-down for floating studio navbars */
+.smart-header {
+  transform: translate3d(0, 0, 0);
+  opacity: 1;
+  transition:
+    transform 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 220ms ease;
+}
+
+.smart-header.is-hidden {
+  transform: translate3d(0, -100%, 0);
+  opacity: 0;
+  transition:
+    transform 340ms cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 240ms cubic-bezier(0.32, 0.72, 0, 1),
+    color 220ms ease;
+}
+
+/* Reveal cleanly for keyboard Tab focus only (never triggered by mobile touch taps) */
+.smart-header.is-hidden:has(:focus-visible) {
+  transform: translate3d(0, 0, 0);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Pure GPU 60fps mobile navigation slide sheet (zero layout reflow or blur stutter) */
+.mobile-nav-sheet {
+  transform: translate3d(0, -104%, 0);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    transform 280ms cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 200ms ease-out,
+    visibility 0ms linear 280ms;
+}
+
+.mobile-nav-sheet.is-open {
+  transform: translate3d(0, 0, 0);
+  opacity: 1;
+  visibility: visible;
+  transition:
+    transform 380ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 220ms ease-out,
+    visibility 0ms linear 0ms;
+}
+
 /* Smooth origin-aware collapsible drawer grid transition */
 .drawer-collapse {
   display: grid;
@@ -1070,6 +1117,8 @@
   }
 
   .sliding-indicator-active,
+  .smart-header,
+  .mobile-nav-sheet,
   .drawer-collapse,
   .icon-swap-layer,
   .shutter-3d-plunger {

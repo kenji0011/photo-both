@@ -243,18 +243,20 @@ export function InfoPageView({
         }}
       />
 
-      {/* Seamless Feathered Transparent Sticky Header */}
+      {/* Seamless Feathered Transparent Smart-Scroll Header */}
       <header
-        className={`sticky top-0 z-40 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] focus-within:translate-y-0 ${
+        className={`smart-header sticky top-0 z-40 bg-transparent ${
           headerVisible
-            ? 'translate-y-0 pointer-events-auto'
-            : '-translate-y-full pointer-events-none'
-        } ${mobileMenuOpen ? 'bg-[#F4F1EA]/95 backdrop-blur-md' : 'bg-transparent'}`}
+            ? 'pointer-events-auto'
+            : 'is-hidden pointer-events-none'
+        }`}
       >
         <div
           aria-hidden="true"
-          className={`pointer-events-none absolute inset-x-0 top-0 h-[88px] backdrop-blur-md transition-opacity duration-350 ease-out ${
-            scrolled && !mobileMenuOpen ? 'opacity-100' : 'opacity-0'
+          className={`pointer-events-none absolute inset-x-0 top-0 z-0 h-[88px] backdrop-blur-md transition-opacity duration-300 ease-out ${
+            scrolled && !mobileMenuOpen && headerVisible
+              ? 'opacity-100'
+              : 'opacity-0'
           }`}
           style={{
             maskImage:
@@ -265,7 +267,18 @@ export function InfoPageView({
               'linear-gradient(to bottom, rgba(244,241,234,0.68) 0%, rgba(244,241,234,0.3) 55%, rgba(244,241,234,0) 100%)',
           }}
         />
-        <div className="relative mx-auto grid h-[60px] w-full max-w-6xl grid-cols-[1fr_auto] items-center gap-3 px-5 sm:px-8 lg:grid-cols-[1fr_auto_1fr]">
+
+        {/* Smooth solid warm-paper top bar surface synced with mobile slide sheet */}
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-0 z-20 bg-[#F4F1EA] transition-opacity ease-out lg:hidden ${
+            mobileMenuOpen
+              ? 'opacity-100 duration-200'
+              : 'opacity-0 duration-280'
+          }`}
+        />
+
+        <div className="relative z-30 mx-auto grid h-[60px] w-full max-w-6xl grid-cols-[1fr_auto] items-center gap-3 px-5 sm:px-8 lg:grid-cols-[1fr_auto_1fr]">
           {/* Left: Brand Home Link */}
           <div className="flex items-center justify-self-start">
             <button
@@ -332,7 +345,12 @@ export function InfoPageView({
 
             <button
               type="button"
-              onClick={() => setMobileMenuOpen((open) => !open)}
+              onClick={(e) => {
+                if (mobileMenuOpen) {
+                  e.currentTarget.blur();
+                }
+                setMobileMenuOpen((open) => !open);
+              }}
               aria-label={
                 mobileMenuOpen ? 'Close pages menu' : 'Open pages menu'
               }
@@ -349,12 +367,12 @@ export function InfoPageView({
                 className="relative flex h-3 w-4 flex-col items-center justify-center"
               >
                 <span
-                  className={`absolute h-[1.5px] w-4 rounded-full bg-current transition-transform duration-200 ease-out ${
+                  className={`absolute h-[1.5px] w-4 rounded-full bg-current transition-transform duration-240 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                     mobileMenuOpen ? 'rotate-45' : '-translate-y-[3px]'
                   }`}
                 />
                 <span
-                  className={`absolute h-[1.5px] w-4 rounded-full bg-current transition-transform duration-200 ease-out ${
+                  className={`absolute h-[1.5px] w-4 rounded-full bg-current transition-transform duration-240 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                     mobileMenuOpen ? '-rotate-45' : 'translate-y-[3px]'
                   }`}
                 />
@@ -363,41 +381,38 @@ export function InfoPageView({
           </div>
         </div>
 
-        {/* Full-Width Mobile & Tablet Dropdown (< lg) */}
+        {/* Full-Width GPU-Only Mobile & Tablet Slide Sheet (< lg) — zero page reflow */}
         <div
-          id="mobile-info-nav"
-          className={`drawer-collapse border-t bg-[#F4F1EA]/98 backdrop-blur-md lg:hidden ${
-            mobileMenuOpen
-              ? 'is-open border-[#181715]/10 shadow-[0_20px_40px_-16px_rgba(24,23,21,0.22)]'
-              : 'pointer-events-none border-transparent shadow-none'
-          }`}
+          className="pointer-events-none absolute inset-x-0 top-full z-10 overflow-hidden pb-12 lg:hidden"
         >
-          <div className="drawer-collapse-inner">
+          <div
+            id="mobile-info-nav"
+            aria-hidden={!mobileMenuOpen}
+            className={`mobile-nav-sheet border-t border-[#181715]/10 bg-[#F4F1EA] shadow-[0_24px_48px_-18px_rgba(24,23,21,0.24)] ${
+              mobileMenuOpen
+                ? 'is-open pointer-events-auto'
+                : 'pointer-events-none'
+            }`}
+          >
             <nav
               aria-label="Mobile pages navigation"
               className="mx-auto max-w-6xl divide-y divide-[#181715]/10 px-5 py-2 sm:px-8"
             >
-              {INFO_PAGE_ORDER.map((id, idx) => {
+              {INFO_PAGE_ORDER.map((id) => {
                 const item = INFO_PAGES[id];
                 const active = id === pageId;
                 return (
                   <a
                     key={id}
                     href={item.hash}
+                    tabIndex={mobileMenuOpen ? 0 : -1}
                     onClick={(e) => {
                       e.preventDefault();
                       setMobileMenuOpen(false);
                       onSelectPage(id);
                     }}
                     aria-current={active ? 'page' : undefined}
-                    className="flex items-center justify-between gap-3 py-3 transition-[transform,opacity] duration-200 ease-out active:opacity-70"
-                    style={{
-                      opacity: mobileMenuOpen ? 1 : 0,
-                      transform: mobileMenuOpen
-                        ? 'translate3d(0, 0, 0)'
-                        : 'translate3d(0, -6px, 0)',
-                      transitionDelay: mobileMenuOpen ? `${idx * 25}ms` : '0ms',
-                    }}
+                    className="flex items-center justify-between gap-3 py-3.5 transition-opacity duration-150 active:opacity-65"
                   >
                     <span
                       className={`text-sm font-medium ${
@@ -424,7 +439,7 @@ export function InfoPageView({
       <div
         aria-hidden="true"
         onClick={() => setMobileMenuOpen(false)}
-        className={`fixed inset-0 z-30 bg-[#161513]/25 transition-opacity duration-200 lg:hidden ${
+        className={`fixed inset-0 z-30 bg-[#161513]/25 transition-opacity duration-280 ease-out lg:hidden ${
           mobileMenuOpen
             ? 'pointer-events-auto opacity-100'
             : 'pointer-events-none opacity-0'
