@@ -59,13 +59,13 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
     version: 'v1.4',
     date: 'December 2026',
     category: 'Improvement',
-    title: 'Smoother Duo Booth connections & face-safe photocards',
+    title: 'More reliable Duo Booth & cleaner photocard frames',
     summary:
-      'Hardened peer-to-peer pairing for mobile app switches and refined decorative overlays across all 9 illustrated photocard editions so portraits stay unobstructed.',
+      'Duo Booth now stays connected when you switch apps to share your invite link, and illustrated photocards have been tidied up so decorations frame your photos without covering faces.',
     highlights: [
-      'Auto-reconnects the Duo Booth room when switching back from WhatsApp or iMessage after sharing an invite link.',
-      'Adds automatic join retries, media stream recovery, heartbeat keepalives, and a 550 kbps live preview cap so full-res photo transfers stay fast on 4G/5G.',
-      'Scaled down and tucked corner artwork across Christmas Noel, Spring Sakura, Summer Coast, Autumn Maple, and all collector editions so objects never cover faces.',
+      'Switching to WhatsApp, Messenger, or iMessage to send your Duo Booth invite link will no longer kick you out of your room when you come back.',
+      'Faster, smoother Duo sessions on mobile data — your friend’s live camera preview and shared photos stay crisp without freezing or stalling.',
+      'Tucked hanging ornaments, cherry blossoms, palm leaves, and corner stamps neatly along the edges across all 9 illustrated photocards so everyone’s face stays clearly visible.',
     ],
     media: {
       kind: 'gallery',
@@ -73,15 +73,15 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
         {
           src: '/sample/duo-you-1.jpg',
           alt: 'Host portrait inside a Duo Booth split frame',
-          label: 'HOST · 01A',
+          label: 'YOU · 01A',
         },
         {
           src: '/sample/duo-friend-1.jpg',
-          alt: 'Guest portrait paired live inside a Duo Booth split frame',
-          label: 'GUEST · 01B',
+          alt: 'Friend portrait paired live inside a Duo Booth split frame',
+          label: 'FRIEND · 01B',
         },
       ],
-      caption: 'Live P2P Duo Booth pairing with refined corner-tucked frame accents.',
+      caption: 'Smoother Duo Booth sessions and face-friendly photocard borders.',
     },
     cta: {
       label: 'Try it in the booth',
@@ -92,29 +92,29 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
     version: 'v1.3',
     date: 'December 2026',
     category: 'New Feature',
-    title: 'Duo Booth — shoot together across two devices',
+    title: 'Duo Booth — take photostrips with a friend anywhere',
     summary:
-      'Pair any two phones or laptops with a 6-character code or invite link and fill one shared photocard in real time over encrypted peer-to-peer WebRTC.',
+      'Start a private room with a 6-character code or invite link and take a shared photocard together from two phones or laptops, even if you are miles apart.',
     highlights: [
-      'Choose per-card placement modes: Alternate or Halves on strips, Columns / Rows / Checker on 2×2 & 2×3 grids, or Together / One Person on Polaroid.',
-      'Live corner viewfinder lets both people pose together while keeping individual timers, Face AR filters, and retakes.',
-      'Every high-res still and 1.5-second Live Photo burst transfers directly between browsers with zero server storage.',
+      'Pick how your photos share the card — take turns on strips, split columns or rows on grids, or pose side-by-side on a single Polaroid.',
+      'See each other live in the corner while posing, and use your own timer, face filter, and retakes on your turn.',
+      'Every photo and Live Photo moment appears on both screens automatically, while staying completely private between the two of you.',
     ],
     media: {
       kind: 'gallery',
       items: [
         {
           src: '/sample/duo-you-2.jpg',
-          alt: 'Duo Booth pose captured on host device',
-          label: 'DEVICE A',
+          alt: 'Duo Booth pose captured on your device',
+          label: 'YOUR SCREEN',
         },
         {
           src: '/sample/duo-friend-2.jpg',
-          alt: 'Duo Booth pose captured on guest device',
-          label: 'DEVICE B',
+          alt: 'Duo Booth pose captured on your friend’s device',
+          label: 'FRIEND’S SCREEN',
         },
       ],
-      caption: 'Two devices, one shared photocard — direct browser-to-browser sync.',
+      caption: 'Two phones or laptops, one shared photocard in real time.',
     },
     cta: {
       label: 'Open booth',
@@ -125,13 +125,13 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
     version: 'v1.2',
     date: 'November 2026',
     category: 'Edition',
-    title: '19 photocards, 15 film stocks & on-device Face AR',
+    title: '19 photocards, 15 film looks & live face filters',
     summary:
-      'Expanded the darkroom collection with collector & seasonal cardstock themes, real-time multi-face AR props, and local 9:16 Story & Live GIF exports.',
+      'Explore new seasonal and collector photocard designs, try cute live face filters with friends, and save animated keepsakes ready for Stories and Reels.',
     highlights: [
-      '9 Studio Classics plus 10 Collector & Seasonal Editions including Cinema Ticket, Midnight Film, Café Memo, Love Letter, Silver Y2K, and Daily Press.',
-      '10 live Face AR filters (Puppy, Kitty, Bunny, Shades, Sakura Crown, Angel, and more) tracking up to 4 faces locally via WebAssembly.',
-      'Non-destructive finishing desk with 70 vector stickers, quartz date stamps, film grain, light dust, and one-tap PNG / Live GIF / 9:16 Story export.',
+      'Choose from 9 classic studio colors and 10 special editions including Cinema Ticket, Midnight Film, Café Memo, Love Letter, Silver Y2K, Daily Press, and all 4 seasons.',
+      'Try 10 live face filters (Puppy, Kitty, Bunny, Shades, Sakura Crown, Angel, and more) that work with up to 4 friends in the frame at once.',
+      'Decorate your finished strip with 70 stickers, date stamps, and film grain, then save as a crisp photo, looping GIF, or 9:16 Story video with zero watermarks.',
     ],
     media: {
       kind: 'gallery',
@@ -152,7 +152,7 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
           label: '03A · CINESTILL 800T',
         },
       ],
-      caption: 'Per-pixel analog film grading paired with tactile archival cardstock.',
+      caption: 'Warm analog film looks paired with collector cardstock frames.',
     },
     cta: {
       label: 'Try Cinema Ticket',

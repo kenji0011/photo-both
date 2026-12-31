@@ -45,11 +45,11 @@ export const INFO_PAGES: Record<InfoPageId, InfoPageMeta> = {
     label: "What's New",
     shortLabel: "What's New",
     hash: '#/whats-new',
-    eyebrow: 'STUDIO CHANGELOG · 03',
+    eyebrow: 'STUDIO UPDATES · 03',
     titlePrefix: "What's",
     titleItalic: 'New.',
     subtitle:
-      'A visual release log of new features, photocard editions, film stocks, and booth improvements as KOMA Booth evolves.',
+      'See the newest photocards, filters, and booth upgrades — plus a preview of what you can try in your next photo session.',
     group: 'studio',
   },
   'our-story': {
