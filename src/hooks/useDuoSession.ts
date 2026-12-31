@@ -79,7 +79,6 @@ const PEER_RTC_CONFIG: RTCConfiguration = {
   iceServers: buildIceServers(),
   iceCandidatePoolSize: 4,
   bundlePolicy: 'max-bundle',
-  rtcpMuxPolicy: 'require',
 };
 
 function applyPreviewVideoConstraints(sender: RTCRtpSender): void {

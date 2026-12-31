@@ -568,16 +568,14 @@ export const ViewfinderStage = memo(function ViewfinderStage({
                       : errorMessage ?? 'Upload photos from your device instead.'}
                   </p>
                   <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-                    {cameraStatus !== 'requesting' && (
-                      <button
-                        type="button"
-                        onClick={onRetryCamera}
-                        className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-[#F4F1EA]/30 px-4 text-xs font-medium text-[#F4F1EA] cursor-pointer"
-                      >
-                        <RefreshCw className="h-3.5 w-3.5" />
-                        <span>Retry</span>
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      onClick={onRetryCamera}
+                      className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-[#F4F1EA]/30 px-4 text-xs font-medium text-[#F4F1EA] cursor-pointer"
+                    >
+                      <RefreshCw className="h-3.5 w-3.5" />
+                      <span>{cameraStatus === 'requesting' ? 'Retry Camera' : 'Retry'}</span>
+                    </button>
                     <button
                       type="button"
                       onClick={onTriggerUpload}

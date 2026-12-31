@@ -23,6 +23,7 @@ const HARDWARE_RELEASE_COOLDOWN_MS = 160;
 const MUTE_STALL_TIMEOUT_MS = 2_500;
 const FRAME_WATCHDOG_INTERVAL_MS = 2_000;
 const FRAME_STALL_THRESHOLD_MS = 6_000;
+const GET_USER_MEDIA_TIMEOUT_MS = 10_000;
 
 // Shared across CardStudio -> CaptureBooth handoffs so Windows FrameServer &
 // mobile Camera2 drivers finish releasing the previous MediaStreamTrack before
@@ -253,16 +254,44 @@ export function useCamera({ active, facingMode }: UseCameraOptions): UseCameraRe
       let lastErr: unknown;
       for (const constraints of tiers) {
         try {
-          return await navigator.mediaDevices.getUserMedia(constraints);
+          return await new Promise<MediaStream>((resolve, reject) => {
+            let settled = false;
+            const timeoutId = window.setTimeout(() => {
+              if (settled) return;
+              settled = true;
+              const err = new Error('Camera request timed out');
+              err.name = 'CameraTimeoutError';
+              reject(err);
+            }, GET_USER_MEDIA_TIMEOUT_MS);
+
+            navigator.mediaDevices
+              .getUserMedia(constraints)
+              .then((mediaStream) => {
+                window.clearTimeout(timeoutId);
+                if (settled || cancelled) {
+                  mediaStream.getTracks().forEach((t) => t.stop());
+                  return;
+                }
+                settled = true;
+                resolve(mediaStream);
+              })
+              .catch((err) => {
+                window.clearTimeout(timeoutId);
+                if (settled) return;
+                settled = true;
+                reject(err);
+              });
+          });
         } catch (err) {
           lastErr = err;
-          const name = (err as DOMException | undefined)?.name ?? '';
-          // Never retry permission denial or missing hardware with looser constraints
+          const name = (err as DOMException | Error | undefined)?.name ?? '';
+          // Never retry permission denial, missing hardware, or a hung permission prompt
           if (
             name === 'NotAllowedError' ||
             name === 'PermissionDeniedError' ||
             name === 'NotFoundError' ||
-            name === 'DevicesNotFoundError'
+            name === 'DevicesNotFoundError' ||
+            name === 'CameraTimeoutError'
           ) {
             throw err;
           }
@@ -465,6 +494,11 @@ export function useCamera({ active, facingMode }: UseCameraOptions): UseCameraRe
           setStatus('no-camera');
           setErrorMessage(
             'No webcam or selfie camera was detected on this device. You can upload photos instead.',
+          );
+        } else if (name === 'CameraTimeoutError') {
+          setStatus('error');
+          setErrorMessage(
+            'Camera permission prompt timed out. Click the lock or camera icon in your browser address bar to allow Camera access, then tap Retry.',
           );
         } else if (name === 'NotReadableError' || name === 'TrackStartError') {
           setStatus('error');
