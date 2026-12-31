@@ -536,7 +536,7 @@ function drawSeasonalForegroundDepth(
     ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
 
     // Top-left star + chrome sparkle cluster
-    withSvgBox(ctx, width * 0.006, height * 0.01, width * 0.34, height * 0.22, 80, 80, () => {
+    withSvgBox(ctx, width * 0.004, height * 0.008, width * 0.22, height * 0.13, 80, 80, () => {
       ctx.save();
       ctx.translate(22, 22);
       ctx.rotate((-14 * Math.PI) / 180);
@@ -570,7 +570,7 @@ function drawSeasonalForegroundDepth(
     });
 
     // Top-right luminous silver-ink butterfly
-    withSvgBox(ctx, width * (1 - 0.32 - 0.006), height * 0.015, width * 0.32, height * 0.2, 76, 76, () => {
+    withSvgBox(ctx, width * (1 - 0.21 - 0.004), height * 0.008, width * 0.21, height * 0.12, 76, 76, () => {
       ctx.save();
       ctx.translate(46, 26);
       ctx.rotate((18 * Math.PI) / 180);
@@ -592,7 +592,7 @@ function drawSeasonalForegroundDepth(
     });
 
     // Mid-right double hearts
-    withSvgBox(ctx, width * (1 - 0.26), height * 0.42, width * 0.26, height * 0.16, 64, 64, () => {
+    withSvgBox(ctx, width * (1 - 0.16), height * 0.43, width * 0.16, height * 0.1, 64, 64, () => {
       ctx.save();
       ctx.translate(42, 34);
       ctx.rotate((12 * Math.PI) / 180);
@@ -619,7 +619,7 @@ function drawSeasonalForegroundDepth(
     });
 
     // Lower-left butterfly + star constellation
-    withSvgBox(ctx, width * 0.006, height * (1 - 0.13 - 0.2), width * 0.32, height * 0.2, 80, 80, () => {
+    withSvgBox(ctx, width * 0.004, height * (1 - 0.095 - 0.12), width * 0.21, height * 0.12, 80, 80, () => {
       ctx.save();
       ctx.translate(26, 28);
       ctx.rotate((-18 * Math.PI) / 180);
@@ -652,7 +652,7 @@ function drawSeasonalForegroundDepth(
     });
 
     // Lower-right heart & sparkle
-    withSvgBox(ctx, width * (1 - 0.26 - 0.006), height * (1 - 0.13 - 0.15), width * 0.26, height * 0.15, 64, 64, () => {
+    withSvgBox(ctx, width * (1 - 0.16 - 0.004), height * (1 - 0.095 - 0.1), width * 0.16, height * 0.1, 64, 64, () => {
       ctx.save();
       ctx.translate(38, 36);
       ctx.rotate((-12 * Math.PI) / 180);
@@ -676,7 +676,7 @@ function drawSeasonalForegroundDepth(
     ctx.shadowColor = 'rgba(8, 16, 10, 0.48)';
 
     // Top-left layered evergreen pine garland + ruby bauble + holly cluster
-    withSvgBox(ctx, 0, 0, width * 0.52, height * 0.28, 120, 110, () => {
+    withSvgBox(ctx, 0, 0, width * 0.34, height * 0.16, 120, 110, () => {
       ctx.lineCap = 'round';
       // Cedar shadow layer
       ctx.strokeStyle = '#193B28';
@@ -722,19 +722,19 @@ function drawSeasonalForegroundDepth(
       ctx.strokeStyle = '#E5C478';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.moveTo(42, 16);
-      ctx.lineTo(42, 44);
+      ctx.moveTo(26, 16);
+      ctx.lineTo(26, 36);
       ctx.stroke();
 
       ctx.fillStyle = '#E5C478';
-      ctx.fillRect(37, 42, 10, 5);
+      ctx.fillRect(21.5, 34.5, 9, 4.5);
 
-      const rubyGrad = ctx.createRadialGradient(37, 54, 2, 42, 59, 14);
+      const rubyGrad = ctx.createRadialGradient(22, 45, 1.8, 26, 49, 11.5);
       rubyGrad.addColorStop(0, '#F06458');
       rubyGrad.addColorStop(0.48, '#C82820');
       rubyGrad.addColorStop(1, '#6D100C');
       ctx.beginPath();
-      ctx.arc(42, 59, 14, 0, Math.PI * 2);
+      ctx.arc(26, 49, 11.5, 0, Math.PI * 2);
       ctx.fillStyle = rubyGrad;
       ctx.fill();
       ctx.strokeStyle = '#E5C478';
@@ -742,10 +742,10 @@ function drawSeasonalForegroundDepth(
       ctx.stroke();
 
       ctx.save();
-      ctx.translate(37, 54);
+      ctx.translate(22, 45);
       ctx.rotate((-25 * Math.PI) / 180);
       ctx.beginPath();
-      ctx.ellipse(0, 0, 3.8, 2.6, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 0, 3.2, 2.2, 0, 0, Math.PI * 2);
       ctx.fillStyle = 'rgba(255, 244, 235, 0.68)';
       ctx.fill();
       ctx.restore();
@@ -794,7 +794,7 @@ function drawSeasonalForegroundDepth(
     });
 
     // Top-right evergreen pine garland + champagne gold ornament
-    withSvgBox(ctx, width * (1 - 0.52), 0, width * 0.52, height * 0.28, 120, 110, () => {
+    withSvgBox(ctx, width * (1 - 0.34), 0, width * 0.34, height * 0.16, 120, 110, () => {
       ctx.lineCap = 'round';
       ctx.strokeStyle = '#193B28';
       ctx.lineWidth = 7;
@@ -838,19 +838,19 @@ function drawSeasonalForegroundDepth(
       ctx.strokeStyle = '#E5C478';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.moveTo(78, 16);
-      ctx.lineTo(78, 52);
+      ctx.moveTo(94, 16);
+      ctx.lineTo(94, 39);
       ctx.stroke();
 
       ctx.fillStyle = '#F4EDE0';
-      ctx.fillRect(73.5, 50, 9, 5);
+      ctx.fillRect(90, 37.5, 8, 4.5);
 
-      const goldGrad = ctx.createRadialGradient(73.5, 61.5, 2, 78, 66, 12.5);
+      const goldGrad = ctx.createRadialGradient(90, 47, 1.8, 94, 51, 11);
       goldGrad.addColorStop(0, '#FFF0C2');
       goldGrad.addColorStop(0.5, '#D9AD4E');
       goldGrad.addColorStop(1, '#8A6118');
       ctx.beginPath();
-      ctx.arc(78, 66, 12.5, 0, Math.PI * 2);
+      ctx.arc(94, 51, 11, 0, Math.PI * 2);
       ctx.fillStyle = goldGrad;
       ctx.fill();
       ctx.strokeStyle = '#F4EDE0';
@@ -858,29 +858,29 @@ function drawSeasonalForegroundDepth(
       ctx.stroke();
 
       ctx.save();
-      ctx.translate(73.5, 61.5);
+      ctx.translate(90, 47);
       ctx.rotate((-25 * Math.PI) / 180);
       ctx.beginPath();
-      ctx.ellipse(0, 0, 3.4, 2.2, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 0, 3, 2, 0, 0, Math.PI * 2);
       ctx.fillStyle = 'rgba(255, 254, 244, 0.8)';
       ctx.fill();
       ctx.restore();
     });
 
     // Mid-right gold snowflake
-    withSvgBox(ctx, width * (1 - 0.24 - 0.01), height * 0.44, width * 0.24, height * 0.14, 64, 64, () => {
+    withSvgBox(ctx, width * (1 - 0.15 - 0.004), height * 0.44, width * 0.15, height * 0.09, 64, 64, () => {
       drawSvgSnowflake(ctx, 36, 32, 15, '#E5C478', 1.7);
     });
 
     // Lower-left frost snowflake
-    withSvgBox(ctx, width * 0.01, height * (1 - 0.12 - 0.16), width * 0.28, height * 0.16, 72, 72, () => {
+    withSvgBox(ctx, width * 0.004, height * (1 - 0.09 - 0.1), width * 0.17, height * 0.1, 72, 72, () => {
       drawSvgSnowflake(ctx, 28, 38, 16, 'rgba(244, 237, 224, 0.92)', 1.8);
     });
   } else if (motif === 'autumn') {
     ctx.shadowColor = 'rgba(48, 20, 8, 0.32)';
 
     // Top-left pressed maple + golden ginkgo cluster
-    withSvgBox(ctx, 0, 0, width * 0.46, height * 0.25, 110, 96, () => {
+    withSvgBox(ctx, 0, 0, width * 0.28, height * 0.14, 110, 96, () => {
       ctx.save();
       ctx.translate(56, 22);
       ctx.rotate((28 * Math.PI) / 180);
@@ -897,7 +897,7 @@ function drawSeasonalForegroundDepth(
     });
 
     // Top-right sienna maple
-    withSvgBox(ctx, width * (1 - 0.36), 0, width * 0.36, height * 0.2, 84, 84, () => {
+    withSvgBox(ctx, width * (1 - 0.21), 0, width * 0.21, height * 0.12, 84, 84, () => {
       ctx.save();
       ctx.translate(56, 28);
       ctx.rotate((34 * Math.PI) / 180);
@@ -907,7 +907,7 @@ function drawSeasonalForegroundDepth(
     });
 
     // Mid-right layered rust maple
-    withSvgBox(ctx, width * (1 - 0.34), height * 0.42, width * 0.34, height * 0.18, 84, 84, () => {
+    withSvgBox(ctx, width * (1 - 0.19), height * 0.43, width * 0.19, height * 0.11, 84, 84, () => {
       ctx.save();
       ctx.translate(54, 42);
       ctx.rotate((44 * Math.PI) / 180);
@@ -917,7 +917,7 @@ function drawSeasonalForegroundDepth(
     });
 
     // Lower-left layered crimson maple + ginkgo fan
-    withSvgBox(ctx, 0, height * (1 - 0.12 - 0.22), width * 0.42, height * 0.22, 100, 90, () => {
+    withSvgBox(ctx, 0, height * (1 - 0.09 - 0.13), width * 0.25, height * 0.13, 100, 90, () => {
       ctx.save();
       ctx.translate(52, 60);
       ctx.rotate((36 * Math.PI) / 180);
@@ -936,7 +936,7 @@ function drawSeasonalForegroundDepth(
     ctx.shadowColor = 'rgba(68, 26, 40, 0.26)';
 
     // Top-left arching cherry blossom branch + 4 layered gradient blossoms
-    withSvgBox(ctx, 0, 0, width * 0.56, height * 0.25, 130, 90, () => {
+    withSvgBox(ctx, 0, 0, width * 0.34, height * 0.14, 130, 90, () => {
       ctx.strokeStyle = '#6C464D';
       ctx.lineWidth = 3.2;
       ctx.lineCap = 'round';
@@ -954,7 +954,7 @@ function drawSeasonalForegroundDepth(
     });
 
     // Top-right drifting loose petals
-    withSvgBox(ctx, width * (1 - 0.24 - 0.01), height * 0.02, width * 0.24, height * 0.14, 60, 60, () => {
+    withSvgBox(ctx, width * (1 - 0.15 - 0.005), height * 0.01, width * 0.15, height * 0.09, 60, 60, () => {
       const drawLoosePetal = (x: number, y: number, rotDeg: number, s: number, fill: string) => {
         ctx.save();
         ctx.translate(x, y);
@@ -979,12 +979,12 @@ function drawSeasonalForegroundDepth(
     });
 
     // Mid-right sakura blossom
-    withSvgBox(ctx, width * (1 - 0.26 - 0.006), height * 0.42, width * 0.26, height * 0.16, 64, 64, () => {
+    withSvgBox(ctx, width * (1 - 0.16 - 0.003), height * 0.43, width * 0.16, height * 0.1, 64, 64, () => {
       drawSvgSakuraBlossom(ctx, 36, 32, 1.1, -14);
     });
 
     // Lower-left blossom & delicate horizontal twig
-    withSvgBox(ctx, 0, height * (1 - 0.12 - 0.18), width * 0.34, height * 0.18, 80, 76, () => {
+    withSvgBox(ctx, 0, height * (1 - 0.09 - 0.11), width * 0.22, height * 0.11, 80, 76, () => {
       ctx.strokeStyle = '#6C464D';
       ctx.lineWidth = 2.4;
       ctx.lineCap = 'round';
@@ -998,7 +998,7 @@ function drawSeasonalForegroundDepth(
     ctx.shadowColor = 'rgba(15, 38, 48, 0.28)';
 
     // Top-left terracotta sunburst
-    withSvgBox(ctx, width * 0.01, height * 0.01, width * 0.28, height * 0.16, 68, 68, () => {
+    withSvgBox(ctx, width * 0.005, height * 0.006, width * 0.17, height * 0.1, 68, 68, () => {
       ctx.save();
       ctx.translate(28, 28);
       ctx.strokeStyle = '#E07A38';
@@ -1019,7 +1019,7 @@ function drawSeasonalForegroundDepth(
     });
 
     // Top-right 2-layer dappled sunlit palm frond
-    withSvgBox(ctx, width * (1 - 0.52), 0, width * 0.52, height * 0.26, 120, 100, () => {
+    withSvgBox(ctx, width * (1 - 0.32), 0, width * 0.32, height * 0.15, 120, 100, () => {
       const drawTopRightPalm = (stemColor: string, leafColor: string, stemW: number, leafW: number) => {
         ctx.lineCap = 'round';
         ctx.strokeStyle = stemColor;
@@ -1056,7 +1056,7 @@ function drawSeasonalForegroundDepth(
     });
 
     // Lower-left sweeping emerald palm frond
-    withSvgBox(ctx, 0, height * (1 - 0.11 - 0.22), width * 0.46, height * 0.22, 110, 92, () => {
+    withSvgBox(ctx, 0, height * (1 - 0.085 - 0.13), width * 0.28, height * 0.13, 110, 92, () => {
       ctx.lineCap = 'round';
       ctx.strokeStyle = '#246654';
       ctx.lineWidth = 3.2;
@@ -1084,7 +1084,7 @@ function drawSeasonalForegroundDepth(
     ctx.shadowColor = 'rgba(37, 53, 40, 0.24)';
 
     // Top-left roasted coffee bean & warm rising steam wisps
-    withSvgBox(ctx, width * 0.008, height * 0.022, width * 0.24, height * 0.13, 64, 64, () => {
+    withSvgBox(ctx, width * 0.004, height * 0.014, width * 0.16, height * 0.09, 64, 64, () => {
       ctx.save();
       ctx.strokeStyle = 'rgba(92, 127, 84, 0.78)';
       ctx.lineWidth = 1.5;
@@ -1124,7 +1124,7 @@ function drawSeasonalForegroundDepth(
     });
 
     // Mid-left circular botanical rubber café stamp
-    withSvgBox(ctx, width * 0.004, height * 0.44, width * 0.26, height * 0.14, 72, 72, () => {
+    withSvgBox(ctx, width * 0.002, height * 0.44, width * 0.17, height * 0.1, 72, 72, () => {
       ctx.save();
       ctx.shadowColor = 'rgba(37, 53, 40, 0.16)';
       ctx.translate(32, 36);
@@ -1176,10 +1176,10 @@ function drawSeasonalForegroundDepth(
     // Lower-right iced matcha takeaway cup
     withSvgBox(
       ctx,
-      width * (1 - 0.28 - 0.008),
-      height * (1 - 0.1 - 0.16),
-      width * 0.28,
-      height * 0.16,
+      width * (1 - 0.19 - 0.004),
+      height * (1 - 0.075 - 0.12),
+      width * 0.19,
+      height * 0.12,
       74,
       84,
       () => {
@@ -1295,7 +1295,7 @@ function drawSeasonalForegroundDepth(
     ctx.shadowColor = 'rgba(122, 30, 46, 0.28)';
 
     // Top-left crimson silk ribbon bow
-    withSvgBox(ctx, width * 0.008, height * 0.016, width * 0.28, height * 0.14, 78, 60, () => {
+    withSvgBox(ctx, width * 0.004, height * 0.01, width * 0.19, height * 0.1, 78, 60, () => {
       ctx.save();
       ctx.translate(36, 28);
       ctx.rotate((-12 * Math.PI) / 180);
@@ -1355,10 +1355,10 @@ function drawSeasonalForegroundDepth(
     // Top-right vintage postmark & wavy air-mail cancellation lines
     withSvgBox(
       ctx,
-      width * (1 - 0.32 - 0.006),
-      height * 0.018,
-      width * 0.32,
-      height * 0.14,
+      width * (1 - 0.22 - 0.004),
+      height * 0.01,
+      width * 0.22,
+      height * 0.1,
       92,
       58,
       () => {
@@ -1412,10 +1412,10 @@ function drawSeasonalForegroundDepth(
     // Lower-right embossed crimson wax seal with ivory heart
     withSvgBox(
       ctx,
-      width * (1 - 0.28 - 0.008),
-      height * (1 - 0.095 - 0.16),
-      width * 0.28,
-      height * 0.16,
+      width * (1 - 0.19 - 0.004),
+      height * (1 - 0.075 - 0.11),
+      width * 0.19,
+      height * 0.11,
       76,
       76,
       () => {
@@ -1490,7 +1490,7 @@ function drawSeasonalForegroundDepth(
     };
 
     // Top-left liquid chrome Y2K 4-point starburst cluster
-    withSvgBox(ctx, width * 0.008, height * 0.02, width * 0.3, height * 0.16, 80, 76, () => {
+    withSvgBox(ctx, width * 0.004, height * 0.012, width * 0.19, height * 0.11, 80, 76, () => {
       ctx.save();
       ctx.translate(28, 30);
       traceY2kStar();
@@ -1535,7 +1535,7 @@ function drawSeasonalForegroundDepth(
     });
 
     // Mid-left orbital chrome ring & pearl
-    withSvgBox(ctx, width * 0.004, height * 0.44, width * 0.24, height * 0.12, 68, 52, () => {
+    withSvgBox(ctx, width * 0.002, height * 0.44, width * 0.16, height * 0.085, 68, 52, () => {
       ctx.save();
       ctx.shadowColor = 'rgba(24, 40, 76, 0.22)';
       ctx.translate(32, 26);
@@ -1570,10 +1570,10 @@ function drawSeasonalForegroundDepth(
     // Lower-right mini iridescent CD-R disc & cobalt glint
     withSvgBox(
       ctx,
-      width * (1 - 0.28 - 0.008),
-      height * (1 - 0.095 - 0.16),
-      width * 0.28,
-      height * 0.16,
+      width * (1 - 0.19 - 0.004),
+      height * (1 - 0.075 - 0.11),
+      width * 0.19,
+      height * 0.11,
       76,
       76,
       () => {
@@ -1641,7 +1641,7 @@ function drawSeasonalForegroundDepth(
     ctx.shadowColor = 'rgba(26, 25, 23, 0.22)';
 
     // Top-left printmaker's corner crop & CMYK calibration swatches
-    withSvgBox(ctx, width * 0.006, height * 0.022, width * 0.22, height * 0.12, 60, 60, () => {
+    withSvgBox(ctx, width * 0.004, height * 0.014, width * 0.15, height * 0.085, 60, 60, () => {
       ctx.save();
       ctx.strokeStyle = '#1A1917';
       ctx.lineWidth = 2.4;
@@ -1670,10 +1670,10 @@ function drawSeasonalForegroundDepth(
     // Lower-left halftone ink dots & editorial press bar
     withSvgBox(
       ctx,
-      width * 0.006,
-      height * (1 - 0.13 - 0.12),
-      width * 0.24,
-      height * 0.12,
+      width * 0.004,
+      height * (1 - 0.095 - 0.085),
+      width * 0.16,
+      height * 0.085,
       68,
       56,
       () => {
@@ -1702,10 +1702,10 @@ function drawSeasonalForegroundDepth(
     // Lower-right tilted vermilion rubber press stamp
     withSvgBox(
       ctx,
-      width * (1 - 0.32 - 0.008),
-      height * (1 - 0.095 - 0.15),
-      width * 0.32,
-      height * 0.15,
+      width * (1 - 0.22 - 0.004),
+      height * (1 - 0.075 - 0.11),
+      width * 0.22,
+      height * 0.11,
       94,
       56,
       () => {

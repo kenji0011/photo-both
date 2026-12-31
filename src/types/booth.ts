@@ -3,6 +3,7 @@ export type AppState = 'entrance' | 'select-card' | 'capture' | 'dispenser';
 export type InfoPageId =
   | 'tips'
   | 'how-to-guide'
+  | 'whats-new'
   | 'our-story'
   | 'contact'
   | 'privacy'

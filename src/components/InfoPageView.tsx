@@ -34,6 +34,7 @@ import {
 } from '../lib/infoPages';
 import { smoothScrollToElement } from '../lib/smoothScroll';
 import type { InfoPageId } from '../types/booth';
+import { ChangelogView } from './ChangelogView';
 import type { BoothLaunchPreset } from './KioskEntrance';
 import { PolaroidIcon } from './PolaroidIcon';
 import { SiteFooter } from './SiteFooter';
@@ -743,6 +744,11 @@ export function InfoPageView({
               </div>
             )}
           </div>
+        )}
+
+        {/* ===================== 2.5 WHAT'S NEW ===================== */}
+        {pageId === 'whats-new' && (
+          <ChangelogView onEnterBooth={onEnterBooth} />
         )}
 
         {/* ===================== 3. OUR STORY ===================== */}

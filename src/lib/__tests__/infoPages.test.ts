@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { CHANGELOG_ENTRIES } from '../changelog';
 import { FILM_FILTERS } from '../filters';
 import { PAPER_FINISHES } from '../finishes';
 import {
@@ -18,10 +19,11 @@ import {
 } from '../infoPages';
 
 describe('footer editorial info pages', () => {
-  it('registers all 6 requested footer destinations cleanly across 3 groups', () => {
+  it('registers all 7 requested footer destinations cleanly across 3 groups', () => {
     expect(INFO_PAGE_ORDER).toEqual([
       'tips',
       'how-to-guide',
+      'whats-new',
       'our-story',
       'contact',
       'privacy',
@@ -61,6 +63,13 @@ describe('footer editorial info pages', () => {
 
     for (const id of INFO_PAGE_ORDER) {
       expect(INFO_PAGES[id].subtitle.length).toBeGreaterThan(20);
+    }
+
+    expect(CHANGELOG_ENTRIES.length).toBeGreaterThanOrEqual(3);
+    for (const entry of CHANGELOG_ENTRIES) {
+      expect(entry.version.length).toBeGreaterThan(0);
+      expect(entry.title.length).toBeGreaterThan(0);
+      expect(entry.highlights.length).toBeGreaterThan(0);
     }
   });
 });

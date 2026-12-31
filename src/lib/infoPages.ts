@@ -40,6 +40,18 @@ export const INFO_PAGES: Record<InfoPageId, InfoPageMeta> = {
       'No accounts, no installs, and no cloud queue—everything happens directly inside your browser from photocard selection to export.',
     group: 'guide',
   },
+  'whats-new': {
+    id: 'whats-new',
+    label: "What's New",
+    shortLabel: "What's New",
+    hash: '#/whats-new',
+    eyebrow: 'STUDIO CHANGELOG · 03',
+    titlePrefix: "What's",
+    titleItalic: 'New.',
+    subtitle:
+      'A visual release log of new features, photocard editions, film stocks, and booth improvements as KOMA Booth evolves.',
+    group: 'studio',
+  },
   'our-story': {
     id: 'our-story',
     label: 'Our Story',

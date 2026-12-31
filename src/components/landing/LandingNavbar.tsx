@@ -29,6 +29,7 @@ const SECTION_LINKS: { id: LandingSectionId; label: string }[] = [
 ];
 
 const MOBILE_INFO_LINKS: { id: InfoPageId; label: string }[] = [
+  { id: 'whats-new', label: "What's New" },
   { id: 'tips', label: 'Tips' },
   { id: 'how-to-guide', label: 'How to Guide' },
   { id: 'our-story', label: 'Our Story' },
@@ -189,6 +190,21 @@ export function LandingNavbar({
                 </a>
               );
             })}
+
+            <a
+              href={INFO_PAGE_NAV['whats-new'].hash}
+              onClick={(e) => {
+                e.preventDefault();
+                onOpenInfoPage('whats-new');
+              }}
+              className={`py-1 text-[13px] font-medium whitespace-nowrap transition-colors duration-200 cursor-pointer ${
+                darkActive
+                  ? 'text-[#F4F1EA]/65 hover:text-[#F4F1EA]'
+                  : 'text-[#57534C] hover:text-[#181715]'
+              }`}
+            >
+              What&apos;s New
+            </a>
 
             <a
               href={INFO_PAGE_NAV['how-to-guide'].hash}

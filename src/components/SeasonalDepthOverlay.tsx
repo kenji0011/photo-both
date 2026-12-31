@@ -212,7 +212,7 @@ export function SeasonalDepthOverlay({
         {/* Top-left Y2K chrome sparkle + hand-drawn star cluster */}
         <svg
           viewBox="0 0 80 80"
-          className="absolute top-[1%] left-[0.6%] h-[22%] w-[34%]"
+          className="absolute top-[0.8%] left-[0.4%] h-[13%] w-[22%]"
           style={{ filter: 'drop-shadow(0 3px 5px rgba(0,0,0,0.65))' }}
         >
           <path
@@ -241,7 +241,7 @@ export function SeasonalDepthOverlay({
         {/* Top-right luminous silver-ink butterfly */}
         <svg
           viewBox="0 0 76 76"
-          className="absolute top-[1.5%] right-[0.6%] h-[20%] w-[32%]"
+          className="absolute top-[0.8%] right-[0.4%] h-[12%] w-[21%]"
           style={{ filter: 'drop-shadow(0 3px 5px rgba(0,0,0,0.65))' }}
         >
           <g
@@ -268,7 +268,7 @@ export function SeasonalDepthOverlay({
         {/* Mid-right double-outline hearts overlapping photo edge */}
         <svg
           viewBox="0 0 64 64"
-          className="absolute top-[42%] right-0 h-[16%] w-[26%]"
+          className="absolute top-[43%] right-0 h-[10%] w-[16%]"
           style={{ filter: 'drop-shadow(0 3px 5px rgba(0,0,0,0.65))' }}
         >
           <path
@@ -292,7 +292,7 @@ export function SeasonalDepthOverlay({
         {/* Lower-left butterfly + star constellation */}
         <svg
           viewBox="0 0 80 80"
-          className="absolute bottom-[13%] left-[0.6%] h-[20%] w-[32%]"
+          className="absolute bottom-[9.5%] left-[0.4%] h-[12%] w-[21%]"
           style={{ filter: 'drop-shadow(0 3px 5px rgba(0,0,0,0.65))' }}
         >
           <g
@@ -322,7 +322,7 @@ export function SeasonalDepthOverlay({
         {/* Lower-right heart & sparkle */}
         <svg
           viewBox="0 0 64 64"
-          className="absolute right-[0.6%] bottom-[13%] h-[15%] w-[26%]"
+          className="absolute right-[0.4%] bottom-[9.5%] h-[10%] w-[16%]"
           style={{ filter: 'drop-shadow(0 3px 5px rgba(0,0,0,0.65))' }}
         >
           <path
@@ -398,7 +398,7 @@ export function SeasonalDepthOverlay({
         {/* Top-left layered evergreen pine garland + glossy ruby ornament */}
         <svg
           viewBox="0 0 120 110"
-          className="absolute top-0 left-0 h-[28%] w-[52%]"
+          className="absolute top-0 left-0 h-[16%] w-[34%]"
           style={{ filter: 'drop-shadow(0 4px 6px rgba(8, 16, 10, 0.48))' }}
         >
           <defs>
@@ -423,28 +423,28 @@ export function SeasonalDepthOverlay({
             />
           </g>
           <line
-            x1="42"
+            x1="26"
             y1="16"
-            x2="42"
-            y2="44"
+            x2="26"
+            y2="36"
             stroke="#E5C478"
             strokeWidth="1.5"
           />
-          <rect x="37" y="42" width="10" height="5" rx="1" fill="#E5C478" />
+          <rect x="21.5" y="34.5" width="9" height="4.5" rx="1" fill="#E5C478" />
           <circle
-            cx="42"
-            cy="59"
-            r="14"
+            cx="26"
+            cy="49"
+            r="11.5"
             fill="url(#sdo-ruby-orn)"
             stroke="#E5C478"
             strokeWidth="1"
           />
           <ellipse
-            cx="37"
-            cy="54"
-            rx="3.8"
-            ry="2.6"
-            transform="rotate(-25 37 54)"
+            cx="22"
+            cy="45"
+            rx="3.2"
+            ry="2.2"
+            transform="rotate(-25 22 45)"
             fill="rgba(255,244,235,0.68)"
           />
           <g transform="translate(18, 22)">
@@ -483,7 +483,7 @@ export function SeasonalDepthOverlay({
         {/* Top-right evergreen pine garland + champagne gold ornament */}
         <svg
           viewBox="0 0 120 110"
-          className="absolute top-0 right-0 h-[28%] w-[52%]"
+          className="absolute top-0 right-0 h-[16%] w-[34%]"
           style={{ filter: 'drop-shadow(0 4px 6px rgba(8, 16, 10, 0.48))' }}
         >
           <defs>
@@ -508,28 +508,28 @@ export function SeasonalDepthOverlay({
             />
           </g>
           <line
-            x1="78"
+            x1="94"
             y1="16"
-            x2="78"
-            y2="52"
+            x2="94"
+            y2="39"
             stroke="#E5C478"
             strokeWidth="1.5"
           />
-          <rect x="73.5" y="50" width="9" height="5" rx="1" fill="#F4EDE0" />
+          <rect x="90" y="37.5" width="8" height="4.5" rx="1" fill="#F4EDE0" />
           <circle
-            cx="78"
-            cy="66"
-            r="12.5"
+            cx="94"
+            cy="51"
+            r="11"
             fill="url(#sdo-gold-orn)"
             stroke="#F4EDE0"
             strokeWidth="0.9"
           />
           <ellipse
-            cx="73.5"
-            cy="61.5"
-            rx="3.4"
-            ry="2.2"
-            transform="rotate(-25 73.5 61.5)"
+            cx="90"
+            cy="47"
+            rx="3"
+            ry="2"
+            transform="rotate(-25 90 47)"
             fill="rgba(255,254,244,0.8)"
           />
         </svg>
@@ -537,7 +537,7 @@ export function SeasonalDepthOverlay({
         {/* Crisp ice-crystal snowflakes */}
         <svg
           viewBox="0 0 64 64"
-          className="absolute top-[44%] right-[1%] h-[14%] w-[24%]"
+          className="absolute top-[44%] right-[0.4%] h-[9%] w-[15%]"
           style={{ filter: 'drop-shadow(0 3px 4px rgba(8,14,10,0.45))' }}
         >
           <g
@@ -561,7 +561,7 @@ export function SeasonalDepthOverlay({
 
         <svg
           viewBox="0 0 72 72"
-          className="absolute bottom-[12%] left-[1%] h-[16%] w-[28%]"
+          className="absolute bottom-[9%] left-[0.4%] h-[10%] w-[17%]"
           style={{ filter: 'drop-shadow(0 3px 5px rgba(8,14,10,0.48))' }}
         >
           <g
@@ -644,7 +644,7 @@ export function SeasonalDepthOverlay({
         {/* Top-left pressed maple + golden ginkgo cluster */}
         <svg
           viewBox="0 0 110 96"
-          className="absolute top-0 left-0 h-[25%] w-[46%]"
+          className="absolute top-0 left-0 h-[14%] w-[28%]"
           style={{ filter: 'drop-shadow(0 4px 5px rgba(48, 20, 8, 0.32))' }}
         >
           <g transform="translate(56, 22) rotate(28) scale(0.95)">
@@ -674,7 +674,7 @@ export function SeasonalDepthOverlay({
         {/* Top-right sienna maple */}
         <svg
           viewBox="0 0 84 84"
-          className="absolute top-0 right-0 h-[20%] w-[36%]"
+          className="absolute top-0 right-0 h-[12%] w-[21%]"
           style={{ filter: 'drop-shadow(0 4px 5px rgba(48, 20, 8, 0.3))' }}
         >
           <g transform="translate(56, 28) rotate(34) scale(1.12)">
@@ -696,7 +696,7 @@ export function SeasonalDepthOverlay({
         {/* Mid-right layered maple */}
         <svg
           viewBox="0 0 84 84"
-          className="absolute top-[42%] right-0 h-[18%] w-[34%]"
+          className="absolute top-[43%] right-0 h-[11%] w-[19%]"
           style={{ filter: 'drop-shadow(0 4px 5px rgba(48, 20, 8, 0.3))' }}
         >
           <g transform="translate(54, 42) rotate(44) scale(1.15)">
@@ -718,7 +718,7 @@ export function SeasonalDepthOverlay({
         {/* Lower-left layered crimson maple + ginkgo fan */}
         <svg
           viewBox="0 0 100 90"
-          className="absolute bottom-[12%] left-0 h-[22%] w-[42%]"
+          className="absolute bottom-[9%] left-0 h-[13%] w-[25%]"
           style={{ filter: 'drop-shadow(0 4px 5px rgba(48, 20, 8, 0.32))' }}
         >
           <g transform="translate(52, 60) rotate(36) scale(0.88)">
@@ -822,7 +822,7 @@ export function SeasonalDepthOverlay({
         {/* Arching top-left cherry blossom branch */}
         <svg
           viewBox="0 0 130 90"
-          className="absolute top-0 left-0 h-[25%] w-[56%]"
+          className="absolute top-0 left-0 h-[14%] w-[34%]"
           style={{ filter: 'drop-shadow(0 3px 5px rgba(68, 26, 40, 0.26))' }}
         >
           <defs>
@@ -848,7 +848,7 @@ export function SeasonalDepthOverlay({
         {/* Drifting loose petals on top-right */}
         <svg
           viewBox="0 0 60 60"
-          className="absolute top-[2%] right-[1%] h-[14%] w-[24%]"
+          className="absolute top-[1%] right-[0.5%] h-[9%] w-[15%]"
           style={{ filter: 'drop-shadow(0 2px 3px rgba(68,26,40,0.22))' }}
         >
           <path
@@ -870,7 +870,7 @@ export function SeasonalDepthOverlay({
         {/* Mid-right sakura blossom */}
         <svg
           viewBox="0 0 64 64"
-          className="absolute top-[42%] right-[0.6%] h-[16%] w-[26%]"
+          className="absolute top-[43%] right-[0.3%] h-[10%] w-[16%]"
           style={{ filter: 'drop-shadow(0 3px 4px rgba(68,26,40,0.24))' }}
         >
           <defs>
@@ -897,7 +897,7 @@ export function SeasonalDepthOverlay({
         {/* Lower-left blossom & branch tip */}
         <svg
           viewBox="0 0 80 76"
-          className="absolute bottom-[12%] left-0 h-[18%] w-[34%]"
+          className="absolute bottom-[9%] left-0 h-[11%] w-[22%]"
           style={{ filter: 'drop-shadow(0 3px 4px rgba(68,26,40,0.25))' }}
         >
           <defs>
@@ -1002,7 +1002,7 @@ export function SeasonalDepthOverlay({
         {/* Top-left roasted coffee bean & warm rising steam wisps */}
         <svg
           viewBox="0 0 64 64"
-          className="absolute top-[2.2%] left-[0.8%] h-[13%] w-[24%]"
+          className="absolute top-[1.4%] left-[0.4%] h-[9%] w-[16%]"
           style={{ filter: 'drop-shadow(0 3px 4px rgba(37, 53, 40, 0.24))' }}
         >
           <path
@@ -1043,7 +1043,7 @@ export function SeasonalDepthOverlay({
         {/* Mid-left circular botanical rubber café stamp */}
         <svg
           viewBox="0 0 72 72"
-          className="absolute top-[44%] left-[0.4%] h-[14%] w-[26%]"
+          className="absolute top-[44%] left-[0.2%] h-[10%] w-[17%]"
           style={{ filter: 'drop-shadow(0 2px 3px rgba(37, 53, 40, 0.16))' }}
         >
           <g transform="translate(32, 36) rotate(-14)">
@@ -1112,7 +1112,7 @@ export function SeasonalDepthOverlay({
         {/* Lower-right iced matcha takeaway cup */}
         <svg
           viewBox="0 0 74 84"
-          className="absolute bottom-[10%] right-[0.8%] h-[16%] w-[28%]"
+          className="absolute bottom-[7.5%] right-[0.4%] h-[12%] w-[19%]"
           style={{ filter: 'drop-shadow(0 4px 5px rgba(37, 53, 40, 0.28))' }}
         >
           <g transform="translate(38, 44) rotate(7) translate(-38, -44)">
@@ -1268,7 +1268,7 @@ export function SeasonalDepthOverlay({
         {/* Top-left crimson silk ribbon bow */}
         <svg
           viewBox="0 0 78 60"
-          className="absolute top-[1.6%] left-[0.8%] h-[14%] w-[28%]"
+          className="absolute top-[1%] left-[0.4%] h-[10%] w-[19%]"
           style={{ filter: 'drop-shadow(0 3px 4px rgba(122, 30, 46, 0.28))' }}
         >
           <g transform="translate(36, 28) rotate(-12) translate(-36, -28)">
@@ -1315,7 +1315,7 @@ export function SeasonalDepthOverlay({
         {/* Top-right vintage postmark & wavy air-mail cancellation lines */}
         <svg
           viewBox="0 0 92 58"
-          className="absolute top-[1.8%] right-[0.6%] h-[14%] w-[32%]"
+          className="absolute top-[1%] right-[0.4%] h-[10%] w-[22%]"
           style={{ filter: 'drop-shadow(0 2px 3px rgba(122, 30, 46, 0.16))' }}
         >
           <g transform="translate(48, 28) rotate(6) translate(-48, -28)">
@@ -1355,7 +1355,7 @@ export function SeasonalDepthOverlay({
         {/* Lower-right embossed crimson wax seal with ivory heart */}
         <svg
           viewBox="0 0 76 76"
-          className="absolute bottom-[9.5%] right-[0.8%] h-[16%] w-[28%]"
+          className="absolute bottom-[7.5%] right-[0.4%] h-[11%] w-[19%]"
           style={{ filter: 'drop-shadow(0 4px 5px rgba(90, 16, 28, 0.34))' }}
         >
           <path
@@ -1463,7 +1463,7 @@ export function SeasonalDepthOverlay({
         {/* Top-left liquid chrome Y2K 4-point starburst cluster */}
         <svg
           viewBox="0 0 80 76"
-          className="absolute top-[2%] left-[0.8%] h-[16%] w-[30%]"
+          className="absolute top-[1.2%] left-[0.4%] h-[11%] w-[19%]"
           style={{ filter: 'drop-shadow(0 3px 5px rgba(24, 40, 76, 0.28))' }}
         >
           <g transform="translate(28, 30)">
@@ -1508,7 +1508,7 @@ export function SeasonalDepthOverlay({
         {/* Mid-left orbital chrome ring & pearl */}
         <svg
           viewBox="0 0 68 52"
-          className="absolute top-[44%] left-[0.4%] h-[12%] w-[24%]"
+          className="absolute top-[44%] left-[0.2%] h-[8.5%] w-[16%]"
           style={{ filter: 'drop-shadow(0 3px 4px rgba(24, 40, 76, 0.22))' }}
         >
           <ellipse
@@ -1537,7 +1537,7 @@ export function SeasonalDepthOverlay({
         {/* Lower-right mini iridescent CD-R disc & cobalt glint */}
         <svg
           viewBox="0 0 76 76"
-          className="absolute bottom-[9.5%] right-[0.8%] h-[16%] w-[28%]"
+          className="absolute bottom-[7.5%] right-[0.4%] h-[11%] w-[19%]"
           style={{ filter: 'drop-shadow(0 4px 5px rgba(24, 40, 76, 0.28))' }}
         >
           <circle
@@ -1674,7 +1674,7 @@ export function SeasonalDepthOverlay({
         {/* Top-left printmaker's corner crop & CMYK calibration swatches */}
         <svg
           viewBox="0 0 60 60"
-          className="absolute top-[2.2%] left-[0.6%] h-[12%] w-[22%]"
+          className="absolute top-[1.4%] left-[0.4%] h-[8.5%] w-[15%]"
           style={{ filter: 'drop-shadow(0 2px 3px rgba(26, 25, 23, 0.22))' }}
         >
           <path
@@ -1701,7 +1701,7 @@ export function SeasonalDepthOverlay({
         {/* Lower-left halftone ink dots & editorial press bar */}
         <svg
           viewBox="0 0 68 56"
-          className="absolute bottom-[13%] left-[0.6%] h-[12%] w-[24%]"
+          className="absolute bottom-[9.5%] left-[0.4%] h-[8.5%] w-[16%]"
           style={{ filter: 'drop-shadow(0 2px 3px rgba(26, 25, 23, 0.2))' }}
         >
           <circle cx="14" cy="40" r="3.4" fill="#1A1917" />
@@ -1716,7 +1716,7 @@ export function SeasonalDepthOverlay({
         {/* Lower-right tilted vermilion rubber press stamp */}
         <svg
           viewBox="0 0 94 56"
-          className="absolute bottom-[9.5%] right-[0.8%] h-[15%] w-[32%]"
+          className="absolute bottom-[7.5%] right-[0.4%] h-[11%] w-[22%]"
           style={{ filter: 'drop-shadow(0 3px 4px rgba(26, 25, 23, 0.24))' }}
         >
           <g transform="translate(47, 28) rotate(-9) translate(-47, -28)">
@@ -1821,7 +1821,7 @@ export function SeasonalDepthOverlay({
       {/* Top-left warm terracotta sunburst */}
       <svg
         viewBox="0 0 68 68"
-        className="absolute top-[1%] left-[1%] h-[16%] w-[28%]"
+        className="absolute top-[0.6%] left-[0.5%] h-[10%] w-[17%]"
         style={{ filter: 'drop-shadow(0 3px 4px rgba(20, 42, 54, 0.24))' }}
       >
         <g
@@ -1847,7 +1847,7 @@ export function SeasonalDepthOverlay({
       {/* Top-right 2-layer dappled coastal palm frond */}
       <svg
         viewBox="0 0 120 100"
-        className="absolute top-0 right-0 h-[26%] w-[52%]"
+        className="absolute top-0 right-0 h-[15%] w-[32%]"
         style={{ filter: 'drop-shadow(0 4px 6px rgba(15, 38, 48, 0.3))' }}
       >
         <g
@@ -1875,7 +1875,7 @@ export function SeasonalDepthOverlay({
       {/* Lower-left arching palm frond */}
       <svg
         viewBox="0 0 110 92"
-        className="absolute bottom-[11%] left-0 h-[22%] w-[46%]"
+        className="absolute bottom-[8.5%] left-0 h-[13%] w-[28%]"
         style={{ filter: 'drop-shadow(0 4px 5px rgba(15, 38, 48, 0.28))' }}
       >
         <g stroke="#246654" strokeLinecap="round" fill="none">

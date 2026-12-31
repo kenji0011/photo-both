@@ -21,6 +21,28 @@ import type {
   DuoSyncConfig,
 } from '../types/booth';
 
+const CONNECT_TIMEOUT_MS = 22_000;
+const MAX_JOIN_RETRIES = 3;
+const MAX_SIGNALING_RECONNECTS = 6;
+const MAX_MEDIA_RETRIES = 3;
+const MEDIA_WATCHDOG_MS = 6_000;
+const HEARTBEAT_INTERVAL_MS = 5_000;
+const HEARTBEAT_STALE_RESTART_MS = 18_000;
+const HEARTBEAT_DEAD_MS = 28_000;
+const ICE_DISCONNECTED_GRACE_MS = 4_000;
+const ICE_RESTART_COOLDOWN_MS = 6_000;
+
+// Preview video stream caps: keeps live viewfinder smooth on 4G/5G & TURN while
+// full-resolution stills + bursts transfer reliably over the DataChannel.
+const PREVIEW_MAX_BITRATE_BPS = 550_000;
+const PREVIEW_SCALE_DOWN_BY = 2;
+const PREVIEW_MAX_FRAMERATE = 24;
+
+// DataChannel backpressure thresholds for chunked shot + Live Photo burst uploads
+const DC_HIGH_WATER_BYTES = 256 * 1024;
+const DC_LOW_WATER_BYTES = 128 * 1024;
+const DC_DRAIN_SAFETY_TIMEOUT_MS = 15_000;
+
 function buildIceServers(): RTCIceServer[] {
   const servers: RTCIceServer[] = [
     { urls: 'stun:stun.l.google.com:19302' },
@@ -38,7 +60,7 @@ function buildIceServers(): RTCIceServer[] {
     },
   ];
 
-  // Optional custom TURN relay via Vite env vars (e.g. Metered / Cloudflare Calls on Vercel)
+  // Optional custom TURN relay via Vite env vars (e.g. Metered free tier)
   const customUrl = import.meta.env.VITE_TURN_URL as string | undefined;
   const customUser = import.meta.env.VITE_TURN_USERNAME as string | undefined;
   const customCred = import.meta.env.VITE_TURN_CREDENTIAL as string | undefined;
@@ -56,9 +78,104 @@ function buildIceServers(): RTCIceServer[] {
 const PEER_RTC_CONFIG: RTCConfiguration = {
   iceServers: buildIceServers(),
   iceCandidatePoolSize: 4,
+  bundlePolicy: 'max-bundle',
+  rtcpMuxPolicy: 'require',
 };
 
-const CONNECT_TIMEOUT_MS = 22_000;
+function applyPreviewVideoConstraints(sender: RTCRtpSender): void {
+  if (
+    typeof sender.getParameters !== 'function' ||
+    typeof sender.setParameters !== 'function'
+  ) {
+    return;
+  }
+  try {
+    const params = sender.getParameters();
+    if (!params.encodings || params.encodings.length === 0) {
+      params.encodings = [{}];
+    }
+    params.encodings[0] = {
+      ...params.encodings[0],
+      maxBitrate: PREVIEW_MAX_BITRATE_BPS,
+      scaleResolutionDownBy: PREVIEW_SCALE_DOWN_BY,
+      maxFramerate: PREVIEW_MAX_FRAMERATE,
+    };
+    void sender.setParameters(params).catch(() => {
+      // Some mobile browsers reject scaleResolutionDownBy or maxFramerate —
+      // retry with maxBitrate only.
+      try {
+        const retryParams = sender.getParameters();
+        if (!retryParams.encodings || retryParams.encodings.length === 0) {
+          retryParams.encodings = [{}];
+        }
+        retryParams.encodings[0] = {
+          ...retryParams.encodings[0],
+          maxBitrate: PREVIEW_MAX_BITRATE_BPS,
+        };
+        void sender.setParameters(retryParams).catch(() => {});
+      } catch {
+        // Non-fatal
+      }
+    });
+  } catch {
+    // Non-fatal
+  }
+}
+
+function attachIceRecovery(
+  pc: RTCPeerConnection,
+  isStale: () => boolean,
+): () => void {
+  let disconnectedTimer: number | null = null;
+  let lastRestartAt = 0;
+
+  const clearDisconnectedTimer = () => {
+    if (disconnectedTimer !== null) {
+      window.clearTimeout(disconnectedTimer);
+      disconnectedTimer = null;
+    }
+  };
+
+  const triggerRestart = () => {
+    if (isStale() || pc.connectionState === 'closed') return;
+    const now = Date.now();
+    if (now - lastRestartAt < ICE_RESTART_COOLDOWN_MS) return;
+    lastRestartAt = now;
+    if (typeof pc.restartIce === 'function') {
+      try {
+        pc.restartIce();
+      } catch {
+        // Ignore if PeerConnection is mid-transition
+      }
+    }
+  };
+
+  const onIceStateChange = () => {
+    if (isStale()) return;
+    const state = pc.iceConnectionState;
+    if (state === 'connected' || state === 'completed') {
+      clearDisconnectedTimer();
+    } else if (state === 'failed') {
+      clearDisconnectedTimer();
+      triggerRestart();
+    } else if (state === 'disconnected') {
+      if (disconnectedTimer === null) {
+        disconnectedTimer = window.setTimeout(() => {
+          disconnectedTimer = null;
+          if (!isStale() && pc.iceConnectionState === 'disconnected') {
+            triggerRestart();
+          }
+        }, ICE_DISCONNECTED_GRACE_MS);
+      }
+    }
+  };
+
+  pc.addEventListener('iceconnectionstatechange', onIceStateChange);
+  return () => {
+    clearDisconnectedTimer();
+    pc.removeEventListener('iceconnectionstatechange', onIceStateChange);
+  };
+}
 
 export interface DuoSessionCallbacks {
   getHostSyncConfig: () => DuoSyncConfig;
@@ -153,11 +270,36 @@ function extractVideoOnlyStream(source: MediaStream): MediaStream {
 async function waitForDataChannelDrain(conn: DataConnection): Promise<void> {
   const dc = (conn as unknown as { dataChannel?: RTCDataChannel }).dataChannel;
   if (!dc || dc.readyState !== 'open') return;
-  let guard = 0;
-  while (dc.bufferedAmount > 256 * 1024 && dc.readyState === 'open' && guard < 80) {
-    guard += 1;
-    await new Promise<void>((resolve) => window.setTimeout(resolve, 18));
-  }
+  if (dc.bufferedAmount <= DC_HIGH_WATER_BYTES) return;
+
+  await new Promise<void>((resolve) => {
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(safetyTimer);
+      dc.removeEventListener('bufferedamountlow', finish);
+      dc.removeEventListener('close', finish);
+      dc.removeEventListener('error', finish);
+      resolve();
+    };
+
+    try {
+      dc.bufferedAmountLowThreshold = DC_LOW_WATER_BYTES;
+    } catch {
+      // Ignore if read-only in a non-standard environment
+    }
+
+    const safetyTimer = window.setTimeout(finish, DC_DRAIN_SAFETY_TIMEOUT_MS);
+    dc.addEventListener('bufferedamountlow', finish, { once: true });
+    dc.addEventListener('close', finish, { once: true });
+    dc.addEventListener('error', finish, { once: true });
+
+    // Re-check after attaching listeners in case buffer drained synchronously
+    if (dc.bufferedAmount <= DC_LOW_WATER_BYTES || dc.readyState !== 'open') {
+      finish();
+    }
+  });
 }
 
 /**
@@ -183,8 +325,17 @@ export function useDuoSession(callbacks: DuoSessionCallbacks): DuoSessionControl
   const peerRef = useRef<Peer | null>(null);
   const dataConnRef = useRef<DataConnection | null>(null);
   const mediaConnRef = useRef<MediaConnection | null>(null);
+  const dataPcCleanupRef = useRef<(() => void) | null>(null);
   const mediaPcCleanupRef = useRef<(() => void) | null>(null);
   const trackRetryTimerRef = useRef<number | null>(null);
+  const signalingReconnectTimerRef = useRef<number | null>(null);
+  const joinRetryTimerRef = useRef<number | null>(null);
+  const mediaWatchdogTimerRef = useRef<number | null>(null);
+  const mediaRetryTimerRef = useRef<number | null>(null);
+  const heartbeatIntervalRef = useRef<number | null>(null);
+  const lastRemoteActivityRef = useRef<number>(Date.now());
+  const hasRemoteStreamRef = useRef<boolean>(false);
+  const mediaRetryCountRef = useRef<number>(0);
   const localVideoStreamRef = useRef<MediaStream | null>(null);
   const placeholderRef = useRef<{ stream: MediaStream; cleanup: () => void } | null>(
     null,
@@ -211,6 +362,38 @@ export function useDuoSession(callbacks: DuoSessionCallbacks): DuoSessionControl
     if (trackRetryTimerRef.current !== null) {
       window.clearTimeout(trackRetryTimerRef.current);
       trackRetryTimerRef.current = null;
+    }
+  }, []);
+
+  const clearSignalingReconnectTimer = useCallback(() => {
+    if (signalingReconnectTimerRef.current !== null) {
+      window.clearTimeout(signalingReconnectTimerRef.current);
+      signalingReconnectTimerRef.current = null;
+    }
+  }, []);
+
+  const clearJoinRetryTimer = useCallback(() => {
+    if (joinRetryTimerRef.current !== null) {
+      window.clearTimeout(joinRetryTimerRef.current);
+      joinRetryTimerRef.current = null;
+    }
+  }, []);
+
+  const clearMediaTimers = useCallback(() => {
+    if (mediaWatchdogTimerRef.current !== null) {
+      window.clearTimeout(mediaWatchdogTimerRef.current);
+      mediaWatchdogTimerRef.current = null;
+    }
+    if (mediaRetryTimerRef.current !== null) {
+      window.clearTimeout(mediaRetryTimerRef.current);
+      mediaRetryTimerRef.current = null;
+    }
+  }, []);
+
+  const clearHeartbeat = useCallback(() => {
+    if (heartbeatIntervalRef.current !== null) {
+      window.clearInterval(heartbeatIntervalRef.current);
+      heartbeatIntervalRef.current = null;
     }
   }, []);
 
@@ -275,17 +458,23 @@ export function useDuoSession(callbacks: DuoSessionCallbacks): DuoSessionControl
       }
 
       if (videoSender.track === liveTrack) {
+        applyPreviewVideoConstraints(videoSender);
         return;
       }
 
-      void videoSender.replaceTrack(liveTrack).catch(() => {
-        if (attempt < 4) {
-          trackRetryTimerRef.current = window.setTimeout(() => {
-            trackRetryTimerRef.current = null;
-            replaceActiveMediaTrack(localVideoStreamRef.current, attempt + 1);
-          }, 350);
-        }
-      });
+      void videoSender
+        .replaceTrack(liveTrack)
+        .then(() => {
+          applyPreviewVideoConstraints(videoSender);
+        })
+        .catch(() => {
+          if (attempt < 4) {
+            trackRetryTimerRef.current = window.setTimeout(() => {
+              trackRetryTimerRef.current = null;
+              replaceActiveMediaTrack(localVideoStreamRef.current, attempt + 1);
+            }, 350);
+          }
+        });
     },
     [clearTrackRetryTimer, ensurePlaceholderStream],
   );
@@ -295,6 +484,15 @@ export function useDuoSession(callbacks: DuoSessionCallbacks): DuoSessionControl
       sessionTokenRef.current += 1;
       clearConnectTimer();
       clearTrackRetryTimer();
+      clearSignalingReconnectTimer();
+      clearJoinRetryTimer();
+      clearMediaTimers();
+      clearHeartbeat();
+
+      if (dataPcCleanupRef.current) {
+        dataPcCleanupRef.current();
+        dataPcCleanupRef.current = null;
+      }
 
       if (mediaPcCleanupRef.current) {
         mediaPcCleanupRef.current();
@@ -335,11 +533,20 @@ export function useDuoSession(callbacks: DuoSessionCallbacks): DuoSessionControl
 
       reassemblerRef.current.clear();
       activeSendsRef.current = 0;
+      hasRemoteStreamRef.current = false;
+      mediaRetryCountRef.current = 0;
       setRemoteStream(null);
       setTransferProgress(null);
       setIsSendingShot(false);
     },
-    [clearConnectTimer, clearTrackRetryTimer],
+    [
+      clearConnectTimer,
+      clearHeartbeat,
+      clearJoinRetryTimer,
+      clearMediaTimers,
+      clearSignalingReconnectTimer,
+      clearTrackRetryTimer,
+    ],
   );
 
   const sendMessage = useCallback((msg: DuoMessage) => {
@@ -352,69 +559,146 @@ export function useDuoSession(callbacks: DuoSessionCallbacks): DuoSessionControl
     }
   }, []);
 
-  const handleIncomingMessage = useCallback((raw: unknown) => {
-    if (!isDuoMessage(raw)) return;
+  const attachPeerSignalingReconnect = useCallback(
+    (peer: Peer, token: number) => {
+      let attempts = 0;
 
-    switch (raw.type) {
-      case 'SYNC_CONFIG':
-        setSplitModeState(raw.config.splitMode);
-        setSwapSidesState(raw.config.swapSides);
-        callbacksRef.current.onRemoteConfig?.(raw.config);
-        break;
-      case 'COUNTDOWN_TICK':
-        callbacksRef.current.onRemoteCountdown?.(
-          raw.slotIndex,
-          raw.secondsLeft,
-          raw.totalSlots,
-        );
-        break;
-      case 'SHUTTER_FLASH':
-        callbacksRef.current.onRemoteFlash?.(raw.slotIndex);
-        break;
-      case 'SHOT_START': {
-        const progress = reassemblerRef.current.start(raw);
-        if (progress) {
-          setTransferProgress(progress);
+      peer.on('open', () => {
+        if (sessionTokenRef.current !== token) return;
+        attempts = 0;
+        clearSignalingReconnectTimer();
+      });
+
+      peer.on('disconnected', () => {
+        if (sessionTokenRef.current !== token || peer.destroyed) return;
+        if (attempts >= MAX_SIGNALING_RECONNECTS) return;
+
+        const delayMs = Math.min(500 * 2 ** attempts, 5_000);
+        attempts += 1;
+        clearSignalingReconnectTimer();
+        signalingReconnectTimerRef.current = window.setTimeout(() => {
+          signalingReconnectTimerRef.current = null;
+          if (sessionTokenRef.current !== token || peer.destroyed) return;
+          if (peer.disconnected) {
+            try {
+              peer.reconnect();
+            } catch {
+              // Ignore transient reconnect error
+            }
+          }
+        }, delayMs);
+      });
+    },
+    [clearSignalingReconnectTimer],
+  );
+
+  // Re-attach signaling socket when returning from messaging apps (WhatsApp/iMessage)
+  // or recovering from a brief Wi-Fi <-> 5G handoff on mobile.
+  useEffect(() => {
+    if (role === 'solo') return;
+
+    const tryReconnectPeer = () => {
+      const peer = peerRef.current;
+      if (!peer || peer.destroyed) return;
+      if (peer.disconnected) {
+        try {
+          peer.reconnect();
+        } catch {
+          // Ignore
         }
-        break;
       }
-      case 'SHOT_PART_CHUNK': {
-        const res = reassemblerRef.current.pushChunk(raw);
-        if (!res) break;
-        if (res.completed) {
+    };
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        tryReconnectPeer();
+      }
+    };
+
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('online', tryReconnectPeer);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('online', tryReconnectPeer);
+    };
+  }, [role]);
+
+  const handleIncomingMessage = useCallback(
+    (raw: unknown) => {
+      lastRemoteActivityRef.current = Date.now();
+      if (!isDuoMessage(raw)) return;
+
+      switch (raw.type) {
+        case 'PING':
+          sendMessage({ type: 'PONG', ts: raw.ts });
+          break;
+        case 'PONG':
+          // Activity timestamp already updated above
+          break;
+        case 'SYNC_CONFIG':
+          setSplitModeState(raw.config.splitMode);
+          setSwapSidesState(raw.config.swapSides);
+          callbacksRef.current.onRemoteConfig?.(raw.config);
+          break;
+        case 'COUNTDOWN_TICK':
+          callbacksRef.current.onRemoteCountdown?.(
+            raw.slotIndex,
+            raw.secondsLeft,
+            raw.totalSlots,
+          );
+          break;
+        case 'SHUTTER_FLASH':
+          callbacksRef.current.onRemoteFlash?.(raw.slotIndex);
+          break;
+        case 'SHOT_START': {
+          const progress = reassemblerRef.current.start(raw);
+          if (progress) {
+            setTransferProgress(progress);
+          }
+          break;
+        }
+        case 'SHOT_PART_CHUNK': {
+          const res = reassemblerRef.current.pushChunk(raw);
+          if (!res) break;
+          if (res.completed) {
+            setTransferProgress(null);
+            callbacksRef.current.onRemoteShot?.(res.completed);
+          } else {
+            setTransferProgress(res.progress);
+          }
+          break;
+        }
+        case 'SWAP_SLOTS':
+          callbacksRef.current.onRemoteSwapSlots?.(raw.fromIndex, raw.toIndex);
+          break;
+        case 'CLEAR_SHOTS':
+          reassemblerRef.current.clear();
           setTransferProgress(null);
-          callbacksRef.current.onRemoteShot?.(res.completed);
-        } else {
-          setTransferProgress(res.progress);
-        }
-        break;
+          callbacksRef.current.onRemoteClearShots?.();
+          break;
+        case 'ENTER_PRINT':
+          callbacksRef.current.onRemoteEnterPrint?.();
+          break;
+        case 'LEAVE':
+          clearHeartbeat();
+          clearMediaTimers();
+          hasRemoteStreamRef.current = false;
+          setRemoteStream(null);
+          setTransferProgress(null);
+          setStatus((prev) => (prev === 'idle' ? 'idle' : 'disconnected'));
+          setErrorMessage(
+            roleRef.current === 'host'
+              ? 'Your friend left the Duo Booth.'
+              : 'The host ended this Duo Booth session.',
+          );
+          break;
       }
-      case 'SWAP_SLOTS':
-        callbacksRef.current.onRemoteSwapSlots?.(raw.fromIndex, raw.toIndex);
-        break;
-      case 'CLEAR_SHOTS':
-        reassemblerRef.current.clear();
-        setTransferProgress(null);
-        callbacksRef.current.onRemoteClearShots?.();
-        break;
-      case 'ENTER_PRINT':
-        callbacksRef.current.onRemoteEnterPrint?.();
-        break;
-      case 'LEAVE':
-        setRemoteStream(null);
-        setTransferProgress(null);
-        setStatus((prev) => (prev === 'idle' ? 'idle' : 'disconnected'));
-        setErrorMessage(
-          roleRef.current === 'host'
-            ? 'Your friend left the Duo Booth.'
-            : 'The host ended this Duo Booth session.',
-        );
-        break;
-    }
-  }, []);
+    },
+    [clearHeartbeat, clearMediaTimers, sendMessage],
+  );
 
   const wireMediaCall = useCallback(
-    (call: MediaConnection, token: number) => {
+    (call: MediaConnection, token: number, onUnexpectedDrop?: () => void) => {
       if (mediaPcCleanupRef.current) {
         mediaPcCleanupRef.current();
         mediaPcCleanupRef.current = null;
@@ -451,7 +735,12 @@ export function useDuoSession(callbacks: DuoSessionCallbacks): DuoSessionControl
         pc.addEventListener('connectionstatechange', onStateChange);
         pc.addEventListener('iceconnectionstatechange', onStateChange);
         pc.addEventListener('signalingstatechange', onStateChange);
+        const cleanupIce = attachIceRecovery(
+          pc,
+          () => sessionTokenRef.current !== token || mediaConnRef.current !== call,
+        );
         mediaPcCleanupRef.current = () => {
+          cleanupIce();
           pc.removeEventListener('connectionstatechange', onStateChange);
           pc.removeEventListener('iceconnectionstatechange', onStateChange);
           pc.removeEventListener('signalingstatechange', onStateChange);
@@ -460,25 +749,35 @@ export function useDuoSession(callbacks: DuoSessionCallbacks): DuoSessionControl
 
       call.on('stream', (incoming) => {
         if (sessionTokenRef.current !== token) return;
+        if (mediaConnRef.current !== call) return;
+        clearMediaTimers();
+        hasRemoteStreamRef.current = true;
+        mediaRetryCountRef.current = 0;
         setRemoteStream(incoming);
         syncLatestTrack();
       });
 
       call.on('close', () => {
         if (sessionTokenRef.current !== token) return;
+        if (mediaConnRef.current !== call) return;
         if (mediaPcCleanupRef.current) {
           mediaPcCleanupRef.current();
           mediaPcCleanupRef.current = null;
         }
+        hasRemoteStreamRef.current = false;
         setRemoteStream(null);
+        onUnexpectedDrop?.();
       });
 
       call.on('error', () => {
         if (sessionTokenRef.current !== token) return;
+        if (mediaConnRef.current !== call) return;
+        hasRemoteStreamRef.current = false;
         setRemoteStream(null);
+        onUnexpectedDrop?.();
       });
     },
-    [replaceActiveMediaTrack],
+    [clearMediaTimers, replaceActiveMediaTrack],
   );
 
   const wireDataConnection = useCallback(
@@ -488,13 +787,60 @@ export function useDuoSession(callbacks: DuoSessionCallbacks): DuoSessionControl
       isHostSide: boolean,
       onGuestOpen?: () => void,
     ) => {
+      if (dataPcCleanupRef.current) {
+        dataPcCleanupRef.current();
+        dataPcCleanupRef.current = null;
+      }
       dataConnRef.current = conn;
+
+      const pc = (conn as unknown as { peerConnection?: RTCPeerConnection })
+        .peerConnection;
+      if (pc) {
+        dataPcCleanupRef.current = attachIceRecovery(
+          pc,
+          () => sessionTokenRef.current !== token || dataConnRef.current !== conn,
+        );
+      }
 
       conn.on('open', () => {
         if (sessionTokenRef.current !== token) return;
         clearConnectTimer();
+        clearJoinRetryTimer();
         setErrorMessage(null);
         setStatus('connected');
+
+        // Start lightweight heartbeat to keep NAT bindings warm & detect silent drops
+        lastRemoteActivityRef.current = Date.now();
+        clearHeartbeat();
+        heartbeatIntervalRef.current = window.setInterval(() => {
+          if (sessionTokenRef.current !== token || !conn.open) {
+            clearHeartbeat();
+            return;
+          }
+          const silentMs = Date.now() - lastRemoteActivityRef.current;
+          if (silentMs >= HEARTBEAT_DEAD_MS) {
+            clearHeartbeat();
+            try {
+              conn.close();
+            } catch {
+              // Ignore
+            }
+            return;
+          }
+          if (silentMs >= HEARTBEAT_STALE_RESTART_MS) {
+            const dataPc = (
+              conn as unknown as { peerConnection?: RTCPeerConnection }
+            ).peerConnection;
+            if (dataPc && typeof dataPc.restartIce === 'function') {
+              try {
+                dataPc.restartIce();
+              } catch {
+                // Ignore
+              }
+            }
+          }
+          sendMessage({ type: 'PING', ts: Date.now() });
+        }, HEARTBEAT_INTERVAL_MS);
 
         if (isHostSide) {
           const base = callbacksRef.current.getHostSyncConfig();
@@ -518,6 +864,14 @@ export function useDuoSession(callbacks: DuoSessionCallbacks): DuoSessionControl
 
       conn.on('close', () => {
         if (sessionTokenRef.current !== token) return;
+        if (dataConnRef.current !== conn) return;
+        clearHeartbeat();
+        clearMediaTimers();
+        if (dataPcCleanupRef.current) {
+          dataPcCleanupRef.current();
+          dataPcCleanupRef.current = null;
+        }
+        hasRemoteStreamRef.current = false;
         setRemoteStream(null);
         setTransferProgress(null);
         setStatus((prev) =>
@@ -533,11 +887,21 @@ export function useDuoSession(callbacks: DuoSessionCallbacks): DuoSessionControl
 
       conn.on('error', () => {
         if (sessionTokenRef.current !== token) return;
+        if (dataConnRef.current !== conn) return;
+        clearHeartbeat();
+        clearMediaTimers();
         setStatus('error');
         setErrorMessage('Connection interrupted. Try rejoining the room.');
       });
     },
-    [clearConnectTimer, handleIncomingMessage, sendMessage],
+    [
+      clearConnectTimer,
+      clearHeartbeat,
+      clearJoinRetryTimer,
+      clearMediaTimers,
+      handleIncomingMessage,
+      sendMessage,
+    ],
   );
 
   const createRoom = useCallback(async (): Promise<string | null> => {
@@ -558,10 +922,11 @@ export function useDuoSession(callbacks: DuoSessionCallbacks): DuoSessionControl
         config: PEER_RTC_CONFIG,
       });
       peerRef.current = peer;
+      attachPeerSignalingReconnect(peer, token);
 
       peer.on('open', () => {
         if (sessionTokenRef.current !== token) return;
-        setStatus('waiting');
+        setStatus((prev) => (prev === 'connected' ? prev : 'waiting'));
       });
 
       peer.on('connection', (conn) => {
@@ -605,6 +970,13 @@ export function useDuoSession(callbacks: DuoSessionCallbacks): DuoSessionControl
       peer.on('error', (err) => {
         if (sessionTokenRef.current !== token) return;
         const type = (err as { type?: string }).type;
+        // Ignore transient signaling errors while an active P2P DataChannel is already open
+        if (
+          (type === 'network' || type === 'server-error' || type === 'disconnected') &&
+          dataConnRef.current?.open
+        ) {
+          return;
+        }
         if (type === 'unavailable-id') {
           setErrorMessage('Room code collision — tap Create Room again.');
         } else if (type === 'network' || type === 'server-error') {
@@ -623,6 +995,7 @@ export function useDuoSession(callbacks: DuoSessionCallbacks): DuoSessionControl
       return null;
     }
   }, [
+    attachPeerSignalingReconnect,
     getOutgoingStream,
     replaceActiveMediaTrack,
     teardownConnections,
@@ -654,10 +1027,85 @@ export function useDuoSession(callbacks: DuoSessionCallbacks): DuoSessionControl
           config: PEER_RTC_CONFIG,
         });
         peerRef.current = peer;
+        attachPeerSignalingReconnect(peer, token);
+
+        const hostPeerId = roomCodeToPeerId(clean);
+        let joinAttempt = 0;
+
+        const startMediaCallWithRecovery = () => {
+          if (sessionTokenRef.current !== token) return;
+          if (!dataConnRef.current?.open) return;
+          if (peer.destroyed || peer.disconnected) return;
+
+          clearMediaTimers();
+          hasRemoteStreamRef.current = false;
+
+          const scheduleMediaRetry = () => {
+            if (sessionTokenRef.current !== token) return;
+            if (!dataConnRef.current?.open) return;
+            if (hasRemoteStreamRef.current) return;
+            if (mediaRetryCountRef.current >= MAX_MEDIA_RETRIES) return;
+
+            mediaRetryCountRef.current += 1;
+            const retryDelayMs = 1_200 * mediaRetryCountRef.current;
+            mediaRetryTimerRef.current = window.setTimeout(() => {
+              mediaRetryTimerRef.current = null;
+              startMediaCallWithRecovery();
+            }, retryDelayMs);
+          };
+
+          const call = peer.call(hostPeerId, getOutgoingStream());
+          if (!call) {
+            scheduleMediaRetry();
+            return;
+          }
+
+          wireMediaCall(call, token, scheduleMediaRetry);
+          if (localVideoStreamRef.current) {
+            replaceActiveMediaTrack(localVideoStreamRef.current);
+          }
+
+          // If DataChannel connected but media stream never arrived, retry media call
+          mediaWatchdogTimerRef.current = window.setTimeout(() => {
+            mediaWatchdogTimerRef.current = null;
+            if (
+              sessionTokenRef.current === token &&
+              dataConnRef.current?.open &&
+              !hasRemoteStreamRef.current
+            ) {
+              scheduleMediaRetry();
+            }
+          }, MEDIA_WATCHDOG_MS);
+        };
+
+        const attemptDataConnect = () => {
+          if (sessionTokenRef.current !== token || peer.destroyed) return;
+          if (dataConnRef.current?.open) return;
+
+          if (dataConnRef.current) {
+            try {
+              dataConnRef.current.close();
+            } catch {
+              // Ignore
+            }
+            dataConnRef.current = null;
+          }
+
+          const conn = peer.connect(hostPeerId, {
+            reliable: true,
+            serialization: 'binary',
+          });
+          // Establish DataConnection first, then start MediaConnection once ICE path is open
+          wireDataConnection(conn, token, false, () => {
+            mediaRetryCountRef.current = 0;
+            startMediaCallWithRecovery();
+          });
+        };
 
         connectTimerRef.current = window.setTimeout(() => {
           if (sessionTokenRef.current !== token) return;
           if (!dataConnRef.current?.open) {
+            clearJoinRetryTimer();
             setStatus('error');
             setErrorMessage(
               'Could not reach that room. Make sure the Host still has the room open and both devices have internet access, then try again.',
@@ -667,29 +1115,45 @@ export function useDuoSession(callbacks: DuoSessionCallbacks): DuoSessionControl
 
         peer.on('open', () => {
           if (sessionTokenRef.current !== token) return;
-          const hostPeerId = roomCodeToPeerId(clean);
-
-          const conn = peer.connect(hostPeerId, {
-            reliable: true,
-            serialization: 'binary',
-          });
-          // Establish DataConnection first, then start MediaConnection once ICE path is open
-          wireDataConnection(conn, token, false, () => {
-            if (sessionTokenRef.current !== token) return;
-            const call = peer.call(hostPeerId, getOutgoingStream());
-            if (call) {
-              wireMediaCall(call, token);
-              if (localVideoStreamRef.current) {
-                replaceActiveMediaTrack(localVideoStreamRef.current);
-              }
-            }
-          });
+          if (!dataConnRef.current?.open) {
+            attemptDataConnect();
+          }
         });
 
         peer.on('error', (err) => {
           if (sessionTokenRef.current !== token) return;
-          clearConnectTimer();
           const type = (err as { type?: string }).type;
+
+          // Ignore signaling errors once the direct P2P DataChannel is established
+          if (dataConnRef.current?.open) return;
+
+          // Host may be momentarily returning from WhatsApp/iMessage after sharing the link —
+          // retry a few times with short backoff before failing.
+          if (
+            (type === 'peer-unavailable' || type === 'network') &&
+            joinAttempt < MAX_JOIN_RETRIES
+          ) {
+            joinAttempt += 1;
+            const retryDelayMs = 1_500 * joinAttempt;
+            clearJoinRetryTimer();
+            joinRetryTimerRef.current = window.setTimeout(() => {
+              joinRetryTimerRef.current = null;
+              if (sessionTokenRef.current !== token || peer.destroyed) return;
+              if (peer.disconnected) {
+                try {
+                  peer.reconnect();
+                } catch {
+                  // Ignore
+                }
+              } else {
+                attemptDataConnect();
+              }
+            }, retryDelayMs);
+            return;
+          }
+
+          clearConnectTimer();
+          clearJoinRetryTimer();
           if (type === 'peer-unavailable') {
             setErrorMessage('No active Duo Booth found for that code.');
           } else {
@@ -702,13 +1166,17 @@ export function useDuoSession(callbacks: DuoSessionCallbacks): DuoSessionControl
       } catch {
         if (sessionTokenRef.current !== token) return false;
         clearConnectTimer();
+        clearJoinRetryTimer();
         setStatus('error');
         setErrorMessage('Could not initialize peer connection.');
         return false;
       }
     },
     [
+      attachPeerSignalingReconnect,
       clearConnectTimer,
+      clearJoinRetryTimer,
+      clearMediaTimers,
       getOutgoingStream,
       replaceActiveMediaTrack,
       teardownConnections,

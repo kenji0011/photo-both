@@ -136,7 +136,9 @@ export type DuoMessage =
   | { type: 'SWAP_SLOTS'; fromIndex: number; toIndex: number }
   | { type: 'CLEAR_SHOTS' }
   | { type: 'ENTER_PRINT' }
-  | { type: 'LEAVE' };
+  | { type: 'LEAVE' }
+  | { type: 'PING'; ts: number }
+  | { type: 'PONG'; ts: number };
 
 export function isDuoMessage(value: unknown): value is DuoMessage {
   return (

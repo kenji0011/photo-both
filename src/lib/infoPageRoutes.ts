@@ -23,6 +23,13 @@ export const INFO_PAGE_NAV: Record<InfoPageId, InfoPageNavMeta> = {
     hash: '#/how-to-guide',
     group: 'guide',
   },
+  'whats-new': {
+    id: 'whats-new',
+    label: "What's New",
+    shortLabel: "What's New",
+    hash: '#/whats-new',
+    group: 'studio',
+  },
   'our-story': {
     id: 'our-story',
     label: 'Our Story',
@@ -56,6 +63,7 @@ export const INFO_PAGE_NAV: Record<InfoPageId, InfoPageNavMeta> = {
 export const INFO_PAGE_ORDER: InfoPageId[] = [
   'tips',
   'how-to-guide',
+  'whats-new',
   'our-story',
   'contact',
   'privacy',
@@ -68,7 +76,11 @@ export const FOOTER_LINK_GROUPS: {
   pages: InfoPageId[];
 }[] = [
   { id: 'guide', heading: 'Guide', pages: ['tips', 'how-to-guide'] },
-  { id: 'studio', heading: 'Studio', pages: ['our-story', 'contact'] },
+  {
+    id: 'studio',
+    heading: 'Studio',
+    pages: ['whats-new', 'our-story', 'contact'],
+  },
   { id: 'legal', heading: 'Legal', pages: ['privacy', 'terms'] },
 ];
 
