@@ -561,7 +561,7 @@ export function useDuoSession(callbacks: DuoSessionCallbacks): DuoSessionControl
   }, []);
 
   const attachPeerSignalingReconnect = useCallback(
-    (peer: Peer, token: number) => {
+    (peer: Peer, token: number, onExhausted?: () => void) => {
       let attempts = 0;
 
       peer.on('open', () => {
@@ -572,7 +572,10 @@ export function useDuoSession(callbacks: DuoSessionCallbacks): DuoSessionControl
 
       peer.on('disconnected', () => {
         if (sessionTokenRef.current !== token || peer.destroyed) return;
-        if (attempts >= MAX_SIGNALING_RECONNECTS) return;
+        if (attempts >= MAX_SIGNALING_RECONNECTS) {
+          onExhausted?.();
+          return;
+        }
 
         const delayMs = Math.min(500 * 2 ** attempts, 5_000);
         attempts += 1;
@@ -957,10 +960,19 @@ export function useDuoSession(callbacks: DuoSessionCallbacks): DuoSessionControl
         config: PEER_RTC_CONFIG,
       });
       peerRef.current = peer;
-      attachPeerSignalingReconnect(peer, token);
+      let hasOpened = false;
+
+      attachPeerSignalingReconnect(peer, token, () => {
+        if (sessionTokenRef.current !== token) return;
+        if (dataConnRef.current?.open) return;
+        setErrorMessage('Could not reach pairing server. Check your connection.');
+        setStatus('error');
+      });
 
       peer.on('open', () => {
         if (sessionTokenRef.current !== token) return;
+        hasOpened = true;
+        setErrorMessage(null);
         setStatus((prev) => (prev === 'connected' ? prev : 'waiting'));
       });
 
@@ -1005,10 +1017,10 @@ export function useDuoSession(callbacks: DuoSessionCallbacks): DuoSessionControl
       peer.on('error', (err) => {
         if (sessionTokenRef.current !== token) return;
         const type = (err as { type?: string }).type;
-        // Ignore transient signaling errors while an active P2P DataChannel is already open
+        // Ignore transient signaling blips while connected or while auto-reconnect is recovering an open room
         if (
           (type === 'network' || type === 'server-error' || type === 'disconnected') &&
-          dataConnRef.current?.open
+          (dataConnRef.current?.open || (hasOpened && !peer.destroyed))
         ) {
           return;
         }
