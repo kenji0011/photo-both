@@ -1,13 +1,11 @@
 import { ArrowUpRight, Pause, Play, Volume2, VolumeX } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
-import { useSlidingIndicator } from '../hooks/useSlidingIndicator';
 import {
   CHANGELOG_ENTRIES,
   type ChangelogCategory,
   type ChangelogMedia,
 } from '../lib/changelog';
 import type { BoothLaunchPreset } from './KioskEntrance';
-import { SlidingPill } from './SlidingIndicator';
 
 interface ChangelogViewProps {
   onEnterBooth: (preset?: BoothLaunchPreset) => void;
@@ -159,7 +157,7 @@ function ChangelogMediaStage({ media }: { media: ChangelogMedia }) {
               />
             </div>
             {item.label && (
-              <span className="absolute bottom-2 left-2 rounded-full border border-[#F4F1EA]/18 bg-[#161513]/75 px-2.5 py-0.5 font-mono text-[10px] tracking-[0.08em] text-[#F4F1EA] backdrop-blur-sm">
+              <span className="absolute bottom-2 left-2 rounded-[3px] bg-[#161513]/78 px-2 py-0.5 font-mono text-[9.5px] tracking-[0.12em] text-[#F4F1EA]/90 backdrop-blur-sm">
                 {item.label}
               </span>
             )}
@@ -177,7 +175,6 @@ function ChangelogMediaStage({ media }: { media: ChangelogMedia }) {
 
 export function ChangelogView({ onEnterBooth }: ChangelogViewProps) {
   const [filter, setFilter] = useState<CategoryFilter>('All');
-  const filterTrackRef = useRef<HTMLDivElement | null>(null);
 
   const filterOptions = useMemo<CategoryFilter[]>(() => {
     const present = new Set(CHANGELOG_ENTRIES.map((e) => e.category));
@@ -189,8 +186,6 @@ export function ChangelogView({ onEnterBooth }: ChangelogViewProps) {
     ];
     return ['All', ...ordered.filter((c) => present.has(c))];
   }, []);
-
-  const filterPillRect = useSlidingIndicator(filterTrackRef, filter);
 
   const visibleEntries = useMemo(
     () =>
@@ -204,15 +199,13 @@ export function ChangelogView({ onEnterBooth }: ChangelogViewProps) {
 
   return (
     <div className="mt-10 space-y-8">
-      {/* Category Filter Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      {/* Editorial Underline Category Filter Bar */}
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#181715]/10">
         <div
-          ref={filterTrackRef}
           role="tablist"
-          aria-label="Filter changelog updates"
-          className="relative inline-flex flex-wrap items-center rounded-full border border-[#181715]/10 bg-[#EAE5DA]/85 p-1"
+          aria-label="Filter updates"
+          className="flex flex-wrap items-center gap-6"
         >
-          <SlidingPill rect={filterPillRect} className="bg-[#181715]" />
           {filterOptions.map((option) => {
             const active = filter === option;
             return (
@@ -221,23 +214,28 @@ export function ChangelogView({ onEnterBooth }: ChangelogViewProps) {
                 type="button"
                 role="tab"
                 aria-selected={active}
-                data-pill-key={option}
                 onClick={() => setFilter(option)}
-                className={`relative z-10 inline-flex h-[30px] items-center rounded-full px-3.5 text-xs font-medium transition-colors duration-200 cursor-pointer ${
+                className={`relative pb-3 text-[13px] font-medium transition-colors duration-200 cursor-pointer ${
                   active
-                    ? 'text-[#F4F1EA]'
+                    ? 'text-[#181715]'
                     : 'text-[#57534C] hover:text-[#181715]'
                 }`}
               >
                 <span>{option}</span>
+                <span
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute inset-x-0 bottom-[-1px] h-[1.5px] origin-left bg-[#181715] transition-transform duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    active ? 'scale-x-100' : 'scale-x-0'
+                  }`}
+                />
               </button>
             );
           })}
         </div>
 
-        <span className="font-mono text-[11px] tracking-[0.08em] text-[#57534C] tabular-nums">
+        <span className="pb-3 font-mono text-[11px] tracking-[0.1em] text-[#57534C] tabular-nums">
           {visibleEntries.length}{' '}
-          {visibleEntries.length === 1 ? 'RELEASE' : 'RELEASES'}
+          {visibleEntries.length === 1 ? 'UPDATE' : 'UPDATES'}
         </span>
       </div>
 
@@ -250,21 +248,25 @@ export function ChangelogView({ onEnterBooth }: ChangelogViewProps) {
               key={entry.id}
               className="grid grid-cols-1 gap-5 rounded-[24px] border border-[#181715]/10 bg-[#FAF9F6] p-5 sm:p-7 lg:grid-cols-12 lg:gap-8"
             >
-              {/* Left Rail: Version, Date & Category */}
-              <div className="flex flex-row flex-wrap items-center justify-between gap-3 border-b border-[#181715]/8 pb-4 lg:col-span-3 lg:flex-col lg:items-start lg:justify-start lg:border-b-0 lg:border-r lg:pr-6 lg:pb-0">
-                <div className="flex items-center gap-2">
-                  <span className="inline-flex items-center rounded-full border border-[#181715]/14 bg-[#F4F1EA] px-3 py-1 font-mono text-xs font-semibold tracking-[0.06em] text-[#181715] tabular-nums">
-                    {entry.version}
-                  </span>
+              {/* Left Rail: Editorial Version Numeral, Date & Category (zero pill clutter) */}
+              <div className="flex flex-row flex-wrap items-end justify-between gap-4 border-b border-[#181715]/8 pb-4 lg:col-span-3 lg:flex-col lg:items-start lg:justify-start lg:border-b-0 lg:border-r lg:pr-6 lg:pb-0">
+                <div>
                   {isLatest && (
-                    <span className="inline-flex items-center rounded-full bg-[#D9381E]/12 px-2.5 py-0.5 font-mono text-[10px] font-semibold tracking-[0.08em] text-[#B52D18] uppercase">
-                      Latest
+                    <span className="mb-1.5 flex items-center gap-2 font-mono text-[10px] font-semibold tracking-[0.14em] text-[#D9381E] uppercase">
+                      <span
+                        aria-hidden="true"
+                        className="inline-block h-[1.5px] w-3 bg-[#D9381E]"
+                      />
+                      <span>Latest</span>
                     </span>
                   )}
+                  <span className="block font-editorial text-[34px] leading-none tracking-[-0.02em] text-[#181715] tabular-nums sm:text-[38px]">
+                    {entry.version}
+                  </span>
                 </div>
 
-                <div className="flex items-center gap-3 lg:flex-col lg:items-start lg:gap-1.5">
-                  <time className="font-mono text-[11px] tracking-[0.08em] text-[#57534C] uppercase">
+                <div className="flex flex-col items-end gap-1 lg:mt-4 lg:items-start lg:border-t lg:border-[#181715]/10 lg:pt-4">
+                  <time className="font-mono text-[11px] tracking-[0.08em] text-[#181715]/80 uppercase">
                     {entry.date}
                   </time>
                   <span className="font-mono text-[10px] tracking-[0.12em] text-[#8E8980] uppercase">

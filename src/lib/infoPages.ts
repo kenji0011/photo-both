@@ -123,42 +123,42 @@ export const STUDIO_TIPS: StudioTipItem[] = [
   {
     number: '01',
     title: 'Face soft, even light',
-    body: 'Sit facing a window or warm desk lamp, or tap Lighting inside the camera toolbar to switch the screen into Softbox white or Warm glow fill light. Even front lighting keeps skin tones clean across all 15 film stocks.',
+    body: 'Sit facing a window, or tap Lighting in the camera toolbar to switch your screen into Softbox white or Warm glow fill.',
   },
   {
     number: '02',
     title: 'Frame for your chosen cut',
-    body: 'Leave a small margin above your head so automatic center-cropping feels balanced across 4:3 (4-Cut & 3-Cut), 4:5 (6-Cut), and 1:1 (2×2 Grid & Polaroid) slots. Toggle Mirror in the bottom-right of the camera preview whenever you want un-flipped text on shirts or signs.',
+    body: 'Leave a little space above your head so 4:3, 4:5, and 1:1 frames crop cleanly. Tap Mirror anytime to un-flip text on shirts.',
   },
   {
     number: '03',
     title: 'Match timer to your crowd',
-    body: 'Use 3s for crisp solo energy, 5s when coordinating group poses with friends, or Manual (and Space on desktop) to shoot at your own rhythm. Blink on one frame? Tap any single thumbnail in the contact sheet to retake just that shot without restarting.',
+    body: 'Use 3s for solo snaps, 5s for group poses, or Manual (Space on desktop). Blink on one shot? Tap that frame to retake just that pose.',
   },
   {
     number: '04',
     title: 'Move naturally for Live Photo',
-    body: 'When Live Photo is active, KOMA Booth buffers a rolling 1.5-second motion burst right before the shutter clicks. Start smiling, waving, or leaning in during the final second of the countdown so your Live GIF and 9:16 Story exports feel candid and alive.',
+    body: 'Live Photo captures the 1.5 seconds right before each snap—start smiling or waving near the end of the countdown for lively GIFs and Stories.',
   },
   {
     number: '05',
     title: 'Try live face filters with friends',
-    body: 'Tap the face-filter icon in the bottom-right of the viewfinder to lock real-time AR props onto up to 4 detected faces at once—including Puppy (open your mouth for a wagging tongue), Kitty, Bunny, Shades, Sakura Crown, and Angel. They bake cleanly into both stills and Live clips.',
+    body: 'Tap the face-filter icon to add live props onto up to 4 faces at once—including Puppy, Kitty, Shades, and Angel—baked into stills and Live clips.',
   },
   {
     number: '06',
     title: 'Fine-tune stickers like a pro',
-    body: 'Browse 70 vector stickers across 7 categories. On mobile, hold and drag a sticker straight out of the grid onto your card, then use two fingers anywhere on the print stage to pinch-zoom, twist-rotate, and position it cleanly. On desktop, drag the corner handle to scale and rotate in one motion.',
+    body: 'Hold and drag any of the 70 stickers onto your card. Pinch and twist with two fingers on mobile, or pull the corner handle on desktop.',
   },
   {
     number: '07',
-    title: 'Shoot anywhere—or upload gallery photos',
-    body: 'No webcam handy or already have favorite snapshots from a trip? Tap Upload in the viewfinder (or drag-and-drop images on desktop) to format existing JPG, PNG, or WebP photos into any KOMA Booth theme and film stock.',
+    title: 'Shoot anywhere—or upload photos',
+    body: 'No webcam handy? Tap Upload (or drag images onto the desktop viewfinder) to turn gallery snapshots into any KOMA photocard.',
   },
   {
     number: '08',
     title: 'Shoot together in Duo Booth',
-    body: 'Open Duo from the studio header to pair two phones or laptops with a 6-character code or invite link. Take turns or shoot split-frame together—every photo and Live burst syncs straight onto one shared photocard.',
+    body: 'Pair two phones or laptops with a 6-character code or invite link—take turns or pose split-frame onto one shared photocard.',
   },
 ];
 
@@ -221,61 +221,55 @@ export const HOW_TO_STEPS: GuideStepItem[] = [
     step: '01',
     badge: 'CARD',
     title: 'Choose your photocard',
-    summary:
-      'Pick the physical cardstock theme and cut before stepping up to the shutter.',
+    summary: 'Pick your cardstock edition and layout cut before stepping up.',
     bullets: [
-      'Choose from 9 Studio Classics (Seoul White, Obsidian, Cream, Powder Blue, Cherry Red, Contact 35mm, Matcha Sage, Blush Rose, Espresso Walnut) or 10 Collector & Seasonal Editions (Cinema Ticket, Midnight Film, Café Memo, Love Letter, Silver Y2K, Daily Press, Christmas, Autumn, Spring, Summer).',
-      'Select your layout cut: 4-Cut (1×4), 3-Cut (1×3), 6-Cut (2×3), 2×2 Studio Grid, or Single Polaroid.',
-      'Toggle Camera preview in the corner to see your live framing inside your chosen photocard before shooting.',
+      '9 Studio Classics and 10 Collector & Seasonal Editions (Cinema Ticket, Midnight Film, Café Memo, Love Letter, Silver Y2K, Daily Press, and all 4 seasons).',
+      '5 layouts: 4-Cut (1×4), 3-Cut (1×3), 6-Cut (2×3), 2×2 Grid, or Single Polaroid.',
+      'Turn on live camera preview to test framing inside your card before shooting.',
     ],
   },
   {
     step: '02',
     badge: 'SHOOT',
     title: 'Pose, filter & capture',
-    summary:
-      'Dial in screen lighting, live film thumbnails, optional Face AR props, and countdown pace, then press the Leica shutter.',
+    summary: 'Set your lighting, film look, and timer, then press the red shutter.',
     bullets: [
-      'Preview all 15 live film stocks as real-time thumbnails, choose a 3s, 5s, 10s, or Manual timer, and toggle Live Photo to buffer a 1.5-second motion clip before every snap.',
-      'Use the viewfinder toolbar to switch Screen Lighting (Studio, Softbox, Warm, Darkroom), open 10 live Face AR Filters, toggle Mirror, flip cameras, or Upload photos.',
-      'Press the concave red shutter button (or Space on desktop) to shoot. Tap any captured frame in your photocard preview to retake it individually.',
+      'Preview 15 film looks live, pick a 3s, 5s, 10s, or Manual timer, and toggle Live Photo for a 1.5s motion clip.',
+      'Switch Screen Lighting (Studio, Softbox, Warm, Darkroom), add live Face Filters, flip cameras, or Upload gallery photos.',
+      'Tap any captured frame in your strip to retake just that single pose.',
     ],
   },
   {
     step: '03',
     badge: 'PRINT',
     title: 'Customize at the print desk',
-    summary:
-      'Watch your finished card feed out of its dispenser, then add stickers, dates, and finishing details.',
+    summary: 'Add stickers, notes, dates, and finishing touches on your print.',
     bullets: [
-      'Stickers: Browse 70 vector stickers across 7 categories. Tap or hold-and-drag onto your card, then pinch & twist (mobile) or drag the handle (desktop).',
-      'Finish: Add a custom footer note (up to 28 characters), set the quartz date stamp (Off, Orange, Mono), toggle Frame #, Grain, Dust, or Ink Stamps, and drag frames to reorder.',
-      'Card & Film: Switch cardstock themes or film stocks non-destructively even after shooting, and toggle Live Photo on the print stage to preview motion clips.',
+      'Drag any of 70 stickers onto your card—pinch & twist on mobile, or pull the corner handle on desktop.',
+      'Add a short footer note, toggle quartz date stamps, grain, or dust, and drag photos to reorder.',
+      'Switch cardstock themes or film looks anytime—even after shooting.',
     ],
   },
   {
     step: '04',
     badge: 'DUO BOOTH',
     title: 'Shoot together across two devices',
-    summary:
-      'Pair any two phones or laptops with a 6-character code or invite link and take turns filling one shared photocard.',
+    summary: 'Pair two phones or laptops with a 6-character code or invite link.',
     bullets: [
-      'Choose Duo Booth when entering KOMA Booth (or tap Duo in the studio header) to generate a room code or join your friend’s invite link.',
-      'Host chooses the card format and per-card placement—Alternate or Halves on strips, Columns / Rows / Checker on 2×2 & 2×3 grids, or Together / One Person on Polaroid—plus Swap to pick who goes first.',
-      'Watch for the center “Your turn” indicator: each person sets their own timer (3s, 5s, 10s, or Manual), uses their own Face AR Filter, and presses their own shutter while seeing their friend live in the corner preview.',
-      'Drag and drop or tap Move / Swap in Shoot (or Reorder Photos in Print) to rearrange individual frames—every shot and 1.5s Live Photo burst syncs to both devices.',
+      'Host picks the card layout and how photos share the strip (turns, columns, rows, or side-by-side Polaroid).',
+      'Watch for the “Your turn” cue—each person uses their own timer, face filter, and retakes while seeing their friend live.',
+      'Every photo and Live Photo clip syncs onto both devices automatically.',
     ],
   },
   {
     step: '05',
     badge: 'SAVE',
     title: 'Export & share locally',
-    summary:
-      'Every download renders directly inside your browser—zero watermarks, zero sign-ups, zero server upload.',
+    summary: 'Everything saves straight on your device—free and watermark-free.',
     bullets: [
-      'Download PNG saves a crisp full print-resolution strip (1280px–1864px tall) ready for sharing or physical printing.',
-      'Use the native Share icon on mobile to save straight to Photos or send to friends in one tap.',
-      'When Live bursts were captured, export a looping Live GIF or a 9:16 Story vertical video formatted for Instagram Reels and TikTok.',
+      'Download PNG for a crisp, print-ready photocard.',
+      'Use Share on mobile to save straight to Photos or send to friends in one tap.',
+      'Export a looping Live GIF or 9:16 Story video ready for Instagram Reels and TikTok.',
     ],
   },
 ];
@@ -319,24 +313,21 @@ export const OUR_STORY_CHAPTERS: StoryChapter[] = [
     index: '01',
     title: 'Why “KOMA”',
     paragraphs: [
-      'In Japanese, koma (コマ) means a single exposed frame on a roll of 35mm film. Before infinite camera rolls and algorithmic feeds, every frame on a 36-exposure roll mattered—you paused, composed, waited for the click, and held onto what developed.',
-      'KOMA Booth borrows that same unhurried cadence. Whether you are shooting a classic 4-cut strip with friends or a single Polaroid on a slow afternoon, every session is designed to feel deliberate rather than rushed.',
+      'In Japanese, koma (コマ) means a single exposed frame on a roll of 35mm film. Before infinite camera rolls, every frame mattered—you paused, smiled, waited for the click, and kept what developed.',
     ],
   },
   {
     index: '02',
     title: 'From street-corner curtains to your screen',
     paragraphs: [
-      'A century of booth culture—from Anatol Josepho’s 1925 Photomaton curtain in New York to 1990s Tokyo print-clubs and modern Seoul minimalist 4-cut studios—proved a simple truth: gentle constraints bring out our most candid expressions.',
-      'A short countdown, a handful of frames, and a crisp paper border remove the pressure to look overly staged. You smile, laugh between frames, throw a peace sign before the flash, and end up with a miniature story.',
+      'From 1925 New York Photomaton booths to 1990s Tokyo print-clubs and modern Seoul 4-cut studios, a short countdown and a crisp paper border have always brought out our most candid expressions.',
     ],
   },
   {
     index: '03',
     title: 'Crafted locally, privately by design',
     paragraphs: [
-      'Too many browser photo tools bury simple moments behind logins, watermarks, ad banners, and cloud uploads. KOMA Booth is built the opposite way: warm archival paper, tactile hardware details like our Leica-inspired concave shutter and layout-matched photo dispensers, synthesized mechanical audio, and custom per-pixel Canvas film grading that renders identically across iOS, Android, and desktop.',
-      'Even our live face filters and animated GIF/Story exporters run strictly inside your browser memory—so your candid moments belong only to you.',
+      'No accounts, no watermarks, and no cloud uploads. Your camera feed, live face filters, stickers, and exported strips stay strictly on your device—so your candid moments belong only to you.',
     ],
   },
 ];

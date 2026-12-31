@@ -35,10 +35,12 @@ import {
 import { smoothScrollToElement } from '../lib/smoothScroll';
 import type { InfoPageId } from '../types/booth';
 import { ChangelogView } from './ChangelogView';
+import { GuideStepVisual, StoryChapterVisual } from './InfoSectionVisuals';
 import type { BoothLaunchPreset } from './KioskEntrance';
 import { PolaroidIcon } from './PolaroidIcon';
 import { SiteFooter } from './SiteFooter';
 import { SlidingPill } from './SlidingIndicator';
+import { StudioTipVisual } from './StudioTipVisual';
 
 interface InfoPageViewProps {
   pageId: InfoPageId;
@@ -483,19 +485,27 @@ export function InfoPageView({
         {/* ===================== 1. TIPS ===================== */}
         {pageId === 'tips' && (
           <div className="mt-10 space-y-12">
-            {/* Uniform 2-Column Editorial Studio Tips Grid */}
+            {/* Uniform 2-Column Visual Studio Tips Grid */}
             <section className="grid grid-cols-1 gap-4 md:grid-cols-2 md:auto-rows-fr">
               {STUDIO_TIPS.map((tip) => (
                 <article
                   key={tip.number}
-                  className="flex h-full flex-col rounded-[22px] border border-[#181715]/10 bg-[#FAF9F6] p-6 transition-[border-color] duration-200 hover:border-[#181715]/26 sm:p-7"
+                  className="flex h-full flex-col rounded-[22px] border border-[#181715]/10 bg-[#FAF9F6] p-4 transition-[border-color] duration-200 hover:border-[#181715]/26 sm:p-5"
                 >
-                  <h2 className="font-editorial text-[24px] leading-snug text-[#181715]">
-                    {tip.title}
-                  </h2>
-                  <p className="mt-2.5 text-sm leading-[1.65] text-[#57534C]">
-                    {tip.body}
-                  </p>
+                  <StudioTipVisual tipNumber={tip.number} />
+                  <div className="px-1.5 pt-4 pb-1">
+                    <div className="flex items-baseline gap-2.5">
+                      <span className="font-mono text-[11px] tracking-[0.1em] text-[#8E8980] tabular-nums">
+                        {tip.number}
+                      </span>
+                      <h2 className="font-editorial text-[23px] leading-snug text-[#181715]">
+                        {tip.title}
+                      </h2>
+                    </div>
+                    <p className="mt-2 text-sm leading-[1.6] text-[#57534C]">
+                      {tip.body}
+                    </p>
+                  </div>
                 </article>
               ))}
             </section>
@@ -619,32 +629,43 @@ export function InfoPageView({
         {/* ===================== 2. HOW TO GUIDE ===================== */}
         {pageId === 'how-to-guide' && (
           <div className="mt-10 space-y-10">
-            {/* 5 Architectural Studio Step Cards */}
+            {/* 5 Visual Studio Step Cards */}
             <div className="space-y-4">
               {HOW_TO_STEPS.map((item) => (
                 <section
                   key={item.step}
                   id={`guide-step-${item.step}`}
-                  className="scroll-mt-24 grid grid-cols-1 gap-6 rounded-[22px] border border-[#181715]/10 bg-[#FAF9F6] p-6 sm:p-7 lg:grid-cols-12 lg:gap-8"
+                  className="scroll-mt-24 grid grid-cols-1 gap-5 rounded-[22px] border border-[#181715]/10 bg-[#FAF9F6] p-5 sm:p-6 lg:grid-cols-12 lg:items-center lg:gap-7"
                 >
                   <div className="lg:col-span-5">
-                    <h2 className="font-editorial text-[26px] leading-snug text-[#181715]">
-                      {item.title}
-                    </h2>
-                    <p className="mt-2.5 text-sm leading-[1.65] text-[#57534C]">
-                      {item.summary}
-                    </p>
+                    <GuideStepVisual step={item.step} />
                   </div>
 
-                  <div className="space-y-2.5 lg:col-span-7">
-                    {item.bullets.map((detail) => (
-                      <div
-                        key={detail}
-                        className="rounded-[14px] border border-[#181715]/8 bg-[#F4F1EA]/85 px-4 py-3 text-sm leading-[1.6] text-[#181715]"
-                      >
-                        {detail}
+                  <div className="space-y-3 lg:col-span-7">
+                    <div>
+                      <div className="flex items-baseline gap-2.5">
+                        <span className="font-mono text-[11px] tracking-[0.12em] text-[#D9381E] uppercase">
+                          {item.step} · {item.badge}
+                        </span>
                       </div>
-                    ))}
+                      <h2 className="mt-1 font-editorial text-[26px] leading-snug text-[#181715]">
+                        {item.title}
+                      </h2>
+                      <p className="mt-1 text-sm leading-[1.6] text-[#57534C]">
+                        {item.summary}
+                      </p>
+                    </div>
+
+                    <div className="space-y-2">
+                      {item.bullets.map((detail) => (
+                        <div
+                          key={detail}
+                          className="rounded-[12px] border border-[#181715]/8 bg-[#F4F1EA]/85 px-3.5 py-2.5 text-[13.5px] leading-[1.55] text-[#181715]"
+                        >
+                          {detail}
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 </section>
               ))}
@@ -772,27 +793,33 @@ export function InfoPageView({
               </div>
             </blockquote>
 
-            {/* 3 Editorial Narrative Chapters */}
-            <div className="divide-y divide-[#181715]/10 rounded-[24px] border border-[#181715]/10 bg-[#FAF9F6] px-6 py-2 sm:px-9">
+            {/* 3 Visual Editorial Chapters */}
+            <div className="divide-y divide-[#181715]/10 rounded-[24px] border border-[#181715]/10 bg-[#FAF9F6] px-5 py-2 sm:px-8">
               {OUR_STORY_CHAPTERS.map((chapter) => (
                 <article
                   key={chapter.index}
-                  className="grid grid-cols-1 gap-4 py-8 lg:grid-cols-12 lg:gap-10"
+                  className="grid grid-cols-1 gap-5 py-7 lg:grid-cols-12 lg:items-center lg:gap-8"
                 >
-                  <div className="lg:col-span-4">
-                    <h2 className="font-editorial text-[28px] leading-[1.15] text-[#181715]">
+                  <div className="lg:col-span-5">
+                    <span className="font-mono text-[11px] tracking-[0.12em] text-[#8E8980]">
+                      CHAPTER {chapter.index}
+                    </span>
+                    <h2 className="mt-1 font-editorial text-[26px] leading-[1.15] text-[#181715] sm:text-[28px]">
                       {chapter.title}
                     </h2>
+                    <div className="mt-3 space-y-3">
+                      {chapter.paragraphs.map((p) => (
+                        <p
+                          key={p}
+                          className="text-sm leading-[1.65] text-[#57534C]"
+                        >
+                          {p}
+                        </p>
+                      ))}
+                    </div>
                   </div>
-                  <div className="space-y-4 lg:col-span-8">
-                    {chapter.paragraphs.map((p) => (
-                      <p
-                        key={p}
-                        className="text-[15px] leading-[1.72] text-[#57534C]"
-                      >
-                        {p}
-                      </p>
-                    ))}
+                  <div className="lg:col-span-7">
+                    <StoryChapterVisual index={chapter.index} />
                   </div>
                 </article>
               ))}
