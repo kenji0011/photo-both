@@ -55,6 +55,24 @@ export interface ChangelogEntry {
  */
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: 'v1-5-new-year-2027',
+    version: 'v1.5',
+    date: 'December 2026',
+    category: 'Edition',
+    title: 'Happy New Year 2027 — midnight gold photocard edition',
+    summary:
+      'Ring in 2027 with our newest collector cardstock in deep midnight indigo, accented with champagne-gold fireworks, starbursts, and a 2027 foil seal tucked cleanly along the borders.',
+    highlights: [
+      'New “New Year 2027” photocard edition available across all 5 layouts (4-Cut, 3-Cut, 6-Cut, 2×2 Grid, and Polaroid).',
+      'Designed with face-safe corner fireworks and a champagne-gold 2027 stamp so your portraits stay clear and unobstructed.',
+      'Jump straight into the New Year card from the greeting at the top of the home screen.',
+    ],
+    cta: {
+      label: 'Try New Year 2027 card',
+      preset: { finish: 'season-newyear', filter: 'kodak-gold' },
+    },
+  },
+  {
     id: 'v1-4-duo-and-cards',
     version: 'v1.4',
     date: 'December 2026',

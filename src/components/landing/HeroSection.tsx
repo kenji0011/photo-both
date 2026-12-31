@@ -1,3 +1,4 @@
+import { ArrowUpRight } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { computeNormalizedParallax } from '../../lib/landingScroll';
 import { smoothScrollToElement } from '../../lib/smoothScroll';
@@ -86,6 +87,34 @@ export function HeroSection({ onEnter }: HeroSectionProps) {
       <div className="relative mx-auto flex min-h-[calc(100svh-60px)] w-full max-w-6xl flex-col items-center justify-center gap-10 px-5 py-8 sm:px-8 sm:py-10 lg:grid lg:grid-cols-12 lg:items-center lg:gap-10 lg:py-8">
         {/* Left: Single-Line Editorial Display Lockup & Primary Actions */}
         <div className="flex w-full flex-col items-start text-left lg:col-span-7">
+          {/* Editorial New Year 2027 Greeting Ribbon */}
+          <div className="animate-hero-rise mb-4 flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold tracking-[0.14em] text-[#B58122] uppercase">
+              <span
+                aria-hidden="true"
+                className="inline-block h-[1.5px] w-4 bg-[#C99846]"
+              />
+              <span>Happy New Year 2027</span>
+            </span>
+            <span
+              aria-hidden="true"
+              className="hidden h-3 w-px bg-[#181715]/18 sm:inline-block"
+            />
+            <button
+              type="button"
+              onClick={() =>
+                onEnter({ finish: 'season-newyear', filter: 'kodak-gold' })
+              }
+              className="group inline-flex items-center gap-1 text-xs font-medium text-[#181715] underline decoration-[#181715]/30 underline-offset-[0.22em] transition-colors hover:decoration-[#181715] cursor-pointer"
+            >
+              <span>Try the New Year photocard</span>
+              <ArrowUpRight
+                className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                strokeWidth={1.75}
+              />
+            </button>
+          </div>
+
           <h1 className="animate-hero-rise whitespace-nowrap font-editorial text-[clamp(2.95rem,5.4vw,5.25rem)] leading-[0.92] font-normal tracking-[-0.028em] text-[#181715]">
             KOMA <span className="italic">Booth</span>
           </h1>
@@ -103,7 +132,7 @@ export function HeroSection({ onEnter }: HeroSectionProps) {
             className="animate-hero-rise mt-7 flex w-full flex-wrap items-center justify-start gap-2.5 sm:w-auto sm:gap-3"
             style={{ animationDelay: '150ms' }}
           >
-            <HoverTip text="Browse all 19 collector and studio photocards">
+            <HoverTip text="Browse all 20 collector and studio photocards">
               <a
                 href="#light-table"
                 onClick={(e) => {

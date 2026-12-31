@@ -51,6 +51,7 @@ export type PaperFinishId =
   | 'edition-valentine'
   | 'edition-y2k'
   | 'edition-press'
+  | 'season-newyear'
   | 'season-christmas'
   | 'season-autumn'
   | 'season-spring'

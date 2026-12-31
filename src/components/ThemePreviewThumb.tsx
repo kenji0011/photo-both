@@ -174,6 +174,21 @@ export function ThemePreviewThumb({
         </svg>
       )}
 
+      {motif === 'newyear' && (
+        <svg viewBox="0 0 36 48" className="h-full w-full">
+          <rect width="36" height="48" fill="#11131D" />
+          <rect x="2" y="2" width="32" height="44" fill="none" stroke="#F2CF7E" strokeWidth="0.75" strokeOpacity="0.7" />
+          <rect x="5.5" y="7" width="25" height="9.5" fill="#23273A" stroke="rgba(242,207,126,0.42)" strokeWidth="0.6" />
+          <rect x="5.5" y="18.5" width="25" height="9.5" fill="#1C2032" stroke="rgba(242,207,126,0.42)" strokeWidth="0.6" />
+          <rect x="5.5" y="30" width="25" height="9.5" fill="#23273A" stroke="rgba(242,207,126,0.42)" strokeWidth="0.6" />
+          {/* Champagne firework burst & 2027 gold foil glint */}
+          <path d="M8 4 L8 10 M5 7 L11 7 M6 5 L10 9 M10 5 L6 9" stroke="#F2CF7E" strokeWidth="0.8" strokeLinecap="round" />
+          <path d="M28 5 L29 7.2 L31.2 8.2 L29 9.2 L28 11.4 L27 9.2 L24.8 8.2 L27 7.2 Z" fill="#F8F2E4" />
+          <rect x="20.5" y="36" width="11.5" height="5.2" rx="1" transform="rotate(-7 26.25 38.6)" fill="#11131D" stroke="#F2CF7E" strokeWidth="0.8" />
+          <line x1="22.8" y1="38.6" x2="29.7" y2="38.6" transform="rotate(-7 26.25 38.6)" stroke="#F2CF7E" strokeWidth="0.9" />
+        </svg>
+      )}
+
       {motif === 'summer' && (
         <svg viewBox="0 0 36 48" className="h-full w-full">
           <rect width="36" height="48" fill="#E2EFEA" />

@@ -1745,6 +1745,226 @@ function drawSeasonalForegroundDepth(
         ctx.restore();
       },
     );
+  } else if (motif === 'newyear') {
+    ctx.shadowColor = 'rgba(6, 8, 16, 0.7)';
+
+    const traceGoldSpark = () => {
+      ctx.beginPath();
+      ctx.moveTo(0, -13);
+      ctx.quadraticCurveTo(1.6, -1.8, 13, 0);
+      ctx.quadraticCurveTo(1.6, 1.8, 0, 13);
+      ctx.quadraticCurveTo(-1.6, 1.8, -13, 0);
+      ctx.quadraticCurveTo(-1.6, -1.8, 0, -13);
+      ctx.closePath();
+    };
+
+    // Top-left radiant champagne-gold firework burst
+    withSvgBox(ctx, width * 0.004, height * 0.006, width * 0.22, height * 0.13, 84, 84, () => {
+      ctx.save();
+      ctx.translate(32, 32);
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 12; i++) {
+        const a = (i * 30 * Math.PI) / 180;
+        const even = i % 2 === 0;
+        ctx.save();
+        ctx.rotate(a);
+        ctx.strokeStyle = even ? '#F2CF7E' : '#F8F2E4';
+        ctx.lineWidth = even ? 1.6 : 1.1;
+        ctx.beginPath();
+        ctx.moveTo(0, -7);
+        ctx.lineTo(0, even ? -24 : -17);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(0, even ? -27 : -20, even ? 1.7 : 1.2, 0, Math.PI * 2);
+        ctx.fillStyle = even ? '#FFF3D1' : '#F2CF7E';
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.beginPath();
+      ctx.arc(0, 0, 3.4, 0, Math.PI * 2);
+      ctx.fillStyle = '#FFF3D1';
+      ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(64, 20);
+      ctx.scale(0.45, 0.45);
+      traceGoldSpark();
+      ctx.fillStyle = '#F2CF7E';
+      ctx.fill();
+      ctx.restore();
+    });
+
+    // Top-right champagne & pearl starburst cluster
+    withSvgBox(
+      ctx,
+      width * (1 - 0.18 - 0.004),
+      height * 0.008,
+      width * 0.18,
+      height * 0.11,
+      72,
+      72,
+      () => {
+        ctx.save();
+        ctx.translate(46, 24);
+        ctx.scale(1.15, 1.15);
+        traceGoldSpark();
+        ctx.fillStyle = '#F2CF7E';
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+        ctx.strokeStyle = '#FFF4D6';
+        ctx.lineWidth = 0.9;
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.save();
+        ctx.translate(22, 18);
+        ctx.scale(0.55, 0.55);
+        traceGoldSpark();
+        ctx.fillStyle = '#F8F2E4';
+        ctx.fill();
+        ctx.restore();
+
+        ctx.save();
+        ctx.translate(52, 50);
+        ctx.scale(0.48, 0.48);
+        traceGoldSpark();
+        ctx.fillStyle = '#F8F2E4';
+        ctx.fill();
+        ctx.restore();
+
+        ctx.beginPath();
+        ctx.arc(30, 38, 2, 0, Math.PI * 2);
+        ctx.fillStyle = '#F2CF7E';
+        ctx.fill();
+      },
+    );
+
+    // Mid-right gold confetti ribbon & glint
+    withSvgBox(
+      ctx,
+      width * (1 - 0.14 - 0.003),
+      height * 0.43,
+      width * 0.14,
+      height * 0.09,
+      56,
+      64,
+      () => {
+        ctx.save();
+        ctx.strokeStyle = '#F2CF7E';
+        ctx.lineWidth = 2.2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(34, 10);
+        ctx.quadraticCurveTo(24, 20, 34, 30);
+        ctx.quadraticCurveTo(44, 41, 32, 52);
+        ctx.stroke();
+
+        ctx.translate(18, 28);
+        ctx.scale(0.45, 0.45);
+        traceGoldSpark();
+        ctx.fillStyle = '#F8F2E4';
+        ctx.fill();
+        ctx.restore();
+
+        ctx.beginPath();
+        ctx.arc(42, 40, 2.2, 0, Math.PI * 2);
+        ctx.fillStyle = '#F2CF7E';
+        ctx.fill();
+      },
+    );
+
+    // Lower-left champagne gold burst & confetti
+    withSvgBox(
+      ctx,
+      width * 0.004,
+      height * (1 - 0.085 - 0.11),
+      width * 0.19,
+      height * 0.11,
+      76,
+      76,
+      () => {
+        ctx.save();
+        ctx.translate(28, 44);
+        ctx.lineCap = 'round';
+        for (let i = 0; i < 8; i++) {
+          ctx.save();
+          ctx.rotate((i * 45 * Math.PI) / 180);
+          ctx.strokeStyle = i % 2 === 0 ? '#F2CF7E' : '#F8F2E4';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(0, -6);
+          ctx.lineTo(0, i % 2 === 0 ? -19 : -13);
+          ctx.stroke();
+          ctx.restore();
+        }
+        ctx.beginPath();
+        ctx.arc(0, 0, 2.6, 0, Math.PI * 2);
+        ctx.fillStyle = '#FFF3D1';
+        ctx.fill();
+        ctx.restore();
+
+        ctx.save();
+        ctx.translate(52, 24);
+        ctx.scale(0.5, 0.5);
+        traceGoldSpark();
+        ctx.fillStyle = '#F2CF7E';
+        ctx.fill();
+        ctx.restore();
+
+        ctx.beginPath();
+        ctx.arc(54, 54, 2, 0, Math.PI * 2);
+        ctx.fillStyle = '#F8F2E4';
+        ctx.fill();
+      },
+    );
+
+    // Lower-right tilted champagne-gold 2027 foil seal
+    withSvgBox(
+      ctx,
+      width * (1 - 0.19 - 0.004),
+      height * (1 - 0.075 - 0.11),
+      width * 0.19,
+      height * 0.11,
+      88,
+      54,
+      () => {
+        ctx.save();
+        ctx.translate(44, 27);
+        ctx.rotate((-8 * Math.PI) / 180);
+        ctx.translate(-44, -27);
+
+        drawRoundedRectPath(ctx, 8, 10, 72, 34, 4);
+        ctx.fillStyle = 'rgba(17, 19, 29, 0.9)';
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+        ctx.strokeStyle = '#F2CF7E';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        drawRoundedRectPath(ctx, 12, 14, 64, 26, 2);
+        ctx.strokeStyle = 'rgba(242, 207, 126, 0.45)';
+        ctx.lineWidth = 0.9;
+        ctx.stroke();
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#F2CF7E';
+        ctx.font = '700 13.5px "IBM Plex Mono", monospace';
+        const digits = ['2', '0', '2', '7'];
+        const step = 10.2;
+        const startX = 44 - ((digits.length - 1) * step) / 2;
+        digits.forEach((ch, idx) => {
+          ctx.fillText(ch, startX + idx * step, 26.5);
+        });
+
+        ctx.fillStyle = '#F8F2E4';
+        ctx.font = '600 4.8px "IBM Plex Mono", monospace';
+        ctx.fillText('NEW YEAR', 44, 36);
+        ctx.restore();
+      },
+    );
   }
 
   ctx.restore();

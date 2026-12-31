@@ -29,13 +29,13 @@ function createMockContext(pixels: number[]) {
 }
 
 describe('FILM_FILTERS, PAPER_FINISHES, and container fitting', () => {
-  it('registers all 15 film stocks, 9 studio classics, 10 theme/seasonal editions, and 70 stickers', () => {
+  it('registers all 15 film stocks, 9 studio classics, 11 theme/seasonal editions, and 70 stickers', () => {
     expect(FILTER_ORDER).toHaveLength(15);
     expect(Object.keys(FILM_FILTERS)).toHaveLength(15);
     expect(STUDIO_FINISH_ORDER).toHaveLength(9);
-    expect(SEASONAL_FINISH_ORDER).toHaveLength(10);
-    expect(FINISH_ORDER).toHaveLength(19);
-    expect(Object.keys(PAPER_FINISHES)).toHaveLength(19);
+    expect(SEASONAL_FINISH_ORDER).toHaveLength(11);
+    expect(FINISH_ORDER).toHaveLength(20);
+    expect(Object.keys(PAPER_FINISHES)).toHaveLength(20);
     expect(STICKER_ORDER).toHaveLength(70);
     expect(Object.keys(STICKERS)).toHaveLength(70);
     expect(PAPER_FINISHES['olive-contact'].hasSprockets).toBe(true);

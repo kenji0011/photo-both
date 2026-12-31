@@ -1772,6 +1772,245 @@ export function SeasonalDepthOverlay({
     );
   }
 
+  if (motif === 'newyear') {
+    const step = m.cornerSize;
+    const starOffset = ox + step * 0.5;
+    const starR = Math.max(2.8, m.baseMargin * 0.095);
+    const topY = Math.round(ox + (m.baseMargin - ox) * 0.48);
+    const fontSize = Math.max(8.5, Math.round(m.baseMargin * 0.22));
+    const sparkPath =
+      'M0 -13 Q1.6 -1.8 13 0 Q1.6 1.8 0 13 Q-1.6 1.8 -13 0 Q-1.6 -1.8 0 -13 Z';
+
+    return (
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-20 overflow-hidden"
+      >
+        {/* Canonical midnight-gala Art-Deco champagne-gold frame + 2027 masthead */}
+        <svg
+          viewBox={`0 0 ${canvasWidth} ${canvasHeight}`}
+          className="absolute inset-0 h-full w-full"
+        >
+          <path
+            d={buildSteppedDecoSvgPath(ox, ox, ow, oh, step)}
+            fill="none"
+            stroke="rgba(242,207,126,0.65)"
+            strokeWidth={m.strokeW}
+          />
+          <rect
+            x={ix}
+            y={ix}
+            width={iw}
+            height={ih}
+            fill="none"
+            stroke="rgba(242,207,126,0.26)"
+            strokeWidth={m.thinStrokeW}
+          />
+          <g fill="rgba(242,207,126,0.92)">
+            <path d={buildFourStarPath(starOffset, starOffset, starR)} />
+            <path
+              d={buildFourStarPath(canvasWidth - starOffset, starOffset, starR)}
+            />
+            <path
+              d={buildFourStarPath(
+                starOffset,
+                canvasHeight - starOffset,
+                starR,
+              )}
+            />
+            <path
+              d={buildFourStarPath(
+                canvasWidth - starOffset,
+                canvasHeight - starOffset,
+                starR,
+              )}
+            />
+          </g>
+          <text
+            x={canvasWidth / 2}
+            y={topY}
+            textAnchor="middle"
+            dominantBaseline="middle"
+            fill="rgba(242,207,126,0.92)"
+            fontFamily="ui-monospace, 'IBM Plex Mono', monospace"
+            fontSize={fontSize}
+            fontWeight="600"
+          >
+            ★ HAPPY NEW YEAR · 2027 ★
+          </text>
+        </svg>
+
+        {/* Top-left radiant champagne-gold firework burst */}
+        <svg
+          viewBox="0 0 84 84"
+          className="absolute top-[0.6%] left-[0.4%] h-[13%] w-[22%]"
+          style={{ filter: 'drop-shadow(0 3px 6px rgba(6, 8, 16, 0.72))' }}
+        >
+          <g transform="translate(32, 32)" strokeLinecap="round">
+            {[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map(
+              (a, i) => (
+                <g key={a} transform={`rotate(${a})`}>
+                  <line
+                    x1="0"
+                    y1="-7"
+                    x2="0"
+                    y2={i % 2 === 0 ? '-24' : '-17'}
+                    stroke={i % 2 === 0 ? '#F2CF7E' : '#F8F2E4'}
+                    strokeWidth={i % 2 === 0 ? '1.6' : '1.1'}
+                  />
+                  <circle
+                    cx="0"
+                    cy={i % 2 === 0 ? '-27' : '-20'}
+                    r={i % 2 === 0 ? '1.7' : '1.2'}
+                    fill={i % 2 === 0 ? '#FFF3D1' : '#F2CF7E'}
+                  />
+                </g>
+              ),
+            )}
+            <circle cx="0" cy="0" r="3.4" fill="#FFF3D1" />
+          </g>
+          <path
+            d={sparkPath}
+            transform="translate(64, 20) scale(0.45)"
+            fill="#F2CF7E"
+          />
+        </svg>
+
+        {/* Top-right champagne & pearl starburst cluster */}
+        <svg
+          viewBox="0 0 72 72"
+          className="absolute top-[0.8%] right-[0.4%] h-[11%] w-[18%]"
+          style={{ filter: 'drop-shadow(0 3px 5px rgba(6, 8, 16, 0.68))' }}
+        >
+          <path
+            d={sparkPath}
+            transform="translate(46, 24) scale(1.15)"
+            fill="#F2CF7E"
+            stroke="#FFF4D6"
+            strokeWidth="0.9"
+          />
+          <path
+            d={sparkPath}
+            transform="translate(22, 18) scale(0.55)"
+            fill="#F8F2E4"
+          />
+          <path
+            d={sparkPath}
+            transform="translate(52, 50) scale(0.48)"
+            fill="#F8F2E4"
+          />
+          <circle cx="30" cy="38" r="2" fill="#F2CF7E" />
+        </svg>
+
+        {/* Mid-right gold confetti ribbon & glint */}
+        <svg
+          viewBox="0 0 56 64"
+          className="absolute top-[43%] right-[0.3%] h-[9%] w-[14%]"
+          style={{ filter: 'drop-shadow(0 2px 4px rgba(6, 8, 16, 0.6))' }}
+        >
+          <path
+            d="M34 10 Q24 20 34 30 T32 52"
+            fill="none"
+            stroke="#F2CF7E"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+          />
+          <path
+            d={sparkPath}
+            transform="translate(18, 28) scale(0.45)"
+            fill="#F8F2E4"
+          />
+          <circle cx="42" cy="40" r="2.2" fill="#F2CF7E" />
+        </svg>
+
+        {/* Lower-left champagne gold burst & confetti */}
+        <svg
+          viewBox="0 0 76 76"
+          className="absolute bottom-[8.5%] left-[0.4%] h-[11%] w-[19%]"
+          style={{ filter: 'drop-shadow(0 3px 5px rgba(6, 8, 16, 0.7))' }}
+        >
+          <g transform="translate(28, 44)" strokeLinecap="round">
+            {[0, 45, 90, 135, 180, 225, 270, 315].map((a, i) => (
+              <line
+                key={a}
+                x1="0"
+                y1="-6"
+                x2="0"
+                y2={i % 2 === 0 ? '-19' : '-13'}
+                stroke={i % 2 === 0 ? '#F2CF7E' : '#F8F2E4'}
+                strokeWidth="1.5"
+                transform={`rotate(${a})`}
+              />
+            ))}
+            <circle cx="0" cy="0" r="2.6" fill="#FFF3D1" />
+          </g>
+          <path
+            d={sparkPath}
+            transform="translate(52, 24) scale(0.5)"
+            fill="#F2CF7E"
+          />
+          <circle cx="54" cy="54" r="2" fill="#F8F2E4" />
+        </svg>
+
+        {/* Lower-right tilted champagne-gold 2027 foil seal */}
+        <svg
+          viewBox="0 0 88 54"
+          className="absolute right-[0.4%] bottom-[7.5%] h-[11%] w-[19%]"
+          style={{ filter: 'drop-shadow(0 3px 5px rgba(6, 8, 16, 0.72))' }}
+        >
+          <g transform="translate(44, 27) rotate(-8) translate(-44, -27)">
+            <rect
+              x="8"
+              y="10"
+              width="72"
+              height="34"
+              rx="4"
+              fill="rgba(17,19,29,0.9)"
+              stroke="#F2CF7E"
+              strokeWidth="2"
+            />
+            <rect
+              x="12"
+              y="14"
+              width="64"
+              height="26"
+              rx="2"
+              fill="none"
+              stroke="rgba(242,207,126,0.45)"
+              strokeWidth="0.9"
+            />
+            <text
+              x="44"
+              y="26.5"
+              textAnchor="middle"
+              dominantBaseline="middle"
+              fill="#F2CF7E"
+              fontFamily="ui-monospace, 'IBM Plex Mono', monospace"
+              fontSize="13.5"
+              fontWeight="700"
+              letterSpacing="2.2"
+            >
+              2027
+            </text>
+            <text
+              x="44"
+              y="36"
+              textAnchor="middle"
+              dominantBaseline="middle"
+              fill="#F8F2E4"
+              fontFamily="ui-monospace, 'IBM Plex Mono', monospace"
+              fontSize="4.8"
+              fontWeight="600"
+              letterSpacing="0.9"
+            >
+              NEW YEAR
+            </text>
+          </g>
+        </svg>
+      </div>
+    );
+  }
+
   // Summer Coast — sunlit sea-glass Riviera postcard with rounded frame & dashed air-mail inner rule
   const rad = Math.round(m.baseMargin * 0.34);
   const dash = Math.max(4, Math.round(m.baseMargin * 0.16));

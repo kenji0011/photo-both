@@ -7,6 +7,7 @@ export type ThemeMotif =
   | 'valentine'
   | 'y2k'
   | 'press'
+  | 'newyear'
   | 'christmas'
   | 'autumn'
   | 'spring'
@@ -254,6 +255,22 @@ export const PAPER_FINISHES: Record<PaperFinishId, PaperFinishPreset> = {
     seasonalMotif: 'press',
     editionStamp: 'THE KOMA DAILY · SPECIAL EDITION',
   },
+  'season-newyear': {
+    id: 'season-newyear',
+    label: 'New Year 2027',
+    shortLabel: 'New Year',
+    category: 'seasonal',
+    tagline: 'Midnight indigo · gold fireworks & 2027 foil',
+    paperHex: '#11131D',
+    inkHex: '#F8F2E4',
+    mutedInkHex: '#C7B58C',
+    accentHex: '#F2CF7E',
+    photoBorderHex: 'rgba(242, 207, 126, 0.42)',
+    quartzDateHex: '#F2CF7E',
+    isDark: true,
+    seasonalMotif: 'newyear',
+    editionStamp: 'HAPPY NEW YEAR · 2027',
+  },
   'season-christmas': {
     id: 'season-christmas',
     label: 'Christmas Noel',
@@ -333,6 +350,7 @@ export const STUDIO_FINISH_ORDER: PaperFinishId[] = [
 ];
 
 export const SEASONAL_FINISH_ORDER: PaperFinishId[] = [
+  'season-newyear',
   'edition-cinema',
   'edition-midnight',
   'edition-cafe',

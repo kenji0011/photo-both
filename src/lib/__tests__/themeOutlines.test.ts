@@ -65,11 +65,11 @@ describe('canonical scale-invariant theme outlines', () => {
     }
   });
 
-  it('registers balanced grids of 9 Studio Classics and 10 Collector/Seasonal Editions', () => {
+  it('registers balanced grids of 9 Studio Classics and 11 Collector/Seasonal Editions', () => {
     expect(STUDIO_FINISH_ORDER).toHaveLength(9);
-    expect(SEASONAL_FINISH_ORDER).toHaveLength(10);
-    expect(FINISH_ORDER).toHaveLength(19);
-    expect(Object.keys(PAPER_FINISHES)).toHaveLength(19);
+    expect(SEASONAL_FINISH_ORDER).toHaveLength(11);
+    expect(FINISH_ORDER).toHaveLength(20);
+    expect(Object.keys(PAPER_FINISHES)).toHaveLength(20);
 
     for (const id of STUDIO_FINISH_ORDER) {
       expect(PAPER_FINISHES[id].category).toBe('studio');

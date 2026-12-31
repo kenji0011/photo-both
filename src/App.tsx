@@ -1,5 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { KioskEntrance, type BoothLaunchPreset } from './components/KioskEntrance';
+import { NewYearIntroOverlay } from './components/NewYearIntroOverlay';
 import { StartupPrinterLoader } from './components/StartupPrinterLoader';
 import { StudioHeader } from './components/StudioHeader';
 
@@ -85,6 +86,28 @@ export function App() {
       return true;
     }
   });
+  // Play the New Year 2027 new-cards showcase once ever per browser on the landing page
+  const [showNewYearIntro, setShowNewYearIntro] = useState<boolean>(() => {
+    if (initialInviteCode) return false;
+    if (typeof window === 'undefined') return false;
+    if (parseInfoPageHash(window.location.hash)) return false;
+    try {
+      return window.localStorage.getItem('koma-booth-ny2027-seen') !== '1';
+    } catch {
+      return false;
+    }
+  });
+  const handleDismissNewYearIntro = useCallback(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem('koma-booth-ny2027-seen', '1');
+      } catch {
+        // Ignore storage restrictions
+      }
+    }
+    setShowNewYearIntro(false);
+  }, []);
+
   const handleStartupComplete = useCallback(() => {
     if (typeof window !== 'undefined') {
       try {
@@ -553,6 +576,16 @@ export function App() {
       {showStartupLoader && (
         <StartupPrinterLoader onComplete={handleStartupComplete} />
       )}
+
+      {!showStartupLoader &&
+        showNewYearIntro &&
+        appState === 'entrance' &&
+        !activeInfoPage && (
+          <NewYearIntroOverlay
+            onDismiss={handleDismissNewYearIntro}
+            onTryNewYear={handleEnterBooth}
+          />
+        )}
 
       {appState === 'entrance' ? (
         activeInfoPage ? (

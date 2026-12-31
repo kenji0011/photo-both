@@ -790,6 +790,39 @@ export function drawThemeOutlineOnCanvas(
     ctx.textAlign = 'right';
     ctx.fillStyle = 'rgba(200, 50, 30, 0.9)';
     ctx.fillText('EXTRA', width - padX, topY);
+  } else if (motif === 'newyear') {
+    // Midnight gala Art-Deco champagne-gold stepped double frame + corner starbursts + 2027 masthead
+    const step = m.cornerSize;
+    ctx.strokeStyle = 'rgba(242, 207, 126, 0.65)';
+    ctx.lineWidth = m.strokeW;
+    traceSteppedDecoCanvas(ctx, ox, ox, ow, oh, step);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(242, 207, 126, 0.26)';
+    ctx.lineWidth = m.thinStrokeW;
+    ctx.strokeRect(ix, ix, iw, ih);
+
+    // Radiant 4-point champagne-gold foil stars in all four stepped corners
+    const starOffset = ox + step * 0.5;
+    const starR = Math.max(2.8, m.baseMargin * 0.095);
+    const stars: [number, number][] = [
+      [starOffset, starOffset],
+      [width - starOffset, starOffset],
+      [starOffset, height - starOffset],
+      [width - starOffset, height - starOffset],
+    ];
+    for (const [sx, sy] of stars) {
+      drawTinyFourStar(ctx, sx, sy, starR, 'rgba(242, 207, 126, 0.92)');
+    }
+
+    // Celebratory top margin masthead centered cleanly above photo frame
+    const topY = Math.round(ox + (m.baseMargin - ox) * 0.48);
+    const fontSize = Math.max(8.5, Math.round(m.baseMargin * 0.22));
+    ctx.fillStyle = 'rgba(242, 207, 126, 0.92)';
+    ctx.font = `600 ${fontSize}px "IBM Plex Mono", monospace`;
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'center';
+    ctx.fillText('★  HAPPY NEW YEAR · 2027  ★', width / 2, topY);
   }
 
   ctx.restore();
