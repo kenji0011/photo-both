@@ -15,6 +15,7 @@ import {
   roomCodeToPeerId,
   sanitizeDuoFilterId,
   sanitizeDuoImageMime,
+  sanitizeDuoSyncConfig,
 } from '../duoProtocol';
 
 describe('duoProtocol room codes & URLs', () => {
@@ -277,5 +278,45 @@ describe('duoProtocol chunking & ShotChunkReassembler', () => {
     });
     expect(res?.completed?.shot.stillBlob.type).toBe('image/jpeg');
     expect(res?.completed?.shot.filterId).toBeUndefined();
+  });
+
+  it('validates untrusted SYNC_CONFIG payloads and rejects prototype pollution', () => {
+    expect(sanitizeDuoSyncConfig(null)).toBeNull();
+    expect(
+      sanitizeDuoSyncConfig({
+        layoutId: '__proto__',
+        finishId: 'seoul-white',
+        filterId: 'raw',
+        timerMode: 3,
+        liveBurstEnabled: true,
+        splitMode: 'side-by-side',
+        swapSides: false,
+        step: 'capture',
+      }),
+    ).toBeNull();
+
+    expect(
+      sanitizeDuoSyncConfig({
+        layoutId: 'strip-4',
+        finishId: 'seoul-white',
+        filterId: 'kodak-gold',
+        timerMode: 5,
+        liveBurstEnabled: true,
+        splitMode: 'side-by-side',
+        swapSides: true,
+        placement: 'alternate',
+        step: 'capture',
+      }),
+    ).toEqual({
+      layoutId: 'strip-4',
+      finishId: 'seoul-white',
+      filterId: 'kodak-gold',
+      timerMode: 5,
+      liveBurstEnabled: true,
+      splitMode: 'side-by-side',
+      swapSides: true,
+      placement: 'alternate',
+      step: 'capture',
+    });
   });
 });

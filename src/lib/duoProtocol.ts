@@ -1,5 +1,17 @@
-import type { CapturedShot, DuoSyncConfig, FilterId } from '../types/booth';
+import type {
+  AppState,
+  CapturedShot,
+  DuoPlacementId,
+  DuoSplitMode,
+  DuoSyncConfig,
+  FilterId,
+  LayoutId,
+  PaperFinishId,
+  TimerMode,
+} from '../types/booth';
 import { FILM_FILTERS } from './filters';
+import { PAPER_FINISHES } from './finishes';
+import { LAYOUTS } from './layouts';
 
 // Unambiguous uppercase alphanumeric alphabet (excludes 0/O, 1/I/L)
 const ROOM_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -29,6 +41,78 @@ export function sanitizeDuoImageMime(raw?: string): string {
     }
   }
   return 'image/jpeg';
+}
+
+const ALLOWED_TIMER_MODES = new Set<TimerMode>([0, 3, 5, 10]);
+const ALLOWED_SPLIT_MODES = new Set<DuoSplitMode>([
+  'side-by-side',
+  'top-bottom',
+]);
+const ALLOWED_PLACEMENTS = new Set<DuoPlacementId>([
+  'alternate',
+  'halves',
+  'columns',
+  'rows',
+  'checker',
+  'single',
+  'together',
+]);
+const ALLOWED_STEPS = new Set<AppState>([
+  'entrance',
+  'select-card',
+  'capture',
+  'dispenser',
+]);
+
+/**
+ * Validates an untrusted `SYNC_CONFIG` payload received over WebRTC against
+ * whitelisted layouts, finishes, filters, timer modes, and placements.
+ */
+export function sanitizeDuoSyncConfig(raw: unknown): DuoSyncConfig | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const candidate = raw as Record<string, unknown>;
+
+  if (
+    typeof candidate.layoutId !== 'string' ||
+    !Object.prototype.hasOwnProperty.call(LAYOUTS, candidate.layoutId)
+  ) {
+    return null;
+  }
+  if (
+    typeof candidate.finishId !== 'string' ||
+    !Object.prototype.hasOwnProperty.call(PAPER_FINISHES, candidate.finishId)
+  ) {
+    return null;
+  }
+  const filterId = sanitizeDuoFilterId(candidate.filterId);
+  if (!filterId) return null;
+
+  const timerMode = candidate.timerMode as TimerMode;
+  if (!ALLOWED_TIMER_MODES.has(timerMode)) return null;
+
+  const splitMode = candidate.splitMode as DuoSplitMode;
+  if (!ALLOWED_SPLIT_MODES.has(splitMode)) return null;
+
+  const step = candidate.step as AppState;
+  if (!ALLOWED_STEPS.has(step)) return null;
+
+  const placement: DuoPlacementId =
+    typeof candidate.placement === 'string' &&
+    ALLOWED_PLACEMENTS.has(candidate.placement as DuoPlacementId)
+      ? (candidate.placement as DuoPlacementId)
+      : 'alternate';
+
+  return {
+    layoutId: candidate.layoutId as LayoutId,
+    finishId: candidate.finishId as PaperFinishId,
+    filterId,
+    timerMode,
+    liveBurstEnabled: Boolean(candidate.liveBurstEnabled),
+    splitMode,
+    swapSides: Boolean(candidate.swapSides),
+    placement,
+    step,
+  };
 }
 
 export function sanitizeDuoFilterId(raw: unknown): FilterId | undefined {

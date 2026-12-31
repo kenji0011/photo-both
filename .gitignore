@@ -1,10 +1,26 @@
-node_modules
-dist
-.vercel
+# Dependencies & build output
+node_modules/
+dist/
+coverage/
+.cache/
+
+# Environment & secrets (never commit credentials)
 .env
-.env.local
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.crt
+
+# Platform & deployment metadata
+.vercel/
+
+# OS & logs
 .DS_Store
+Thumbs.db
 *.log
+npm-debug.log*
+
+# Separate promo video workspace
 promo-video/
-
-

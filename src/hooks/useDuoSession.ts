@@ -2,6 +2,7 @@ import type { DataConnection, MediaConnection, Peer } from 'peerjs';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   DUO_CHUNK_SIZE,
+  DUO_MAX_SLOT_INDEX,
   ShotChunkReassembler,
   chunkBlob,
   generateRoomCode,
@@ -9,6 +10,7 @@ import {
   isValidRoomCode,
   normalizeRoomCode,
   roomCodeToPeerId,
+  sanitizeDuoSyncConfig,
   type DuoMessage,
   type ReassembledShotEvent,
   type TransferProgressInfo,
@@ -634,12 +636,29 @@ export function useDuoSession(callbacks: DuoSessionCallbacks): DuoSessionControl
         case 'PONG':
           // Activity timestamp already updated above
           break;
-        case 'SYNC_CONFIG':
-          setSplitModeState(raw.config.splitMode);
-          setSwapSidesState(raw.config.swapSides);
-          callbacksRef.current.onRemoteConfig?.(raw.config);
+        case 'SYNC_CONFIG': {
+          const safeConfig = sanitizeDuoSyncConfig(raw.config);
+          if (!safeConfig) break;
+          setSplitModeState(safeConfig.splitMode);
+          setSwapSidesState(safeConfig.swapSides);
+          callbacksRef.current.onRemoteConfig?.(safeConfig);
           break;
+        }
         case 'COUNTDOWN_TICK':
+          if (
+            !Number.isInteger(raw.slotIndex) ||
+            raw.slotIndex < 0 ||
+            raw.slotIndex >= DUO_MAX_SLOT_INDEX ||
+            !Number.isInteger(raw.totalSlots) ||
+            raw.totalSlots < 1 ||
+            raw.totalSlots > DUO_MAX_SLOT_INDEX ||
+            (raw.secondsLeft !== null &&
+              (!Number.isInteger(raw.secondsLeft) ||
+                raw.secondsLeft < 0 ||
+                raw.secondsLeft > 30))
+          ) {
+            break;
+          }
           callbacksRef.current.onRemoteCountdown?.(
             raw.slotIndex,
             raw.secondsLeft,
@@ -647,6 +666,13 @@ export function useDuoSession(callbacks: DuoSessionCallbacks): DuoSessionControl
           );
           break;
         case 'SHUTTER_FLASH':
+          if (
+            !Number.isInteger(raw.slotIndex) ||
+            raw.slotIndex < 0 ||
+            raw.slotIndex >= DUO_MAX_SLOT_INDEX
+          ) {
+            break;
+          }
           callbacksRef.current.onRemoteFlash?.(raw.slotIndex);
           break;
         case 'SHOT_START': {
@@ -668,6 +694,16 @@ export function useDuoSession(callbacks: DuoSessionCallbacks): DuoSessionControl
           break;
         }
         case 'SWAP_SLOTS':
+          if (
+            !Number.isInteger(raw.fromIndex) ||
+            !Number.isInteger(raw.toIndex) ||
+            raw.fromIndex < 0 ||
+            raw.toIndex < 0 ||
+            raw.fromIndex >= DUO_MAX_SLOT_INDEX ||
+            raw.toIndex >= DUO_MAX_SLOT_INDEX
+          ) {
+            break;
+          }
           callbacksRef.current.onRemoteSwapSlots?.(raw.fromIndex, raw.toIndex);
           break;
         case 'CLEAR_SHOTS':
