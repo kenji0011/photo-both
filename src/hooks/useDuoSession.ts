@@ -36,9 +36,9 @@ const ICE_RESTART_COOLDOWN_MS = 6_000;
 
 // Preview video stream caps: keeps live viewfinder smooth on 4G/5G & TURN while
 // full-resolution stills + bursts transfer reliably over the DataChannel.
-const PREVIEW_MAX_BITRATE_BPS = 550_000;
+const PREVIEW_MAX_BITRATE_BPS = 200_000;
 const PREVIEW_SCALE_DOWN_BY = 2;
-const PREVIEW_MAX_FRAMERATE = 24;
+const PREVIEW_MAX_FRAMERATE = 15;
 
 // DataChannel backpressure thresholds for chunked shot + Live Photo burst uploads
 const DC_HIGH_WATER_BYTES = 256 * 1024;
@@ -79,7 +79,7 @@ function buildIceServers(): RTCIceServer[] {
 
 const PEER_RTC_CONFIG: RTCConfiguration = {
   iceServers: buildIceServers(),
-  iceCandidatePoolSize: 4,
+  iceCandidatePoolSize: 0,
   bundlePolicy: 'max-bundle',
 };
 
